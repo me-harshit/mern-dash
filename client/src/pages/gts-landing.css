@@ -1,0 +1,673 @@
+/* =========================================================================
+   GTS Landing — ported 1:1 from legacy public/front/css/style.css
+   Scoped under .gts-landing so global element rules can't leak into
+   the auth/dashboard pages. Palette vars come from theme.css.
+   ========================================================================= */
+
+/* ---- base (scoped) ---- */
+.gts-landing {
+  font-family: 'Poppins', sans-serif;
+  font-size: 14px;
+  color: var(--dark-gray);
+  line-height: 1.6;
+  background: #fff;
+}
+.gts-landing img {
+  display: block;
+  height: auto;
+  max-width: 100%;
+  border: 0;
+}
+.gts-landing a {
+  color: #2f4557;
+  text-decoration: none;
+  outline: none;
+}
+.gts-landing h1,
+.gts-landing h2,
+.gts-landing h3,
+.gts-landing h4,
+.gts-landing h5,
+.gts-landing h6,
+.gts-landing p {
+  margin: 0;
+}
+.gts-landing ul {
+  padding: 0;
+  margin: 0;
+}
+/* Bootstrap-equivalent default heading scale — legacy loaded bootstrap.css,
+   so bare <h3>/<h5> (e.g. "Find great work", ".wbox h5") were sized by it.
+   Legacy-specific rules (.leftsec h2, .safetext h2, .fbox h5 …) are more
+   specific and still override these. */
+.gts-landing h1,
+.gts-landing h2,
+.gts-landing h3,
+.gts-landing h4,
+.gts-landing h5,
+.gts-landing h6 {
+  font-weight: 500;
+  line-height: 1.2;
+}
+.gts-landing h1 {
+  font-size: 40px;
+}
+.gts-landing h2 {
+  font-size: 32px;
+}
+.gts-landing h3 {
+  font-size: 28px;
+}
+.gts-landing h4 {
+  font-size: 24px;
+}
+.gts-landing h5 {
+  font-size: 20px;
+}
+.gts-landing h6 {
+  font-size: 16px;
+}
+.gts-landing section {
+  padding: 40px 0;
+}
+.gts-landing .container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 15px;
+}
+@media (min-width: 1300px) {
+  .gts-landing .container {
+    max-width: 1280px;
+  }
+}
+
+/* ---- minimal bootstrap-style grid + utilities (scoped) ---- */
+.gts-landing .row {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -15px;
+}
+.gts-landing .row > [class*='col-'] {
+  width: 100%;
+  padding: 0 15px;
+}
+.gts-landing .align-items-center {
+  align-items: center;
+}
+/* NOTE: selectors below are kept at the same specificity as the base
+   `.row > [class*='col-']` rule (and placed after it) so the responsive
+   widths actually win — otherwise columns stay 100% and stack. */
+@media (min-width: 768px) {
+  .gts-landing .row > .col-md-4 {
+    width: 33.3333%;
+  }
+  .gts-landing .row > .col-md-6 {
+    width: 50%;
+  }
+  .gts-landing .row > .col-md-12 {
+    width: 100%;
+  }
+}
+.gts-landing .text-center {
+  text-align: center;
+}
+.gts-landing .text-white,
+.gts-landing .text-white h2,
+.gts-landing .text-white h5,
+.gts-landing .text-white p {
+  color: var(--white);
+}
+.gts-landing .bg-white {
+  background: var(--white);
+}
+.gts-landing .border-0 {
+  border: 0 !important;
+}
+.gts-landing .p-3 {
+  padding: 1rem;
+}
+.gts-landing .p-5 {
+  padding: 3rem;
+}
+.gts-landing .d-flex {
+  display: flex;
+}
+
+/* ---- header / topbar ---- */
+.gts-landing .heighthead {
+  height: 0;
+}
+.gts-landing .topbar {
+  background: var(--dark-gray);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.gts-landing .centertext {
+  color: var(--light-gray);
+  text-align: center;
+  font-size: var(--font-size1);
+  padding: 15px;
+}
+.gts-landing .tophead {
+  position: absolute;
+  right: 25px;
+  display: flex;
+  gap: 10px;
+}
+.gts-landing .custom-link {
+  background-color: var(--offwhite);
+  border-radius: 20px;
+  padding: 6px 18px;
+  color: #333;
+  font-size: 13px;
+  transition: background-color 0.3s;
+}
+.gts-landing .custom-link:hover {
+  background-color: #f5f5f5;
+}
+.gts-landing .topheader {
+  background: var(--offwhite);
+  padding: 0 25px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+}
+.gts-landing .logo img {
+  display: block;
+  width: 120px;
+}
+.gts-landing .topmenu > ul {
+  list-style: none;
+  display: flex;
+  align-items: center;
+}
+.gts-landing .topmenu > ul > li {
+  display: inline-block;
+  position: relative;
+}
+.gts-landing .topmenu > ul > li > a {
+  color: var(--dark-gray);
+  font-size: var(--font-size1);
+  display: block;
+  padding: 22px 12px;
+  line-height: 24px;
+  font-weight: 500;
+  transition: all 0.3s ease-in-out;
+}
+.gts-landing .topmenu > ul > li > a:hover {
+  color: var(--blue);
+}
+.gts-landing .dropdown-toggle::after {
+  content: '';
+  display: inline-block;
+  margin-left: 6px;
+  border-top: 5px solid;
+  border-right: 5px solid transparent;
+  border-left: 5px solid transparent;
+  vertical-align: middle;
+}
+.gts-landing .dropdown-menu {
+  display: none;
+  position: absolute;
+  left: 0;
+  top: 100%;
+  min-width: 260px;
+  background: #fff;
+  box-shadow: 0 1px 3px #dfdfdf;
+  z-index: 99;
+  padding: 10px;
+  border-radius: 5px;
+}
+.gts-landing .topmenu > ul > li:hover .dropdown-menu {
+  display: block;
+}
+.gts-landing .dropdown-menu .dropdown-item {
+  display: block;
+  padding: 10px;
+  font-weight: 500;
+  font-size: 14px;
+  color: #2f4557;
+}
+.gts-landing .dropdown-menu .dropdown-item:hover {
+  color: var(--blue);
+}
+.gts-landing .dropdown-menu .dropdown-item:not(:last-child) {
+  border-bottom: 1px solid #f1f1f1;
+}
+.gts-landing .navicon {
+  display: none;
+}
+
+/* ---- home banner (owl slider rendered static) ---- */
+.gts-landing .homeslider {
+  position: relative;
+}
+.gts-landing .homeslider .item img {
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+}
+.gts-landing .slide {
+  width: 1350px;
+  max-width: 100%;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 0 25px;
+}
+.gts-landing .btitle {
+  font-size: 70px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--white);
+  margin-bottom: 30px;
+  transition: 0.7s ease;
+}
+.gts-landing .bcontent {
+  color: #fff;
+  font-size: var(--font-size2);
+  line-height: 1.5;
+  transition: 1s ease;
+}
+.gts-landing .bcontent p {
+  color: #fff;
+  margin-bottom: 20px;
+}
+
+/* ---- sections: we-are / community ---- */
+.gts-landing .wearebg {
+  background: var(--offwhite) url(/front/images/wearebg.jpg) bottom right no-repeat;
+  background-size: contain;
+}
+.gts-landing .leftsec p {
+  line-height: 1.6;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 300;
+}
+.gts-landing .leftsec p small {
+  font-weight: 600;
+  letter-spacing: 2px;
+}
+.gts-landing .leftsec h2 {
+  color: var(--blue);
+  font-weight: 600;
+  font-size: 50px;
+}
+.gts-landing .leftsec h2 span {
+  color: var(--pink);
+}
+.gts-landing .leftsec ul {
+  color: var(--white);
+  margin: 10px 20px;
+}
+.gts-landing .leftsec ul li {
+  padding: 5px 0;
+}
+.gts-landing .leftsec.fonts p {
+  font-size: 18px;
+  font-weight: 400;
+}
+.gts-landing .morebtn {
+  color: var(--blue);
+  border-radius: 30px;
+  padding: 8px 20px;
+  margin-top: 30px;
+  font-weight: 500;
+  min-width: 110px;
+  font-size: var(--font-size1);
+  text-align: center;
+  display: inline-block;
+  border: 1px solid var(--blue);
+  transition: all 0.2s ease;
+}
+.gts-landing .morebtn:hover {
+  background: var(--blue);
+  color: var(--white);
+}
+.gts-landing .morebtn.bg-white {
+  background: var(--white);
+}
+.gts-landing .morebtn.border-white {
+  border-color: var(--white);
+}
+.gts-landing .morebtn.text-white {
+  color: var(--white);
+}
+.gts-landing .morebtn.text-white:hover {
+  background: var(--white);
+  color: var(--blue);
+}
+
+.gts-landing .communitybg {
+  background: var(--dark-gray) url(/front/images/communityimg.jpg) center right no-repeat;
+  background-size: auto 85%;
+}
+.gts-landing .communitybg .leftsec h2,
+.gts-landing .communitybg .leftsec p {
+  color: var(--white);
+}
+.gts-landing .communitybg .leftsec p small {
+  color: var(--light-gray);
+}
+.gts-landing .communitybg.weekly {
+  background: var(--dark-gray);
+}
+
+.gts-landing .counting ul {
+  display: flex;
+  flex-wrap: wrap;
+  list-style: none;
+}
+.gts-landing .counting ul li {
+  padding: 10px 20px;
+}
+.gts-landing .counting ul li span {
+  color: var(--blue);
+  font-size: 40px;
+  font-weight: 700;
+  text-align: center;
+  display: block;
+  line-height: 1;
+}
+.gts-landing .counting ul li span small {
+  color: var(--pink);
+  display: block;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.gts-landing .wearebg.flexible {
+  background: var(--offwhite);
+}
+.gts-landing .leftimg1 img {
+  border-radius: 15px;
+}
+
+.gts-landing .greadbg {
+  background: #3460c3;
+  color: var(--white);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.gts-landing .greadbg h3,
+.gts-landing .greadbg p {
+  color: var(--white);
+}
+.gts-landing .gimg {
+  border-radius: 10px;
+  overflow: hidden;
+}
+.gts-landing .gimg img {
+  width: 100%;
+  transition: transform 0.5s;
+}
+.gts-landing .gimg:hover img {
+  transform: scale(1.5);
+}
+.gts-landing .findtext ul {
+  margin-left: 20px;
+}
+.gts-landing .findtext ul li {
+  padding: 5px 0;
+}
+
+.gts-landing .wbox {
+  margin: 40px 30px 0;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 10px solid var(--white);
+  box-shadow: 0 15px 27px rgba(0, 0, 0, 0.09);
+}
+.gts-landing .wbox .img img {
+  width: 100%;
+}
+.gts-landing .wbox .p-3 {
+  min-height: 150px;
+}
+.gts-landing .wbox .p-3 p {
+  margin: 0;
+}
+.gts-landing .wbox h5 {
+  margin-bottom: 8px;
+}
+
+.gts-landing .communitybg.sefebg {
+  background: var(--dark-gray) url(/front/images/safebg.png) center right no-repeat;
+  background-size: auto 85%;
+}
+.gts-landing .safetext h2 {
+  font-size: 40px;
+}
+.gts-landing .safetext img {
+  margin: 25px 0 10px;
+  max-height: 45px;
+}
+.gts-landing .safetext p {
+  color: var(--light-gray);
+  font-weight: 300;
+}
+.gts-landing .safetext h5 {
+  color: var(--white);
+  margin-bottom: 8px;
+}
+.gts-landing .starbox img {
+  margin: 0;
+  height: 22px;
+  display: inline-block;
+}
+.gts-landing .starbox p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gts-landing .wearebg.appsec {
+  background: var(--offwhite);
+  overflow: hidden;
+}
+.gts-landing .button-style {
+  display: inline-flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+.gts-landing .mobileimg img {
+  margin: 0 auto;
+}
+
+.gts-landing .communitybg.different {
+  background: var(--dark-gray);
+}
+.gts-landing .communitybg.different p {
+  color: var(--light-gray);
+}
+.gts-landing .communitybg.different h2 {
+  color: var(--white);
+}
+
+/* ---- sliders (owl → static flex) ---- */
+.gts-landing .slider1 {
+  padding: 50px 0 0;
+  display: flex;
+  gap: 30px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+.gts-landing .slider1 .item {
+  flex: 0 0 auto;
+  scroll-snap-align: center;
+}
+.gts-landing .itemslide {
+  display: flex;
+  flex-wrap: wrap;
+}
+.gts-landing .itemslide .item {
+  width: 33.3333%;
+}
+.gts-landing .itemslide .wbox {
+  margin: 40px 10px 0;
+}
+@media (max-width: 767px) {
+  .gts-landing .itemslide .item {
+    width: 100%;
+  }
+}
+
+/* ---- footer ---- */
+.gts-landing .footerbg {
+  background: var(--offwhite);
+  padding: 60px 0;
+}
+.gts-landing .innerfooter {
+  background: var(--dark-gray);
+  color: var(--white);
+}
+.gts-landing .fmenu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  border-top: 1px solid #4c5457;
+  border-bottom: 1px solid #4c5457;
+}
+.gts-landing .fbox {
+  padding: 20px 10px;
+}
+.gts-landing .fbox h5 {
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.gts-landing .fbox ul {
+  list-style: none;
+  font-size: 13px;
+}
+.gts-landing .fbox ul li {
+  color: #b3b3b3;
+}
+.gts-landing .fbox ul li a {
+  padding: 3px 0;
+  display: block;
+  color: var(--light-gray);
+}
+.gts-landing .fbox ul li a:hover {
+  color: var(--white);
+}
+.gts-landing .fbottom {
+  padding: 15px 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+.gts-landing .fleft {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+.gts-landing .fleft h6 {
+  max-width: 340px;
+  padding-right: 20px;
+  margin: 0;
+}
+.gts-landing .fleft ul {
+  list-style: none;
+  display: flex;
+  gap: 15px;
+}
+.gts-landing .fright ul {
+  list-style: none;
+  display: flex;
+  gap: 10px;
+  font-size: 16px;
+}
+.gts-landing .innerfooter a {
+  color: var(--light-gray);
+}
+.gts-landing .innerfooter a:hover {
+  color: var(--white);
+}
+.gts-landing .fbottom + div p {
+  padding-top: 15px;
+  color: var(--light-gray);
+  font-size: 13px;
+}
+
+/* ---- responsive (mirrors legacy @media rules) ---- */
+@media (max-width: 1024px) {
+  .gts-landing .navicon {
+    display: block;
+    cursor: pointer;
+    width: 30px;
+    height: 24px;
+  }
+  .gts-landing .navicon span,
+  .gts-landing .navicon span:before,
+  .gts-landing .navicon span:after {
+    content: '';
+    width: 25px;
+    height: 2px;
+    background: var(--dark-gray);
+    display: block;
+    position: relative;
+  }
+  .gts-landing .navicon span:before {
+    top: 7px;
+  }
+  .gts-landing .navicon span:after {
+    top: 12px;
+  }
+  .gts-landing .topmenu {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .gts-landing .homeslider .item img {
+    height: 320px;
+  }
+  .gts-landing .btitle {
+    font-size: 30px;
+    margin-bottom: 10px;
+  }
+  .gts-landing .morebtn {
+    font-size: 14px;
+    margin-top: 8px;
+  }
+  .gts-landing .wearebg,
+  .gts-landing .wearebg.flexible {
+    background: var(--offwhite);
+    text-align: center;
+  }
+  .gts-landing .communitybg,
+  .gts-landing .communitybg.different,
+  .gts-landing .communitybg.sefebg {
+    background: var(--dark-gray);
+    text-align: center;
+  }
+  .gts-landing .leftsec h2 {
+    font-size: 30px;
+  }
+  .gts-landing .safetext h2 {
+    font-size: 28px;
+  }
+  .gts-landing .topbar {
+    display: none;
+  }
+  .gts-landing .counting ul li {
+    width: 100%;
+  }
+  .gts-landing .counting ul li span {
+    font-size: 26px;
+  }
+  .gts-landing .itemslide {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .gts-landing .itemslide .item {
+    flex: 0 0 80%;
+  }
+}

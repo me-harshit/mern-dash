@@ -1,0 +1,118 @@
+/* ============================================================
+   Dash brand tokens — provided palette (source of truth)
+   ============================================================ */
+:root {
+  --white: #fff;
+  --offwhite: #eff5ff;
+  --light-gray: #b3b3b3;
+  --dark-gray: #283237;
+  --blue: #215d7b;
+  --black: #000;
+  --pink: #a6477f;
+
+  --small-font: 14px;
+  --font-size1: 16px;
+  --font-size2: 18px;
+  --font-size3: 20px;
+  --font-size4: 22px;
+  --font-size5: 28px;
+  --font-size6: 26px;
+
+  /* ---- semantic aliases mapped onto the brand palette ---- */
+  --primary: var(--blue);
+  --primary-hover: #1a4c65; /* darker blue */
+  --primary-soft: #e2edf3; /* light blue tint */
+  --secondary: var(--pink);
+  --secondary-hover: #8e3a6c;
+
+  --body-bg: var(--offwhite);
+  --text: var(--dark-gray);
+  --muted: var(--light-gray);
+  --border: #dde7f3;
+
+  --success: #38cb89;
+  --warning: #ffab00;
+  --danger: #ef4b4b;
+
+  --card-shadow: 0 4px 6px -1px rgba(40, 50, 55, 0.1), 0 2px 4px -1px rgba(40, 50, 55, 0.06);
+  --radius: 10px;
+
+  --font-primary: 'Poppins', system-ui, sans-serif;
+  --font-secondary: 'Poppins', system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-primary);
+  font-size: var(--font-size1);
+  background: var(--body-bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+}
+a:hover {
+  color: var(--primary-hover);
+}
+
+/* --- Shared button system (used across landing / auth / dashboard) --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-primary);
+  font-weight: 600;
+  font-size: var(--small-font);
+  padding: 11px 20px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.18s ease, opacity 0.18s ease, border-color 0.18s ease,
+    color 0.18s ease, transform 0.18s ease;
+  text-decoration: none;
+}
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--primary);
+  color: var(--white);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-hover);
+  color: var(--white);
+}
+.btn-secondary {
+  background: var(--secondary);
+  color: var(--white);
+}
+.btn-secondary:hover:not(:disabled) {
+  background: var(--secondary-hover);
+  color: var(--white);
+}
+.btn-ghost {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--text);
+}
+.btn-ghost:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}

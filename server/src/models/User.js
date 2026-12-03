@@ -1,0 +1,90 @@
+import crypto from 'node:crypto';
+import mongoose from 'mongoose';
+import bcrypt from 'bcryptjs';
+
+const BCRYPT_PATTERN = /^\$2[aby]\$/; // already-hashed bcrypt (Laravel uses $2y$)
+
+/**
+ * `users` collection — converted from the legacy Laravel `users` table by
+ * scripts/convertLegacy.js (camelCase fields, ObjectId _id, legacyId = MySQL id).
+ * Legacy columns not declared here (TTS fields like availableChars, voice, …)
+ * are kept in the documents and preserved on save.
+ */
+const userSchema = new mongoose.Schema(
+  {
+    // --- identity / auth ---
+    name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    password: { type: String, required: true, select: false },
+
+    // Access control: Spatie role names (user, admin, recruiter, quality_assurance, …)
+    roles: { type: [String], default: ['user'], index: true },
+    group: { type: String, default: 'user' },
+    status: { type: String, default: 'active' }, // active | pending | deactivated
+
+    // --- verification ---
+    emailVerifiedAt: { type: Date, default: null },
+    phoneNumberVerifiedAt: { type: Date, default: null },
+
+    // --- 2FA (legacy google2fa_secret does not port; users re-enrol) ---
+    twoFactorSecret: { type: String, select: false, default: null },
+    twoFactorEnabled: { type: Boolean, default: false },
+    rememberToken: { type: String, select: false },
+    apiToken: { type: String, select: false },
+    verificationCode: { type: String, select: false },
+
+    // --- profile ---
+    jobRole: String,
+    company: String,
+    website: String,
+    phoneNumber: String,
+    address: String,
+    city: String,
+    postalCode: String,
+    country: String,
+    language: String,
+    timezone: String,
+    profilePhotoPath: String,
+    about: String,
+
+    // --- social login ---
+    oauthId: String,
+    oauthType: String, // google | facebook | twitter | linkedin
+
+    // --- referrals / balance ---
+    referralId: String, // this user's own referral code
+    referredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+    balance: Number,
+    currency: String,
+
+    lastSeen: Date,
+
+    // MySQL users.id — kept to match records with the live site
+    legacyId: { type: Number, index: true },
+  },
+  { timestamps: true, strict: false }
+);
+
+userSchema.pre('save', async function beforeSave() {
+  if (this.isNew && !this.referralId) {
+    // legacy: strtoupper(Str::random(15))
+    this.referralId = crypto.randomBytes(12).toString('base64url').slice(0, 15).toUpperCase();
+  }
+  if (this.isModified('password') && !BCRYPT_PATTERN.test(this.password)) {
+    this.password = await bcrypt.hash(this.password, 10);
+  }
+});
+
+userSchema.methods.comparePassword = function comparePassword(candidate) {
+  return bcrypt.compare(candidate, this.password);
+};
+
+userSchema.methods.toJSON = function toJSON() {
+  const obj = this.toObject();
+  for (const k of ['password', 'twoFactorSecret', 'rememberToken', 'apiToken', 'verificationCode', '__v']) {
+    delete obj[k];
+  }
+  return obj;
+};
+
+export const User = mongoose.model('User', userSchema);
