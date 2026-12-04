@@ -51,7 +51,7 @@ function NotificationsMenu({ unread, reloadNav }) {
 
   const markAll = async (e, close) => {
     e.preventDefault();
-    await api.post('/account/notifications/mark-all-read');
+    await api.post('/account/notifications/mark-read');
     setList([]);
     reloadNav();
     close();

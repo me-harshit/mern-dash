@@ -45,3 +45,33 @@ export function normalizeOptions(options = []) {
     Array.isArray(o) ? { value: o[0], label: o[1] ?? String(o[0]) } : typeof o === 'object' ? o : { value: o, label: String(o) }
   );
 }
+
+/**
+ * Legacy date format 'd M Y H:i:s' ("28 Feb 2024 04:34:03") in the user's timezone (users.timezone, falls back to UTC).
+ * Legacy meant to convert to the user's timezone but its Carbon call didn't; this one does.
+ */
+export function formatDateTime(value, timeZone) {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  let parts;
+  try {
+    parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: timeZone || 'UTC',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(d);
+  } catch {
+    return timeZone ? formatDateTime(value, 'UTC') : '';
+  }
+  const p = Object.fromEntries(parts.map((x) => [x.type, x.value]));
+  return `${p.day} ${p.month} ${p.year} ${p.hour}:${p.minute}:${p.second}`;
+}
+
+/** "sender" → "Sender" (PHP ucfirst). */
+export const ucfirst = (s = '') => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');

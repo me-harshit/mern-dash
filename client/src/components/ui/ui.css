@@ -340,3 +340,12 @@
   .ui-skeleton { animation: none; }
   .ui-progress-fill, .ui-hover-lift { transition: none; }
 }
+
+/* ---------------------------------------------------------------- DataTable */
+.ui-table-scroll { overflow-x: auto; }
+.dataTable.ui-table-busy tbody { opacity: 0.45; transition: opacity 0.15s; }
+.dataTable thead th[tabindex]:focus-visible { outline: 2px solid var(--blue, #007bff); outline-offset: -2px; }
+.dataTable .table-action-buttons { display: inline-block; cursor: pointer; }
+.dataTable .delete-action-button:hover { color: #ef4b4b; }
+.dataTable .view-action-button:hover { color: var(--blue, #007bff); }
+.dataTable .cell-box { white-space: nowrap; display: inline-block; }

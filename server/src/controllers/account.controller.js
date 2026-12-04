@@ -4,6 +4,7 @@ import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { RefreshToken } from '../models/RefreshToken.js';
 import { UserInformation, completionPercentage } from '../models/UserInformation.js';
+import { Notification, GENERAL_NOTIFICATION } from '../models/Notification.js';
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { COUNTRIES } from '../data/countries.js';
 import { env } from '../config/env.js';
@@ -213,11 +214,7 @@ export const nav = asyncHandler(async (req, res) => {
     .map(([k]) => Number(k));
 
   const [unreadNotifications, myProjects] = await Promise.all([
-    db().collection('notifications').countDocuments({
-      notifiableId: user._id,
-      type: 'App\Notifications\GeneralNotification',
-      readAt: { $exists: false },
-    }),
+    Notification.countDocuments({ notifiableId: user._id, type: GENERAL_NOTIFICATION, readAt: null }),
     grantedIds.length
       ? db().collection('projects')
           .find({ legacyId: { $in: grantedIds }, status: { $in: ['active', 'test'] } }, { projection: { legacyId: 1, name: 1 } })
@@ -233,31 +230,3 @@ export const nav = asyncHandler(async (req, res) => {
   });
 });
 
-const GENERAL_NOTIFICATION = 'App\Notifications\GeneralNotification';
-
-// GET /api/account/notifications/unread?limit=10 — top-bar dropdown (legacy nav-top, user|subscriber branch)
-export const unreadNotifications = asyncHandler(async (req, res) => {
-  const limit = Math.min(Number(req.query.limit) || 10, 50);
-  const filter = { notifiableId: req.user._id, type: GENERAL_NOTIFICATION, readAt: { $exists: false } };
-  const [count, items] = await Promise.all([
-    db().collection('notifications').countDocuments(filter),
-    db().collection('notifications').find(filter).sort({ createdAt: -1 }).limit(limit).toArray(),
-  ]);
-  res.json({
-    count,
-    items: items.map((n) => ({
-      id: n._id,
-      type: n.data?.type || 'general',
-      subject: n.data?.subject || '',
-      createdAt: n.createdAt,
-    })),
-  });
-});
-
-// POST /api/account/notifications/mark-all-read — legacy UserNotificationController::markAllAsRead
-export const markAllNotificationsRead = asyncHandler(async (req, res) => {
-  await db()
-    .collection('notifications')
-    .updateMany({ notifiableId: req.user._id, readAt: { $exists: false } }, { $set: { readAt: new Date() } });
-  res.json({ message: 'All notifications have been marked as read.' });
-});

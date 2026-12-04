@@ -2,9 +2,9 @@ import { Link } from 'react-router-dom';
 
 /**
  * Legacy page header: title + breadcrumb "User › …".
- * crumbs: [{ label, to? }] — the last one is the current page.
+ * crumbs: [{ label, to? }] — the last one is the current page. actions: right-side buttons (page-rightheader).
  */
-export default function PageHeader({ title, crumbs = [] }) {
+export default function PageHeader({ title, crumbs = [], icon = 'fa-solid fa-chart-tree-map', actions }) {
   return (
     <div className="page-header mt-5-7">
       <div className="page-leftheader">
@@ -12,7 +12,7 @@ export default function PageHeader({ title, crumbs = [] }) {
         <ol className="breadcrumb mb-2">
           <li className="breadcrumb-item">
             <Link to="/account/dashboard">
-              <i className="fa-solid fa-chart-tree-map mr-2 fs-12" />
+              <i className={`${icon} mr-2 fs-12`} />
               User
             </Link>
           </li>
@@ -27,6 +27,7 @@ export default function PageHeader({ title, crumbs = [] }) {
           ))}
         </ol>
       </div>
+      {actions && <div className="page-rightheader">{actions}</div>}
     </div>
   );
 }

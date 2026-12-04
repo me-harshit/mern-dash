@@ -71,3 +71,59 @@ export function useUnsavedChanges(dirty) {
 
   return useBlocker(({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname);
 }
+
+/**
+ * State + loading for a server-side <DataTable> (backend: server/src/utils/tableQuery.js).
+ *   const table = useServerTable((params) => api.get('/account/notifications', { params }).then((r) => r.data),
+ *                                { sort: 'createdAt', dir: 'desc' });
+ *   <DataTable {...table.tableProps} columns={…} />
+ * `fetcher` should be stable (useCallback or module-level). table.data is the last full response (extra fields).
+ */
+export function useServerTable(fetcher, initial = {}) {
+  const [query, setQuery] = useState({ page: 1, perPage: 25, q: '', sort: undefined, dir: undefined, ...initial });
+  const [version, setVersion] = useState(0);
+  const [result, setResult] = useState({ key: null, data: null, error: null });
+  const key = JSON.stringify([query, version]);
+
+  useEffect(() => {
+    let alive = true;
+    const params = { ...query };
+    Object.keys(params).forEach((k) => (params[k] === undefined || params[k] === '') && delete params[k]);
+    fetcher(params).then(
+      (data) => alive && setResult({ key, data, error: null }),
+      (error) => alive && setResult((r) => ({ key, data: r.data, error }))
+    );
+    return () => {
+      alive = false;
+    };
+  }, [fetcher, key]); // eslint-disable-line react-hooks/exhaustive-deps -- key encodes query + version
+
+  const data = result.data;
+  // if the current page emptied (e.g. after deleting its last rows), step back a page
+  useEffect(() => {
+    if (data && query.page > 1 && data.rows?.length === 0 && data.total > 0) {
+      const t = setTimeout(() => setQuery((q) => ({ ...q, page: Math.max(1, data.pages || 1) })), 0);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [data, query.page]);
+
+  const update = useCallback((patch) => setQuery((q) => ({ ...q, page: 1, ...patch })), []);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+
+  return {
+    data,
+    error: result.error,
+    loading: result.key !== key,
+    reload,
+    query,
+    tableProps: {
+      rows: data?.rows || [],
+      total: data?.total || 0,
+      loading: result.key !== key,
+      firstLoad: !data,
+      query,
+      onQueryChange: update,
+    },
+  };
+}

@@ -15,6 +15,8 @@ import EditProfile from './pages/account/EditProfile.jsx';
 import Security from './pages/account/Security.jsx';
 import ComingSoon from './pages/account/ComingSoon.jsx';
 import CompleteProfile from './pages/account/completeProfile/CompleteProfile.jsx';
+import Notifications from './pages/account/notifications/Notifications.jsx';
+import NotificationView from './pages/account/notifications/NotificationView.jsx';
 import { captureReferral } from './lib/referral.js';
 
 // Sidebar pages not ported yet (legacy URLs kept so links match the live site).
@@ -25,8 +27,6 @@ const PENDING = [
   ['evaluation-assessment', 'Assessments', 'fa fa-clipboard'],
   ['certification-assessment', 'Certifications', 'fa-solid fa-award'],
   ['support', 'Support Requests', 'fa-solid fa-messages-question'],
-  ['notification', 'Notifications', 'fa-solid fa-message-exclamation'],
-  ['notification/:id', 'Notification', 'fa-solid fa-bell'],
   ['projects', 'Projects', 'fa-solid fa-boxes-packing'],
   ['assign-project/:id', 'My Projects', 'fa fa-clipboard'],
 ];
@@ -69,6 +69,8 @@ export default function App() {
         <Route path="dashboard/edit" element={<EditProfile />} />
         <Route path="dashboard/security" element={<Security />} />
         <Route path="complete-profile" element={<CompleteProfile />} />
+        <Route path="notification" element={<Notifications />} />
+        <Route path="notification/:id" element={<NotificationView />} />
         {PENDING.map(([path, title, icon]) => (
           <Route key={path} path={path} element={<ComingSoon title={title} icon={icon} />} />
         ))}

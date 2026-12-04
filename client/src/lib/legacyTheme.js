@@ -10,6 +10,7 @@ const SHEETS = [
   '/css/animated.css',
   '/plugins/bootstrap-5.0.2/css/bootstrap.min.css',
   '/css/icons.css',
+  '/plugins/datatable/datatables.min.css', // legacy @yield('css') on table pages — before app.css like legacy
   '/css/app.css',
 ];
 const BODY_CLASSES = ['app', 'sidebar-mini']; // legacy <body class="app sidebar-mini">
