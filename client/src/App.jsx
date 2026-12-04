@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
+import { GoogleDone } from './pages/GoogleAuth.jsx';
 import Register from './pages/Register.jsx';
 import AdminLogin from './pages/AdminLogin.jsx';
 import ForgotPassword from './pages/ForgotPassword.jsx';
@@ -39,6 +40,7 @@ export default function App() {
       {/* Public pages */}
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/auth/google" element={<GoogleDone />} />
       <Route path="/register" element={<Register />} />
       <Route path="/admin-login" element={<AdminLogin />} />
       <Route path="/forgot-password" element={<ForgotPassword />} />

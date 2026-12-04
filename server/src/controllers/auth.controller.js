@@ -22,7 +22,7 @@ function refreshCookieOptions() {
 }
 
 // Issues an access token + a rotating refresh token (persisted for revocation).
-async function issueTokens(user, res) {
+export async function issueTokens(user, res) {
   const accessToken = signAccessToken(user);
   const { token: refreshToken, jti, expiresAt } = signRefreshToken(user);
 

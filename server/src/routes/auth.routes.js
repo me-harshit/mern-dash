@@ -11,6 +11,7 @@ import {
   forgotPassword,
   resetPassword,
 } from '../controllers/auth.controller.js';
+import { googleRedirect, googleCallback, googleConfigured } from '../controllers/google.controller.js';
 import { validate } from '../middleware/validate.js';
 import { requireAuth } from '../middleware/auth.js';
 import {
@@ -50,11 +51,14 @@ router.get('/config', (req, res) =>
     defaultCountry: env.defaultCountry,
     countries: COUNTRIES,
     recaptchaSiteKey: env.recaptcha.enabled ? env.recaptcha.siteKey : null,
+    googleLogin: googleConfigured(),
   })
 );
 
 router.post('/register', authLimiter, validate(registerSchema), register);
 router.post('/login', authLimiter, validate(loginSchema), login);
+router.get('/google', authLimiter, googleRedirect);
+router.get('/google/callback', authLimiter, googleCallback);
 router.post('/refresh', refresh);
 router.post('/logout', logout);
 router.get('/me', requireAuth, me);

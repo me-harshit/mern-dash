@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { getReferralCode } from '../lib/referral.js';
 import { getRecaptchaToken } from '../lib/recaptcha.js';
 import { PasswordStrength, apiErrorMessages, useToast } from '../components/ui/index.js';
+import { GoogleButton } from './GoogleAuth.jsx';
 import './gts-auth.css';
 
 const IMG = '/front/images';
@@ -130,12 +131,7 @@ export default function Register() {
                   </div>
 
                   <div className="line"><span>REGISTER WITH SOCIAL MEDIA</span></div>
-                  <div className="social">
-                    <a href="#" title="Login with Twitter"><i className="fab fa-twitter" /></a>
-                    <a href="#" title="Login with Facebook"><i className="fab fa-facebook-f" /></a>
-                    <a href="#" title="Login with Google"><i className="fab fa-google" /></a>
-                    <a href="#" title="Login with Linkedin"><i className="fab fa-linkedin-in" /></a>
-                  </div>
+                  <GoogleButton label="Sign up with Google" />
 
                   <div className="text">
                     Have an account? <Link to="/login">Sign In</Link>

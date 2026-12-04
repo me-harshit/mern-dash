@@ -19,6 +19,13 @@ export const env = {
   // scripts: convert:legacy writes here; seed:dev copies from here
   convertTargetDb: process.env.CONVERT_TARGET_DB || 'dash',
   seedPassword: process.env.SEED_PASSWORD || '',
+  // "Continue with Google" — OAuth client of the gts.ai "dash" Cloud project
+  google: {
+    clientId: process.env.GOOGLE_CLIENT_ID || '',
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    redirectUri:
+      process.env.GOOGLE_REDIRECT_URI || `${process.env.APP_URL || 'http://localhost:5173'}/api/auth/google/callback`,
+  },
 
   jwt: {
     accessSecret: required('JWT_ACCESS_SECRET'),

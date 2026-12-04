@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../components/ui/index.js';
+import { GoogleButton } from './GoogleAuth.jsx';
 import './gts-auth.css';
 
 const IMG = '/front/images';
@@ -64,12 +65,7 @@ export default function Login() {
               <h3>Welcome Back to <span>GTS Dash</span></h3>
 
               <div className="line"><span>LOGIN WITH SOCIAL MEDIA</span></div>
-              <div className="social">
-                <a href="#" title="Login with Google"><i className="fab fa-google" /></a>
-                <a href="#" title="Login with Facebook"><i className="fab fa-facebook-f" /></a>
-                <a href="#" title="Login with Twitter"><i className="fab fa-twitter" /></a>
-                <a href="#" title="Login with LinkedIn"><i className="fab fa-linkedin-in" /></a>
-              </div>
+              <GoogleButton />
 
               <div className="line"><span>LOGIN WITH EMAIL</span></div>
 
