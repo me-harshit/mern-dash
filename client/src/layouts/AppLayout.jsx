@@ -8,8 +8,8 @@ import Sidebar from './Sidebar.jsx';
 import TopNav from './TopNav.jsx';
 
 /**
- * Logged-in shell — port of legacy layouts/app.blade.php:
- * nav-aside (Sidebar) + nav-top (TopNav) + flash + page content + footer.
+ * Logged-in shell (2026 redesign of legacy layouts/app.blade.php):
+ * Sidebar + sticky TopNav + flash + page content + footer. Styles: public/css/dash-modern.css (.dm-*).
  */
 
 const FlashContext = createContext(() => {});
@@ -22,7 +22,8 @@ const NavDataContext = createContext({ nav: null, reloadNav: () => {} });
 // eslint-disable-next-line react-refresh/only-export-components
 export const useNavData = () => useContext(NavDataContext);
 
-const MOBILE = '(max-width: 767px)';
+const MOBILE = '(max-width: 991.98px)';
+const COLLAPSED_KEY = 'dash.sidebarCollapsed';
 
 export default function AppLayout() {
   const ready = useLegacyTheme();
@@ -42,31 +43,44 @@ export default function AppLayout() {
     if (user) reloadNav();
   }, [user, reloadNav]);
 
+  // Desktop: sidebar collapsed to an icon rail (remembered). Phones: off-canvas sidebar open/closed.
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1');
+  useEffect(() => {
+    document.body.classList.toggle('dm-collapsed', collapsed);
+    localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0');
+  }, [collapsed]);
+  const closeSidebar = useCallback(() => document.body.classList.remove('dm-side-open'), []);
+  const openSidebar = useCallback(() => document.body.classList.add('dm-side-open'), []);
+
   // New page: back to top, and close the slide-in sidebar on phones.
   useEffect(() => {
     window.scrollTo(0, 0);
-    if (window.matchMedia(MOBILE).matches) document.body.classList.remove('sidenav-toggled');
-  }, [location.pathname]);
+    if (window.matchMedia(MOBILE).matches) closeSidebar();
+  }, [location.pathname, closeSidebar]);
 
   if (!ready || !user) return <PageLoader />;
 
   return (
     <FlashContext.Provider value={setFlash}>
       <NavDataContext.Provider value={{ nav, reloadNav }}>
-        <div className="page">
-          <div className="page-main">
-            <Sidebar user={user} nav={nav} />
-            {/* phones: tapping outside the open sidebar closes it */}
-            <div className="app-sidebar__overlay" onClick={() => document.body.classList.remove('sidenav-toggled')} />
-            <div className="app-content main-content">
-              <div className="side-app">
-                <TopNav user={user} nav={nav} reloadNav={reloadNav} />
-                <Flash flash={flashState.flash} onClose={() => setFlash(null)} />
-                <div key={location.pathname} className="ui-fade">
-                  <Outlet />
-                </div>
+        <div className="dm-shell">
+          <Sidebar
+            user={user}
+            nav={nav}
+            collapsed={collapsed}
+            onToggleCollapsed={() => setCollapsed((c) => !c)}
+            onNavigate={() => window.matchMedia(MOBILE).matches && closeSidebar()}
+          />
+          {/* phones: tapping outside the open sidebar closes it */}
+          <div className="dm-overlay" onClick={closeSidebar} aria-hidden="true" />
+          <div className="dm-main">
+            <TopNav user={user} nav={nav} reloadNav={reloadNav} onOpenSidebar={openSidebar} />
+            <main className="dm-content">
+              <Flash flash={flashState.flash} onClose={() => setFlash(null)} />
+              <div key={location.pathname} className="ui-fade">
+                <Outlet />
               </div>
-            </div>
+            </main>
             <Footer />
           </div>
         </div>
@@ -93,14 +107,8 @@ function Flash({ flash, onClose }) {
 /* Legacy layouts/footer.blade.php */
 function Footer() {
   return (
-    <footer className="footer">
-      <div className="container">
-        <div className="row align-items-center">
-          <div className="col-md-12 col-sm-12 text-center">
-            Copyright © {new Date().getFullYear()} <Link to="/">Dash GTS</Link>. All rights reserved
-          </div>
-        </div>
-      </div>
+    <footer className="dm-footer">
+      Copyright © {new Date().getFullYear()} <Link to="/">Dash GTS</Link>. All rights reserved
     </footer>
   );
 }

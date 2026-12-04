@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useFlash } from '../../layouts/AppLayout.jsx';
 import { api } from '../../lib/api.js';
-import { diffForHumans } from '../../lib/user.js';
 import PageHeader from '../../components/PageHeader.jsx';
+import AccountAside from '../../components/AccountAside.jsx';
 import {
-  Avatar,
   Button,
   ConfirmDialog,
   FormField,
@@ -19,7 +18,7 @@ const EMPTY = { currentPassword: '', newPassword: '', newConfirmPassword: '' };
 
 /** Port of legacy resources/views/user/dashboard/security/index.blade.php (route user.security). */
 export default function Security() {
-  const { user, refreshUser } = useAuth();
+  const { refreshUser } = useAuth();
   const setFlash = useFlash();
   const toast = useToast();
   const [form, setForm] = useState(EMPTY);
@@ -64,39 +63,50 @@ export default function Security() {
       <PageHeader title="Change Password" crumbs={[{ label: 'My Dashboard', to: '/account/dashboard' }, { label: 'Change Password' }]} />
 
       <div className="row">
-        <div className="col-lg-3 col-md-3 col-sm-12" style={{ minWidth: 320 }}>
-          <div className="card border-0 ui-reveal">
+        <div className="col-xl-3 col-lg-4 col-sm-12">
+          <AccountAside />
+        </div>
+        <div className="col-xl-9 col-lg-8 col-sm-12">
+          <div className="card border-0 ui-reveal" style={{ '--i': 1 }}>
             <div className="card-header">
               <h3 className="card-title">Edit Password</h3>
             </div>
             <div className="card-body">
-              <div className="text-center mb-5">
-                <div className="widget-user-image overflow-hidden">
-                  <Avatar user={user} size={120} className="rounded-circle" />
+              <div className="row">
+                <form className="col-lg-7" onSubmit={onSubmit} noValidate>
+                  <FormField label="Current Password" error={errors.currentPassword}>
+                    <PasswordInput value={form.currentPassword} onChange={set('currentPassword')} autoComplete="current-password" />
+                  </FormField>
+                  <FormField label="New Password" error={errors.newPassword}>
+                    <PasswordInput value={form.newPassword} onChange={set('newPassword')} autoComplete="new-password" />
+                  </FormField>
+                  <PasswordStrength value={form.newPassword} />
+                  <FormField label="Confirm New Password" error={errors.newConfirmPassword || mismatch} className="mb-0 mt-3">
+                    <PasswordInput value={form.newConfirmPassword} onChange={set('newConfirmPassword')} autoComplete="new-password" />
+                  </FormField>
+                  <div className="d-flex justify-content-end mt-4" style={{ gap: 8 }}>
+                    <Button variant="cancel" to="/account/dashboard">
+                      Cancel
+                    </Button>
+                    <Button type="submit" loading={saving} disabled={!dirty || Boolean(mismatch)}>
+                      Change
+                    </Button>
+                  </div>
+                </form>
+                <div className="col-lg-5 mt-4 mt-lg-0">
+                  <div className="dm-tipbox">
+                    <span className="dm-tile">
+                      <i className="fa-solid fa-shield-check" />
+                    </span>
+                    <h4>Keep your account safe</h4>
+                    <ul>
+                      <li>Use at least 8 characters with upper and lower case letters, a number and a symbol.</li>
+                      <li>Don&apos;t reuse a password from another site.</li>
+                      <li>Changing it signs you out on your other devices.</li>
+                    </ul>
+                  </div>
                 </div>
-                <h4 className="mb-1 mt-4 font-weight-bold fs-16">{user.name}</h4>
-                <h6 className="text-muted fs-12">Last Profile Update: {diffForHumans(user.updatedAt)}</h6>
               </div>
-              <form onSubmit={onSubmit} noValidate>
-                <FormField label="Current Password" error={errors.currentPassword}>
-                  <PasswordInput value={form.currentPassword} onChange={set('currentPassword')} autoComplete="current-password" />
-                </FormField>
-                <FormField label="New Password" error={errors.newPassword}>
-                  <PasswordInput value={form.newPassword} onChange={set('newPassword')} autoComplete="new-password" />
-                </FormField>
-                <PasswordStrength value={form.newPassword} />
-                <FormField label="Confirm New Password" error={errors.newConfirmPassword || mismatch} className="mb-0 mt-3">
-                  <PasswordInput value={form.newConfirmPassword} onChange={set('newConfirmPassword')} autoComplete="new-password" />
-                </FormField>
-                <div className="card-footer border-0 text-right mt-2 pr-0 pb-0 d-flex justify-content-end" style={{ gap: 8 }}>
-                  <Button variant="cancel" to="/account/dashboard">
-                    Cancel
-                  </Button>
-                  <Button type="submit" loading={saving} disabled={!dirty || Boolean(mismatch)}>
-                    Change
-                  </Button>
-                </div>
-              </form>
             </div>
           </div>
         </div>

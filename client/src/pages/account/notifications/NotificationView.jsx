@@ -4,7 +4,7 @@ import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useNavData } from '../../../layouts/AppLayout.jsx';
-import { Button, Card, DetailField, EmptyState, SkeletonText, formatDateTime, ucfirst } from '../../../components/ui/index.js';
+import { DetailView, EmptyState, StatusPill, formatDateTime, ucfirst } from '../../../components/ui/index.js';
 
 /**
  * /account/notification/:id — port of legacy user/notification/show.blade.php. Opening it marks it read.
@@ -43,58 +43,41 @@ export default function NotificationView() {
         crumbs={[{ label: 'Notifications', to: '/account/notification' }, { label: 'View Notification' }]}
       />
 
-      <div className="row">
-        <div className="col-lg-6 col-md-6 col-xm-12">
-          <Card
-            className="overflow-hidden border-0"
-            bodyClassName="pt-5"
-            title={
-              <>
-                Notification ID: <span className="text-info">{n ? n.legacyId || n.id : ''}</span>
-              </>
-            }
-          >
-            {loading && <SkeletonText lines={6} />}
-
-            {!loading && state.error && (
-              <EmptyState
-                image="/img/files/no-notification.png"
-                title={state.error === 'not-found' ? 'Notification not found' : 'Could not load this notification'}
-                text={state.error === 'not-found' ? 'It may have been deleted.' : 'Please try again.'}
-              />
-            )}
-
-            {!loading && n && (
-              <div className="ui-fade">
-                <div className="row">
-                  <DetailField label="Type" value={n.type} />
-                  <DetailField label="User Action" value={n.action} />
-                  <DetailField label="Created On" value={formatDateTime(n.createdAt, tz)} />
-                </div>
-                <div className="row pt-5">
-                  <DetailField label="Sender" value={ucfirst(n.sender)} />
-                  <DetailField label="Read On" value={formatDateTime(n.readAt, tz)} />
-                </div>
-                <div className="row pt-7">
-                  <div className="col-12">
-                    <h6 className="font-weight-bold mb-1">Subject: </h6>
-                    <p className="fs-14 font-italic text-muted">{n.subject}</p>
-                  </div>
-                  <div className="col-12 mt-2">
-                    <h6 className="font-weight-bold mb-1">Message: </h6>
-                    {/* sanitized server-side (sanitize-html allowlist) */}
-                    <div className="fs-14 font-italic text-muted" dangerouslySetInnerHTML={{ __html: n.message }} />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="border-0 text-right mb-2 mt-8">
-              <Button to="/account/notification">Return</Button>
-            </div>
-          </Card>
-        </div>
-      </div>
+      <DetailView
+        loading={loading}
+        error={
+          state.error && (
+            <EmptyState
+              icon="fa-solid fa-bell-slash"
+              title={state.error === 'not-found' ? 'Notification not found' : 'Could not load this notification'}
+              text={state.error === 'not-found' ? 'It may have been deleted.' : 'Please try again.'}
+            />
+          )
+        }
+        eyebrow="Notification"
+        id={n ? n.legacyId || n.id : null}
+        title={n?.subject}
+        status={n && <StatusPill value={n.type} />}
+        fields={
+          n
+            ? [
+                { icon: 'fa-solid fa-hand-pointer', label: 'User action', value: n.action },
+                { icon: 'fa-solid fa-user-shield', label: 'Sender', value: ucfirst(n.sender) },
+                { icon: 'fa-solid fa-calendar', label: 'Received on', value: formatDateTime(n.createdAt, tz) },
+                { icon: 'fa-solid fa-envelope-open', label: 'Read on', value: formatDateTime(n.readAt, tz) },
+              ]
+            : []
+        }
+        sections={
+          n
+            ? [
+                // sanitized server-side (sanitize-html allowlist)
+                { label: 'Message', body: <div className="dm-richtext" dangerouslySetInnerHTML={{ __html: n.message }} /> },
+              ]
+            : []
+        }
+        back={{ to: '/account/notification', label: 'Back to notifications' }}
+      />
     </>
   );
 }

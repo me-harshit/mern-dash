@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
-import { Button, Card, FileInput, FormField, Input, Modal, SkeletonText, UnsavedChangesPrompt, apiErrorMessages, useToast } from '../../../components/ui/index.js';
+import { Button, Card, FileInput, FormField, Input, Modal, SkeletonText, StatusPill, UnsavedChangesPrompt, apiErrorMessages, useToast } from '../../../components/ui/index.js';
 import { CRUMB, ICON } from './shared.jsx';
 
 /**
@@ -74,7 +74,7 @@ export default function PayoutCreate() {
     <>
       <PageHeader title="Create New Payout Request" icon={ICON} crumbs={[CRUMB, { label: 'My Payouts', to: '/account/referral/payouts' }, { label: 'Create New Payout Request' }]} />
       <div className="row">
-        <div className="col-lg-4 col-md-12 col-xm-12">
+        <div className="col-xl-5 col-lg-7 col-md-12">
           <Card title="Create New Payout Request" className="overflow-hidden">
             {!opts ? (
               <SkeletonText lines={5} />
@@ -86,22 +86,29 @@ export default function PayoutCreate() {
                   openModal();
                 }}
               >
-                <h6 className="fs-12 mb-5 mt-3">
-                  Minimum amount for all payout request is <span className="font-weight-bold">{opts.threshold} {cur}</span>
-                </h6>
-                <h6 className="fs-12 mb-6 mt-3">
-                  Your current balance is: <span className="font-weight-bold">{opts.balance} {cur}</span>
-                </h6>
-                <h6 className="fs-12 mb-6 mt-3">
-                  Your preferred payout method is:{' '}
-                  <span className="font-weight-bold">
-                    {opts.paymentMethod || (
-                      <>
-                        Not Set <span className="text-muted">(Please configure it under <Link to="/account/referral/gateway">My Payment Details</Link>)</span>
-                      </>
-                    )}
-                  </span>
-                </h6>
+                <div className="dm-summary">
+                  <div className="dm-summary-item">
+                    <span>Your current balance</span>
+                    <strong>
+                      {opts.balance} {cur}
+                    </strong>
+                  </div>
+                  <div className="dm-summary-item">
+                    <span>Minimum payout</span>
+                    <strong>
+                      {opts.threshold} {cur}
+                    </strong>
+                  </div>
+                  <div className="dm-summary-item">
+                    <span>Payout method</span>
+                    <strong>{opts.paymentMethod || <StatusPill tone="amber">Not set</StatusPill>}</strong>
+                  </div>
+                </div>
+                {!opts.paymentMethod && (
+                  <div className="alert alert-warning fs-13">
+                    <i className="fa-solid fa-triangle-exclamation mr-1" /> Please configure it under <Link to="/account/referral/gateway">My Payment Details</Link>.
+                  </div>
+                )}
                 <div className="row">
                   <FormField label="Total request amount" error={errors.payout} col="col-lg-12 col-md-12 col-sm-12">
                     <Input
@@ -116,8 +123,8 @@ export default function PayoutCreate() {
                     />
                   </FormField>
                 </div>
-                <div className="border-0 text-right mb-2 mt-1">
-                  <Button variant="cancel" to="/account/referral/payouts" className="mr-2">
+                <div className="d-flex justify-content-end mt-1" style={{ gap: 8 }}>
+                  <Button variant="cancel" to="/account/referral/payouts">
                     Cancel
                   </Button>
                   <Button type="submit">Create</Button>

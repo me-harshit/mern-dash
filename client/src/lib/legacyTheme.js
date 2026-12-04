@@ -12,6 +12,7 @@ const SHEETS = [
   '/css/icons.css',
   '/plugins/datatable/datatables.min.css', // legacy @yield('css') on table pages — before app.css like legacy
   '/css/app.css',
+  '/css/dash-modern.css', // 2026 redesign skin — last, so it overrides the legacy sheets
 ];
 const BODY_CLASSES = ['app', 'sidebar-mini']; // legacy <body class="app sidebar-mini">
 
@@ -40,7 +41,7 @@ function attach() {
 
 function detach() {
   document.querySelectorAll('link[data-legacy-theme]').forEach((l) => l.remove());
-  document.body.classList.remove(...BODY_CLASSES, 'sidenav-toggled', 'sidenav-toggled1');
+  document.body.classList.remove(...BODY_CLASSES, 'dm-collapsed', 'dm-side-open');
   loaded = null;
 }
 

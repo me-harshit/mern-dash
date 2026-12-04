@@ -1,14 +1,18 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import './gts-landing.css';
+import { useLandingMotion } from './useLandingMotion.js';
 
 const IMG = '/front/images';
 
 export default function Landing() {
   const { user } = useAuth();
+  const rootRef = useRef(null);
+  useLandingMotion(rootRef);
 
   return (
-    <div className="gts-landing">
+    <div className="gts-landing" ref={rootRef}>
       <div className="heighthead" />
 
       {/* ===== Header ===== */}
@@ -169,7 +173,7 @@ export default function Landing() {
               </ul>
             </div>
             <div className="col-md-6">
-              <img src={`${IMG}/weekly.jpg`} alt="GTS" />
+              <img src={`${IMG}/weekly-cut.png`} alt="GTS" />
             </div>
           </div>
         </div>
@@ -273,7 +277,7 @@ export default function Landing() {
         <div className="container">
           <div className="row align-items-center">
             <div className="col-md-6">
-              <img src={`${IMG}/safe.jpg`} alt="GTS" />
+              <img src={`${IMG}/safe-cut.png`} alt="GTS" />
             </div>
             <div className="col-md-6 safetext text-white">
               <div className="row">

@@ -14,12 +14,13 @@ import {
   ucfirst,
   useServerTable,
   useToast,
+  StatusPill,
 } from '../../../components/ui/index.js';
 
 /**
  * /account/notification — port of legacy user/notification/index.blade.php (DataTables list).
  * Columns, labels, buttons and confirm texts follow the legacy page.
- * Added: "Delete Selected" button (legacy had the handler but no button) and bold subjects for unread rows.
+ * Added: "Delete selected" in the table's selection bar (legacy had the handler but no button) and bold subjects for unread rows.
  */
 const fetchNotifications = (params) => api.get('/account/notifications', { params }).then((r) => r.data);
 
@@ -91,7 +92,7 @@ export default function Notifications() {
       label: 'Type',
       width: '10%',
       sortable: true,
-      render: (n) => <span className={`cell-box notification-${n.type.toLowerCase()}`}>{n.type}</span>,
+      render: (n) => <StatusPill value={n.type} />,
     },
     { key: 'createdAt', label: 'Received On', width: '10%', sortable: true, render: (n) => <span>{formatDateTime(n.createdAt, user?.timezone)}</span> },
     { key: 'action', label: 'User Action', width: '10%', sortable: true, render: (n) => <span className="font-weight-bold">{n.action}</span> },
@@ -140,11 +141,6 @@ export default function Notifications() {
         crumbs={[{ label: 'Notifications' }]}
         actions={
           <>
-            {selected.length > 0 && (
-              <Button variant="primary" className="pinkbtn mr-1 ui-fade" onClick={() => setConfirm({ kind: 'deleteSelected' })}>
-                Delete Selected ({selected.length})
-              </Button>
-            )}
             <Button onClick={() => setConfirm({ kind: 'markAll' })} disabled={!unread}>
               Mark All as Read
             </Button>{' '}
@@ -164,6 +160,11 @@ export default function Notifications() {
               selectable
               selected={selected}
               onSelectedChange={setSelected}
+              bulkActions={
+                <Button className="pinkbtn" icon="fa-solid fa-trash-can" onClick={() => setConfirm({ kind: 'deleteSelected' })}>
+                  Delete selected
+                </Button>
+              }
               empty={{ image: '/img/files/no-notification.png', text: 'There are no notifications for you yet' }}
             />
           </Card>

@@ -1,333 +1,178 @@
 /* =========================================================================
-   GTS Auth (login / register / admin-login) — ported from legacy
-   public/front/css/style.css (.logmain/.logbg/.logtext/.logform …).
-   Scoped under .gts-auth. Palette vars come from theme.css.
+   GTS Auth (login / register / admin-login / forgot / reset / verify) — 2026 redesign.
+   Same markup as the legacy port (.logmain/.logbg/.logimg/.logtext/.logform …), restyled:
+   full-height split screen, brand-tinted photo panel, clean form column, brand blue/pink.
+   Scoped under .gts-auth so nothing leaks into the app.
    ========================================================================= */
 .gts-auth {
+  --a-blue: #215d7b;
+  --a-blue-700: #1b4d66;
+  --a-blue-800: #123a4e;
+  --a-blue-50: #e8f1f6;
+  --a-pink: #a6477f;
+  --a-pink-50: #f7edf3;
+  --a-ink: #283237;
+  --a-muted: #6b7880;
+  --a-line: #d9e4ea;
+  --a-red: #c21e43;
+  --a-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   font-family: 'Poppins', sans-serif;
   min-height: 100vh;
   background: #fff;
-  color: var(--dark-gray);
-  position: relative;
-  font-size: 13px;
+  color: var(--a-ink);
+  font-size: 13.5px;
 }
-.gts-auth img {
-  max-width: 100%;
-  display: block;
-}
-.gts-auth a {
-  text-decoration: none;
-}
+.gts-auth img { max-width: 100%; display: block; }
+.gts-auth a { text-decoration: none; }
 
-.gts-auth .logmain {
-  width: 1000px;
-  max-width: 96%;
-  padding: 0;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-}
-.gts-auth .logbg {
-  background: var(--offwhite);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  border-radius: 15px;
-  overflow: hidden;
-}
-.gts-auth .logbg > div {
-  width: 50%;
-}
+.gts-auth .logmain { min-height: 100vh; }
+.gts-auth .logbg { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100vh; }
 
-/* left image panel */
-.gts-auth .logimg {
-  position: relative;
-  align-self: stretch;
-}
+/* ---------- left: photo panel ---------- */
+.gts-auth .logimg { position: relative; overflow: hidden; background: var(--a-blue-800); }
 .gts-auth .logimg img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  animation: auth-kenburns 24s ease-in-out infinite alternate;
+}
+.gts-auth .logimg::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 85% 15%, rgba(166, 71, 127, 0.45), transparent 45%),
+    linear-gradient(170deg, rgba(18, 58, 78, 0.35) 0%, rgba(33, 93, 123, 0.55) 45%, rgba(18, 58, 78, 0.95) 100%);
 }
 .gts-auth .imgtext {
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  padding: 40px;
-  color: var(--white);
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.55), transparent);
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 56px; color: #fff;
+  animation: auth-up 0.8s var(--a-ease) 0.15s both;
 }
-.gts-auth .imgtext h2 {
-  font-weight: 600;
-  margin: 0 0 10px;
-  font-size: 28px;
-}
-.gts-auth .imgtext p {
-  margin: 0;
-}
+.gts-auth .imgtext h2 { font-weight: 600; margin: 8px 0 14px; font-size: 34px; line-height: 1.2; letter-spacing: -0.01em; color: #fff; max-width: 520px; }
+.gts-auth .imgtext p { margin: 0; font-size: 14.5px; line-height: 1.65; opacity: 0.9; max-width: 520px; }
 .gts-auth .imgtext p span {
-  letter-spacing: 4px;
+  display: inline-block; letter-spacing: 0.14em; font-size: 11.5px; font-weight: 600; padding: 6px 12px; border-radius: 99px;
+  background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.25); backdrop-filter: blur(6px);
 }
-.gts-auth .imgtext.text1 p {
-  margin-bottom: 20px;
-}
+.gts-auth .imgtext.text1 p { margin-bottom: 14px; }
+.gts-auth .imgtext a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 
-/* right form panel */
-.gts-auth .logtext {
-  padding: 30px;
+/* ---------- right: form column ---------- */
+.gts-auth .logtext { display: flex; align-items: center; justify-content: center; padding: 48px 32px; background: #fff; position: relative; }
+.gts-auth .logtext::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
+  background: linear-gradient(90deg, var(--a-blue), var(--a-pink));
 }
-.gts-auth .logtext .bg-white {
-  box-shadow: 0 15px 27px rgba(0, 0, 0, 0.09);
-  border-radius: 15px;
-  padding: 25px;
-  background: #fff;
-}
-.gts-auth .logtext h3 {
-  color: var(--blue);
-  font-size: 22px;
-  font-weight: 600;
-  text-align: center;
-  margin: 0;
-}
-.gts-auth .blueclolor {
-  color: #5b98f5;
-}
-.gts-auth .logtext h3 span {
-  color: #5b98f5;
-}
+.gts-auth .logtext .bg-white { width: 100%; max-width: 420px; background: #fff; }
+.gts-auth .logtext .bg-white > * { animation: auth-up 0.6s var(--a-ease) both; }
+.gts-auth .logtext .bg-white > :nth-child(2) { animation-delay: 0.05s; }
+.gts-auth .logtext .bg-white > :nth-child(3) { animation-delay: 0.1s; }
+.gts-auth .logtext .bg-white > :nth-child(4) { animation-delay: 0.15s; }
+.gts-auth .logtext .bg-white > :nth-child(n + 5) { animation-delay: 0.2s; }
+.gts-auth .logtext h3 { color: var(--a-ink); font-size: 28px; font-weight: 600; text-align: left; margin: 0 0 6px; letter-spacing: -0.01em; line-height: 1.25; }
+.gts-auth .logtext h3 span, .gts-auth .blueclolor { color: var(--a-pink); }
+.gts-auth .logtext h3 + p, .gts-auth .logtext h3 + div:not(.line):not(.logform) { color: var(--a-muted); }
 
-.gts-auth .line {
-  border-top: 1px solid #ccc;
-  margin: 18px 0;
-  text-align: center;
-}
-.gts-auth .line span {
-  font-size: 10px;
-  display: inline-block;
-  text-align: center;
-  margin-top: -8px;
-  padding: 0 12px;
-  background: #fff;
-  color: var(--light-gray);
-  letter-spacing: 1px;
-}
+/* "or" dividers */
+.gts-auth .line { display: flex; align-items: center; gap: 12px; margin: 20px 0; border: 0; }
+.gts-auth .line::before, .gts-auth .line::after { content: ''; flex: 1; height: 1px; background: #e3ebef; }
+.gts-auth .line span { font-size: 11px; font-weight: 500; color: var(--a-muted); letter-spacing: 0.08em; white-space: nowrap; background: none; padding: 0; margin: 0; }
 
-.gts-auth .social {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-}
-.gts-auth .social a {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #e2e2e2;
-  color: var(--dark-gray);
-  transition: all 0.2s;
-}
-.gts-auth .social a:hover {
-  border-color: var(--blue);
-  color: var(--blue);
-}
-
-/* Continue with Google (only social login kept; Facebook/Twitter/LinkedIn dropped 2026-12-04) */
+/* social */
+.gts-auth .social { display: flex; justify-content: center; gap: 10px; }
+.gts-auth .social a { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--a-line); color: var(--a-ink); transition: all 0.2s; }
+.gts-auth .social a:hover { border-color: var(--a-blue); color: var(--a-blue); }
 .gts-auth .google-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  width: 100%;
-  height: 44px;
-  border: 1px solid #dadce0;
-  border-radius: 6px;
-  background: #fff;
-  color: #3c4043;
-  font-size: 14px;
-  font-weight: 500;
-  text-decoration: none;
-  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 48px;
+  border: 1px solid var(--a-line); border-radius: 12px; background: #fff; color: var(--a-ink);
+  font-size: 14px; font-weight: 500; text-decoration: none;
+  transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.2s var(--a-ease);
 }
-.gts-auth .google-btn:hover {
-  background: #f8faff;
-  border-color: #c6d3e6;
-  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.15);
-}
+.gts-auth .google-btn:hover { background: #f8fbfd; border-color: #b9cfdb; box-shadow: 0 6px 16px -10px rgba(33, 93, 123, 0.5); transform: translateY(-1px); color: var(--a-ink); }
 
-.gts-auth .logform label {
-  display: block;
-  margin: 0 0 4px;
-}
-.gts-auth .logform > div {
-  margin-bottom: 12px;
-}
-/* All text-like fields fill width — incl. inputs nested in .password-container
-   and .space. Checkboxes/radios are excluded so they stay their natural size. */
+/* form */
+.gts-auth .logform label { display: block; margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--a-ink); }
+.gts-auth .logform > div { margin-bottom: 16px; }
 .gts-auth .logform input:not([type='checkbox']):not([type='radio']),
 .gts-auth .logform select,
 .gts-auth .logform textarea,
 .gts-auth .dropdd,
 .gts-auth .inputtext {
-  width: 100%;
-  border-radius: 4px;
-  background: var(--offwhite);
-  border: none;
-  padding: 10px 15px;
-  font-family: inherit;
-  font-size: 13px;
-  color: var(--dark-gray);
+  width: 100%; height: 48px; border-radius: 12px; background: #fff; border: 1px solid var(--a-line);
+  padding: 0 16px; font-family: inherit; font-size: 14px; color: var(--a-ink);
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
 }
-.gts-auth .logform input:focus,
-.gts-auth .inputtext:focus,
-.gts-auth .dropdd:focus {
-  outline: 2px solid rgba(33, 93, 123, 0.25);
+.gts-auth .logform textarea { height: auto; padding: 12px 16px; }
+.gts-auth .logform input::placeholder, .gts-auth .inputtext::placeholder { color: #a3b0b6; }
+.gts-auth .logform input:hover, .gts-auth .inputtext:hover, .gts-auth .dropdd:hover { border-color: #b9cfdb; }
+.gts-auth .logform input:focus, .gts-auth .inputtext:focus, .gts-auth .dropdd:focus,
+.gts-auth .logform select:focus {
+  outline: none; border-color: var(--a-blue); box-shadow: 0 0 0 4px rgba(33, 93, 123, 0.12);
 }
-.gts-auth .password-container {
-  position: relative;
-}
-.gts-auth .password-container input {
-  padding-right: 42px; /* leave room for the eye toggle */
-}
+.gts-auth .logform input[type='checkbox'], .gts-auth .switch-label input { accent-color: var(--a-blue); width: 16px; height: 16px; flex-shrink: 0; }
+.gts-auth .password-container { position: relative; }
+.gts-auth .password-container input { padding-right: 46px !important; }
 .gts-auth .toggle-password {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  transform: translateY(-50%);
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  margin: 0;
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  color: var(--light-gray);
-  font-size: 15px;
+  position: absolute; top: 50%; right: 8px; transform: translateY(-50%); width: 34px; height: 34px;
+  display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; cursor: pointer;
+  background: transparent; border: 0; border-radius: 8px; color: var(--a-muted); font-size: 15px; transition: background 0.15s, color 0.15s;
 }
-.gts-auth .forgot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-}
-.gts-auth .forgot label {
-  display: flex;
-  gap: 6px;
-  align-items: flex-start;
-  margin: 0;
-  line-height: 1.4;
-}
-.gts-auth .logform a {
-  color: #5b98f5;
-}
-/* Full-width styling applies only to the submit buttons (.bluebg/.borderbg),
-   NOT the small absolute .toggle-password eye button inside the field. */
+.gts-auth .toggle-password:hover { background: var(--a-blue-50); color: var(--a-blue); }
+.gts-auth .forgot { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
+.gts-auth .forgot label { display: flex; gap: 8px; align-items: center; margin: 0; line-height: 1.4; font-weight: 400; color: var(--a-muted); }
+.gts-auth .logform a, .gts-auth .text a, .gts-auth .text-info { color: var(--a-blue) !important; font-weight: 500; transition: color 0.15s; }
+.gts-auth .logform a:hover, .gts-auth .text a:hover, .gts-auth .text-info:hover { color: var(--a-pink) !important; }
+
+/* buttons */
 .gts-auth .logform .bluebg,
-.gts-auth .logform .borderbg {
-  width: 100%;
-  border-radius: 30px;
-  margin-top: 10px;
-  padding: 11px;
-  border: none;
-  cursor: pointer;
-  font-family: inherit;
-  font-weight: 500;
-  font-size: 14px;
-  transition: background 0.2s, opacity 0.2s;
-}
-.gts-auth .logform .bluebg:disabled,
-.gts-auth .logform .borderbg:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
+.gts-auth .logform .borderbg,
 .gts-auth .bluebg {
-  background: #5b98f5;
-  color: var(--white);
+  width: 100%; height: 48px; border-radius: 12px; margin-top: 4px; padding: 0 16px; border: none; cursor: pointer;
+  font-family: inherit; font-weight: 600; font-size: 14.5px;
+  transition: background 0.2s, box-shadow 0.2s, transform 0.15s var(--a-ease), opacity 0.2s;
 }
-.gts-auth .bluebg:hover:not(:disabled) {
-  background: #4a86e0;
+.gts-auth .bluebg { background: var(--a-blue); color: #fff; box-shadow: 0 10px 22px -12px rgba(33, 93, 123, 0.9); }
+.gts-auth .bluebg:hover:not(:disabled) { background: var(--a-blue-700); color: #fff; transform: translateY(-1px); box-shadow: 0 14px 26px -12px rgba(33, 93, 123, 0.9); }
+.gts-auth .bluebg:active:not(:disabled) { transform: scale(0.98); }
+.gts-auth .borderbg { background: #fff; border: 1.5px solid var(--a-blue) !important; color: var(--a-blue); }
+.gts-auth .borderbg:hover:not(:disabled) { background: var(--a-blue-50); }
+.gts-auth .logform .bluebg:disabled, .gts-auth .logform .borderbg:disabled, .gts-auth .bluebg:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
+
+.gts-auth .text { color: var(--a-muted); font-size: 12.5px; text-align: center; margin-top: 14px; line-height: 1.6; }
+.gts-auth .d-flex { display: flex; }
+.gts-auth .space { gap: 12px; }
+.gts-auth .space > div { flex: 1; min-width: 0; }
+
+/* messages */
+.gts-auth .auth-error, .gts-auth .auth-success {
+  display: flex; gap: 10px; align-items: flex-start; border-radius: 12px; padding: 12px 14px; font-size: 13px; margin-bottom: 16px; text-align: left;
+  animation: auth-shake 0.4s ease both;
 }
-.gts-auth .borderbg {
-  border: 2px solid var(--blue);
-  color: #5b98f5;
+.gts-auth .auth-error { background: #fef2f4; color: var(--a-red); border: 1px solid #f9d3dc; }
+.gts-auth .auth-error::before { content: '\f06a'; font-family: 'Font Awesome 6 Pro', 'Font Awesome 6 Free', 'FontAwesome'; font-weight: 900; }
+.gts-auth .auth-success { background: #e4faec; color: #1c7a3d; border: 1px solid #bfe9cf; animation: auth-up 0.4s var(--a-ease) both; }
+.gts-auth .field-error { display: block; color: var(--a-red); font-size: 12px; margin-top: 6px; }
+.gts-auth .switch-label { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--a-muted); font-weight: 400; line-height: 1.5; }
+.gts-auth .switch-label input { margin-top: 2px; }
+
+/* icon badge + lead paragraph (verify email, forgot/reset) */
+.gts-auth .auth-icon { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-size: 22px; margin-bottom: 18px; color: var(--a-blue); background: var(--a-blue-50); }
+.gts-auth .auth-lead { color: var(--a-muted); font-size: 14px; line-height: 1.65; margin: 8px 0 20px; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 991.98px) {
+  .gts-auth { background: linear-gradient(160deg, #e8f1f6, #f7edf3); }
+  .gts-auth .logbg { grid-template-columns: 1fr; }
+  .gts-auth .logimg { display: none; }
+  .gts-auth .logtext { background: transparent; padding: 40px 16px; align-items: flex-start; }
+  .gts-auth .logtext .bg-white { padding: 32px 26px; border-radius: 20px; box-shadow: 0 24px 50px -28px rgba(18, 58, 78, 0.45); margin-top: 4vh; }
 }
-.gts-auth .text {
-  color: #929296;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 12px;
-}
-.gts-auth .d-flex {
-  display: flex;
-}
-.gts-auth .space {
-  gap: 10px;
-}
-.gts-auth .space > div {
-  flex: 1;
-}
-.gts-auth .auth-error {
-  background: #fdecec;
-  color: var(--danger);
-  border: 1px solid #f7c9c9;
-  border-radius: 8px;
-  padding: 9px 12px;
-  font-size: 12px;
-  margin-bottom: 14px;
-  text-align: center;
+@media (max-width: 480px) {
+  .gts-auth .logtext h3 { font-size: 23px; }
+  .gts-auth .logtext .bg-white { padding: 26px 20px; }
 }
 
-@media (max-width: 1000px) {
-  .gts-auth .logmain {
-    position: static;
-    transform: none;
-    margin: 40px auto;
-  }
-  .gts-auth .logimg {
-    display: none;
-  }
-  .gts-auth .logbg {
-    width: 450px;
-    max-width: 92%;
-    margin: 10px auto;
-  }
-  .gts-auth .logbg > div {
-    width: 100%;
-  }
+/* ---------- motion ---------- */
+@keyframes auth-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes auth-kenburns { from { transform: scale(1); } to { transform: scale(1.08); } }
+@keyframes auth-shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) {
+  .gts-auth *, .gts-auth *::before, .gts-auth *::after { animation: none !important; transition: none !important; }
 }
-@media (max-width: 767px) {
-  .gts-auth .logbg {
-    width: 360px;
-  }
-  .gts-auth .logtext {
-    padding: 18px;
-  }
-}
-
-/* Laravel-style per-field validation message under an input */
-.gts-auth .field-error {
-  display: block;
-  color: var(--danger);
-  font-size: 11px;
-  margin-top: 4px;
-}
-.gts-auth .switch-label {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  font-size: 10px;
-  color: #6c757d;
-  font-weight: 400;
-}
-.gts-auth .switch-label input {
-  width: auto;
-  margin-top: 2px;
-}
+.gts-auth .logtext h3 + form, .gts-auth .logtext h3 + .logform, .gts-auth .logtext h3 + .line { margin-top: 22px; }

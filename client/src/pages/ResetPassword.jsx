@@ -36,6 +36,9 @@ export default function ResetPassword() {
 
   return (
     <AuthShell>
+      <span className="auth-icon" aria-hidden="true">
+        <i className="fa-solid fa-lock" />
+      </span>
       <h3>
         Welcome Back to <span>GTS Dash</span>
       </h3>

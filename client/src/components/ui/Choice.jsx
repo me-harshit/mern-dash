@@ -35,6 +35,38 @@ export function RadioGroup({ name, value, onChange, options, inline = false, inv
   );
 }
 
+/**
+ * Radio choice shown as selectable cards (payment method, plan …). `meta` maps a value to { icon, text }.
+ *   <ChoiceCards name="method" value={v} onChange={setV} options={[['PayPal','PayPal']]} meta={{ PayPal: { icon: 'fa-brands fa-paypal' } }} />
+ */
+export function ChoiceCards({ name, value, onChange, options, meta = {}, invalid, label }) {
+  const uid = useId();
+  const opts = useMemo(() => normalizeOptions(options), [options]);
+  return (
+    <div className={`dm-choice-cards${invalid ? ' dm-invalid' : ''}`} role="radiogroup" aria-label={label}>
+      {opts.map((o) => {
+        const m = meta[o.value] || {};
+        const checked = String(value) === String(o.value);
+        return (
+          <label className={`dm-choice-card${checked ? ' dm-checked' : ''}`} key={o.value}>
+            <input type="radio" name={name || uid} value={o.value} checked={checked} onChange={() => onChange(o.value)} />
+            {m.icon && (
+              <span className="dm-tile" aria-hidden="true">
+                <i className={m.icon} />
+              </span>
+            )}
+            <span className="dm-choice-text">
+              <strong>{o.label}</strong>
+              {m.text && <small>{m.text}</small>}
+            </span>
+            <i className="fa-solid fa-circle-check dm-choice-check" aria-hidden="true" />
+          </label>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Multiple-answer checkboxes; value is an array. `columns` lays long lists out in a grid. */
 export function CheckboxGroup({ value = [], onChange, options, columns = 1, invalid }) {
   const uid = useId();
@@ -125,28 +157,40 @@ export function SegmentedControl({ value, onChange, options, label }) {
  * steps: [{ key, label, done? }]
  */
 export function StepTabs({ steps, active, onChange }) {
+  const done = steps.filter((s) => s.done).length;
   return (
-    <div className="nav sidetab" role="tablist" aria-orientation="vertical">
-      <ul>
+    <div className="card dm-stepper-card">
+      <div className="dm-stepper-head">
+        <span>Your progress</span>
+        <strong>
+          {done}/{steps.length}
+        </strong>
+      </div>
+      <div className="dm-stepper-bar" aria-hidden="true">
+        <span style={{ width: `${(done / steps.length) * 100}%` }} />
+      </div>
+      <ol className="dm-stepper" role="tablist" aria-orientation="vertical">
         {steps.map((s, i) => (
-          <li key={s.key}>
+          <li key={s.key} className={`${active === i ? 'dm-current' : ''}${s.done ? ' dm-done' : ''}`}>
             <a
               href={`#${s.key}`}
               role="tab"
               aria-selected={active === i}
-              className={`nav-link ui-step-tab${active === i ? ' active' : ''}`}
-              data-count={String(i + 1).padStart(2, '0')}
+              className="dm-stepper-link"
               onClick={(e) => {
                 e.preventDefault();
                 onChange(i);
               }}
             >
-              <span className="cursor-pointer">{s.label}</span>
-              {s.done && <i className="fa-solid fa-circle-check ui-step-done" aria-label="completed" />}
+              <span className="dm-stepper-num" aria-hidden="true">
+                {s.done ? <i className="fa-solid fa-check" /> : String(i + 1).padStart(2, '0')}
+              </span>
+              <span className="dm-stepper-label">{s.label}</span>
+              {s.done && <span className="sr-only">(completed)</span>}
             </a>
           </li>
         ))}
-      </ul>
+      </ol>
     </div>
   );
 }

@@ -73,141 +73,116 @@ export default function ReferralAccount() {
   const url = info?.referralUrl || '';
   const app = info?.appName || 'Dash';
 
+  const share = (
+    <div className="dm-share" aria-label="Share on social media">
+      {SHARE.map(([id, icon, label, href]) => (
+        <a key={id} href={url ? href(url) : '#'} onClick={popup} target="_blank" rel="noreferrer" className="dm-share-btn" title={label} aria-label={label}>
+          <i className={icon} />
+        </a>
+      ))}
+    </div>
+  );
+
   return (
     <>
       <PageHeader title="Account" icon={ICON} crumbs={[{ label: 'Account' }]} />
 
-      <div className="row">
-        <div className="col-lg-12 col-md-12 col-xm-12">
-          <Card title="Accounts Statement" bodyClassName="pt-2">
-            <div className="box-content">
-              <DataTable {...table.tableProps} columns={columns} empty={{ text: 'No earnings yet' }} />
+      {/* affiliate program hero: balance + referral link */}
+      <section className="dm-hero dm-hero-ref dm-rise">
+        <div className="dm-hero-body">
+          <span className="dm-hero-date">Affiliate Program</span>
+          <h1>Earn {info?.commission ?? 20}% on every task your friends complete</h1>
+          {info ? <p>{info.headline}</p> : <SkeletonText lines={1} />}
+          <div className="dm-ref-link">
+            <label htmlFor="ref-url">My Referral URL</label>
+            <div className="dm-ref-row">
+              <CopyInput id="ref-url" value={url} label="Copy Referral Link" onCopied={() => toast.success('Referral link copied')} />
+              {share}
             </div>
-          </Card>
+          </div>
         </div>
+        <div className="dm-balance">
+          <span className="dm-balance-label">Total Income</span>
+          <strong className="dm-balance-value">{info ? `$${money(info.balance)}` : '—'}</strong>
+          <Link to="/account/referral/payouts/create" className="btn btn-light btn-sm">
+            <i className="fa-solid fa-money-bill-transfer mr-1" /> Request payout
+          </Link>
+        </div>
+      </section>
+
+      <div className="row">
+        {[
+          ['/account/referral/all', 'fa-solid fa-user-group', 'My Referrals', 'People who joined with your link', 'blue'],
+          ['/account/referral/payouts', 'fa-solid fa-money-check-dollar-pen', 'My Payouts', 'Requests and their status', 'pink'],
+          ['/account/referral/gateway', 'fa-solid fa-wallet', 'My Payment Details', 'Where we send your money', 'green'],
+        ].map(([to, icon, label, text, tone], i) => (
+          <div className="col-lg-4 col-md-4" key={to}>
+            <Link to={to} className="dm-linkcard dm-rise" style={{ '--i': i + 1 }}>
+              <span className={`dm-tile${tone === 'blue' ? '' : ` dm-tone-${tone}`}`}>
+                <i className={icon} />
+              </span>
+              <span className="dm-linkcard-text">
+                <strong>{label}</strong>
+                <small>{text}</small>
+              </span>
+              <i className="fa-solid fa-arrow-right dm-linkcard-arrow" aria-hidden="true" />
+            </Link>
+          </div>
+        ))}
       </div>
 
       <div className="row">
-        <div className="col-lg-6 col-md-12 col-xm-12">
-          <Card className="overflow-hidden" bodyClassName="pt-7 pb-6">
-            <h3 className="card-title fs-20 text-center">Affiliate Program</h3>
-            {!info ? (
-              <SkeletonText lines={6} />
-            ) : (
-              <div className="ui-fade">
-                <p className="fs-12 text-center pl-6 pr-6 mb-6">{info.headline}</p>
-                <div className="row text-center justify-content-md-center">
-                  <div className="col-md-4 col-sm-12 referral-box special-shadow">
-                    <div className="fs-12 font-weight-bold">
-                      <span className="fa fa-money-bill-alt fs-40" />
-                      <br />
-                      <span>{money(info.balance)}</span>
-                      <div>Total Income</div>
-                    </div>
-                  </div>
-                </div>
-                <div className="row text-center justify-content-md-center">
-                  {[
-                    ['/account/referral/all', 'fa-solid fa-user-group', 'My Referrals'],
-                    ['/account/referral/payouts', 'fa-solid fa-money-check-dollar-pen', 'My Payouts'],
-                    ['/account/referral/gateway', 'fa-solid fa-wallet', 'My Payment Details'],
-                  ].map(([to, icon, label]) => (
-                    <div className="col-md-4 col-sm-12 referral-box special-shadow" key={to}>
-                      <Link className="fs-12 font-weight-bold" to={to}>
-                        <div>
-                          <i className={`${icon} fs-25`} />
-                        </div>
-                        {label}
-                      </Link>
-                    </div>
-                  ))}
-                </div>
-                <div className="row mt-7">
-                  <div className="col-md-12 col-sm-12">
-                    <div className="input-box">
-                      <h6 className="fs-12 font-weight-bold poppins">My Referral URL</h6>
-                      <CopyInput value={url} label="Copy Referral Link" onCopied={() => toast.success('Referral link copied')} />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </Card>
-        </div>
-
-        <div className="col-lg-6 col-md-12 col-xm-12">
-          <Card className="overflow-hidden" bodyClassName="pt-7 pb-6">
-            <h3 className="card-title fs-20 text-center">How it Works</h3>
-            <div className="row text-center justify-content-md-center mt-7">
+        <div className="col-xl-7 col-lg-12">
+          <Card title="How it works">
+            <ol className="dm-howto">
               {[
                 ['fa-solid fa-message-check', 'Send Invitation', `Send your referral link to your friends and tell them how cool is ${app}!`],
                 ['fa-solid fa-user-check', 'Crowd Services', 'Let them register to our Dash Platform.'],
                 ['fa-solid fa-badge-percent', 'Get Commissions', `Earn commission ${info?.commission ?? 20}% for their task completion!`],
-              ].map(([icon, title, text]) => (
-                <div className="col-lg-4 col-md-4 col-sm-4" key={title}>
-                  <div className="referral-icon-user">
+              ].map(([icon, title, text], i) => (
+                <li key={title} className="dm-rise" style={{ '--i': i }}>
+                  <span className={`dm-tile${i === 2 ? ' dm-tone-pink' : ''}`}>
                     <i className={icon} />
-                    <h6 className="mt-3 fs-12 font-weight-bold">{title}</h6>
-                    <p className="fs-12">{text}</p>
-                  </div>
-                </div>
+                  </span>
+                  <strong>{title}</strong>
+                  <p>{text}</p>
+                </li>
               ))}
-            </div>
-
+            </ol>
+          </Card>
+        </div>
+        <div className="col-xl-5 col-lg-12">
+          <Card title="Invite your friends">
             <form onSubmit={invite} noValidate>
-              <div className="row mt-6">
-                <div className="col-md-12">
-                  <h6 className="fs-12 font-weight-bold">Invite your friends</h6>
-                  <div className="input-box">
-                    <h6>Insert your friends email address and send him an invitations to join {app}!</h6>
-                    <div className="input-group file-browser">
-                      <Input
-                        type="email"
-                        className="border-right-0 browse-file"
-                        style={{ marginRight: 80 }}
-                        invalid={Boolean(emailError)}
-                        placeholder="Email address"
-                        value={email}
-                        onChange={(e) => {
-                          setEmail(e.target.value);
-                          setEmailError('');
-                        }}
-                      />
-                      <label className="input-group-btn">
-                        <Button type="submit" className="special-btn" loading={sending} loadingText="Sending…">
-                          Send
-                        </Button>
-                      </label>
-                    </div>
-                    {emailError && <p className="text-danger">{emailError}</p>}
-                  </div>
-                </div>
+              <p className="dm-card-intro">Insert your friends email address and send him an invitations to join {app}!</p>
+              <div className="dm-inline-form">
+                <Input
+                  type="email"
+                  aria-label="Friend's email address"
+                  invalid={Boolean(emailError)}
+                  placeholder="friend@example.com"
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setEmailError('');
+                  }}
+                />
+                <Button type="submit" className="pinkbtn" icon="fa-solid fa-paper-plane" loading={sending} loadingText="Sending…">
+                  Send
+                </Button>
               </div>
+              {emailError && <p className="text-danger fs-12 mt-1 mb-0">{emailError}</p>}
+              <Link to="/account/referral/invite" className="dm-textlink mt-3 d-inline-block">
+                See invites you&apos;ve sent <i className="fa-solid fa-arrow-right ml-1" />
+              </Link>
             </form>
-
-            <div className="row mt-6">
-              <h6 className="fs-12 font-weight-bold">Share the referral link</h6>
-              <h6 className="fs-12">You can also share your referral link by copying and sending it or sharing it on your social media profiles.</h6>
-              <div className="col-md-7 col-sm-12">
-                <div className="input-box">
-                  <div className="form-group">
-                    <input type="text" className="form-control" readOnly value={url} aria-label="Referral link" />
-                  </div>
-                </div>
-              </div>
-              <div className="col-md-5 col-sm-12 referral-social-icons text-right">
-                <div className="actions-total">
-                  {SHARE.map(([id, icon, label, href]) => (
-                    <a key={id} href={url ? href(url) : '#'} onClick={popup} target="_blank" rel="noreferrer" className="btn actions-total-buttons" id={`actions-${id}`} title={label} aria-label={label}>
-                      <i className={icon} />
-                    </a>
-                  ))}
-                </div>
-              </div>
-            </div>
           </Card>
         </div>
       </div>
+
+      <Card title="Accounts Statement" bodyClassName="pt-2">
+        <DataTable {...table.tableProps} columns={columns} empty={{ icon: 'fa-solid fa-sack-dollar', text: 'No earnings yet' }} />
+      </Card>
     </>
   );
 }

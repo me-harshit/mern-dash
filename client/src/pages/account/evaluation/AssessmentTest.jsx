@@ -271,6 +271,9 @@ export default function AssessmentTest() {
             </Button>
           </div>
         </div>
+        <div className="dm-test-progress" role="progressbar" aria-label="Answered" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done_}>
+          <span style={{ width: `${total ? (done_ / total) * 100 : 0}%` }} />
+        </div>
         <div className="card-body p-0">
           <div className="row no-gutters">
             <div className="col-lg-3 ui-test-cats">
@@ -291,12 +294,34 @@ export default function AssessmentTest() {
                     <span>
                       {n}/{c.questions.length}
                     </span>
+                    <i className="dm-cat-bar" aria-hidden="true">
+                      <b style={{ width: `${c.questions.length ? (n / c.questions.length) * 100 : 0}%` }} />
+                    </i>
                   </button>
                 );
               })}
             </div>
             <div className="col-lg-9 ui-test-main">
               {cat?.description && <p className="text-muted fs-13">{cat.description}</p>}
+              {cat && cat.questions.length > 1 && (
+                <div className="dm-qdots" aria-label="Questions in this section">
+                  {cat.questions.map((q, j) => (
+                    <button
+                      type="button"
+                      key={q.id}
+                      className={`dm-qdot${j === pos.q ? ' dm-current' : ''}${answered(answers[q.id]) ? ' dm-done' : ''}${missing.includes(q.id) ? ' dm-missing' : ''}`}
+                      aria-label={`Question ${j + 1}${answered(answers[q.id]) ? ' (answered)' : ''}`}
+                      aria-current={j === pos.q ? 'step' : undefined}
+                      onClick={() => {
+                        flush();
+                        setPos({ cat: pos.cat, q: j });
+                      }}
+                    >
+                      {j + 1}
+                    </button>
+                  ))}
+                </div>
+              )}
               {question ? (
                 <div className="ui-fade" key={question.id}>
                   <div className="ui-test-qnum">

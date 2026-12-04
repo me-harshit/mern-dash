@@ -29,16 +29,16 @@ export default function ForgotPassword() {
 
   return (
     <AuthShell>
+      <span className="auth-icon" aria-hidden="true">
+        <i className="fa-solid fa-key" />
+      </span>
       <h3>
         Welcome Back to <span>GTS Dash</span>
       </h3>
-      <div>
-        <span>
-          Forgot your password? No problem. Just let us know your email address and we will email you a password reset
-          link that will allow you to choose a new one.
-        </span>
-      </div>
-      <br />
+      <p className="auth-lead">
+        Forgot your password? No problem. Just let us know your email address and we will email you a password reset link
+        that will allow you to choose a new one.
+      </p>
       <form onSubmit={onSubmit}>
         <div className="logform">
           <div className="input-box mb-6">

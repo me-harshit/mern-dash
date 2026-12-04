@@ -671,3 +671,130 @@
     flex: 0 0 80%;
   }
 }
+
+/* =========================================================================
+   2026 redesign (same content, same brand colours): glass sticky header, brand-tinted dark
+   sections instead of charcoal, rounded cards with hover lift, stat cards, reveal-on-scroll
+   (classes .lr/.lr-in added by useLandingMotion.js). Overrides the legacy port above.
+   ========================================================================= */
+.gts-landing {
+  --l-blue: #215d7b;
+  --l-blue-700: #1b4d66;
+  --l-blue-800: #123a4e;
+  --l-blue-900: #0d2c3c;
+  --l-pink: #a6477f;
+  --l-page: #f2f8fb;
+  --l-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.gts-landing section { padding: 96px 0; }
+
+/* header: thin gradient topbar + sticky glass nav */
+.gts-landing .headerbg { position: sticky; top: 0; z-index: 50; }
+.gts-landing .topbar { background: linear-gradient(90deg, var(--l-blue-800), var(--l-blue) 55%, var(--l-pink)); transition: margin 0.3s var(--l-ease); }
+.gts-landing .centertext { color: rgba(255, 255, 255, 0.85); }
+.gts-landing .tophead a { border-radius: 99px; background: rgba(255, 255, 255, 0.15) !important; color: #fff !important; border: 1px solid rgba(255, 255, 255, 0.3); transition: background 0.2s; }
+.gts-landing .tophead a:hover { background: #fff !important; color: var(--l-blue) !important; }
+.gts-landing .topheader { background: rgba(255, 255, 255, 0.82); backdrop-filter: saturate(160%) blur(12px); border-bottom: 1px solid rgba(33, 93, 123, 0.08); transition: box-shadow 0.3s, background 0.3s; }
+.gts-landing.is-scrolled .topheader { background: rgba(255, 255, 255, 0.94); box-shadow: 0 10px 30px -18px rgba(18, 58, 78, 0.45); }
+.gts-landing .topmenu ul li a { border-radius: 10px; transition: background 0.2s, color 0.2s; }
+.gts-landing .topmenu ul li a:hover { background: rgba(33, 93, 123, 0.08); color: var(--l-blue); }
+.gts-landing .dropdown-menu { border: 0; border-radius: 14px; box-shadow: 0 24px 48px -20px rgba(18, 58, 78, 0.45); padding: 8px; }
+.gts-landing .dropdown-item { border-radius: 9px; }
+
+/* hero */
+.gts-landing .homeslider { overflow: hidden; background: var(--l-blue-800); }
+.gts-landing .homeslider .item { position: relative; }
+.gts-landing .homeslider .item img { min-height: 560px; max-height: 86vh; animation: l-kenburns 26s ease-in-out infinite alternate; }
+.gts-landing .homeslider .item::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(circle at 80% 20%, rgba(166, 71, 127, 0.35), transparent 45%),
+    linear-gradient(100deg, rgba(13, 44, 60, 0.92) 0%, rgba(18, 58, 78, 0.7) 40%, rgba(33, 93, 123, 0.15) 75%);
+}
+.gts-landing .slide { z-index: 1; }
+.gts-landing .btitle { font-size: clamp(40px, 6vw, 76px); letter-spacing: -0.02em; animation: l-up 0.9s var(--l-ease) 0.1s both; }
+.gts-landing .bcontent { animation: l-up 0.9s var(--l-ease) 0.3s both; }
+.gts-landing .bcontent p { font-size: 20px; opacity: 0.9; }
+
+/* buttons */
+.gts-landing .morebtn { border-radius: 12px; padding: 12px 24px; font-weight: 600; transition: transform 0.2s var(--l-ease), box-shadow 0.2s, background 0.2s, color 0.2s, border-color 0.2s; }
+.gts-landing .morebtn:hover { transform: translateY(-2px); box-shadow: 0 14px 26px -14px rgba(13, 44, 60, 0.8); }
+.gts-landing .morebtn.bg-white { color: var(--l-blue); border-color: #fff; }
+.gts-landing .morebtn.bg-white:hover { background: #fff; color: var(--l-blue-800); }
+.gts-landing .morebtn.border-white.text-white { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(6px); }
+.gts-landing .homeslider .morebtn.border-white.text-white { background: var(--l-pink); border-color: var(--l-pink); }
+.gts-landing .homeslider .morebtn.border-white.text-white:hover { background: #8c3a6b; color: #fff; }
+
+/* section headings */
+.gts-landing .leftsec p small {
+  display: inline-block; padding: 5px 12px; border-radius: 99px; font-size: 11.5px; letter-spacing: 0.14em;
+  background: rgba(33, 93, 123, 0.08); color: var(--l-blue);
+}
+.gts-landing .communitybg .leftsec p small { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.gts-landing .leftsec h2 { font-size: clamp(32px, 4vw, 50px); letter-spacing: -0.02em; line-height: 1.12; margin: 14px 0; }
+
+/* light sections */
+.gts-landing .wearebg { background-color: #fff; }
+.gts-landing .wearebg.flexible, .gts-landing .wearebg.appsec { background: var(--l-page); }
+
+/* dark sections: deep brand blue instead of charcoal */
+.gts-landing .communitybg { background-color: var(--l-blue-900); position: relative; overflow: hidden; }
+.gts-landing .communitybg.weekly,
+.gts-landing .communitybg.different {
+  background: radial-gradient(circle at 90% 10%, rgba(166, 71, 127, 0.28), transparent 40%),
+    radial-gradient(circle at 0% 100%, rgba(33, 93, 123, 0.55), transparent 50%), var(--l-blue-900);
+}
+.gts-landing .communitybg.sefebg { background-color: var(--l-blue-900); }
+.gts-landing .communitybg p, .gts-landing .communitybg.different p { color: rgba(255, 255, 255, 0.72); }
+
+/* stats */
+.gts-landing .counting ul { gap: 14px; }
+.gts-landing .counting ul li {
+  flex: 1; padding: 22px 16px; border-radius: 18px; background: #fff; text-align: center;
+  box-shadow: 0 0 0 1px rgba(33, 93, 123, 0.08), 0 18px 36px -26px rgba(18, 58, 78, 0.6);
+}
+.gts-landing .counting ul li span { font-variant-numeric: tabular-nums; }
+
+/* "find great work" block */
+.gts-landing .greadbg {
+  background: linear-gradient(120deg, var(--l-blue) 0%, var(--l-blue-800) 60%, #4a2a4e 100%);
+  border-radius: 28px; overflow: hidden; box-shadow: 0 40px 80px -40px rgba(0, 0, 0, 0.7);
+}
+.gts-landing .gimg { border-radius: 0; }
+.gts-landing .findtext ul li::marker { color: #e7a9cd; }
+
+/* image cards */
+.gts-landing .wbox {
+  border: 0; border-radius: 22px; overflow: hidden; height: calc(100% - 24px); margin-bottom: 24px;
+  box-shadow: 0 0 0 1px rgba(33, 93, 123, 0.08), 0 20px 40px -30px rgba(18, 58, 78, 0.6);
+  transition: transform 0.3s var(--l-ease), box-shadow 0.3s;
+}
+.gts-landing .wbox:hover { transform: translateY(-6px); box-shadow: 0 0 0 1px rgba(33, 93, 123, 0.1), 0 30px 50px -28px rgba(18, 58, 78, 0.7); }
+.gts-landing .wbox .img { overflow: hidden; }
+.gts-landing .wbox .img img { transition: transform 0.6s var(--l-ease); }
+.gts-landing .wbox:hover .img img { transform: scale(1.06); }
+.gts-landing .wbox h5 { font-weight: 600; color: var(--l-blue-800); }
+
+/* footer */
+.gts-landing .innerfooter { background: linear-gradient(180deg, var(--l-blue-900), #081f2b); }
+.gts-landing .innerfooter a { transition: color 0.2s; }
+.gts-landing .innerfooter a:hover { color: #e7a9cd; }
+
+/* reveal on scroll */
+.gts-landing .lr { opacity: 0; transform: translateY(26px); transition: opacity 0.7s var(--l-ease), transform 0.7s var(--l-ease); transition-delay: calc(var(--lr-i, 0) * 90ms); }
+.gts-landing .lr.lr-in { opacity: 1; transform: none; }
+
+@keyframes l-up { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes l-kenburns { from { transform: scale(1); } to { transform: scale(1.07); } }
+@media (max-width: 767px) {
+  .gts-landing section { padding: 64px 0; }
+  .gts-landing .homeslider .item img { min-height: 460px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gts-landing *, .gts-landing *::before, .gts-landing *::after { animation: none !important; transition: none !important; }
+  .gts-landing .lr { opacity: 1; transform: none; }
+}
+/* legacy mockups had a charcoal backdrop baked in; the -cut.png copies are transparent so they sit on the new blue */
+.gts-landing .communitybg:not(.weekly):not(.sefebg):not(.different) {
+  background-image: radial-gradient(circle at 90% 10%, rgba(166, 71, 127, 0.28), transparent 40%), url(/front/images/communityimg-cut.png);
+  background-position: center, center right; background-repeat: no-repeat; background-size: auto, auto 85%;
+}

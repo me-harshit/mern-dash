@@ -1,33 +1,33 @@
 import { useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { buildMenu } from './sidebarMenu.js';
+import { buildMenu, hasRole } from './sidebarMenu.js';
 
-/** Port of legacy layouts/nav-aside.blade.php — menu items come from sidebarMenu.js. */
-export default function Sidebar({ user, nav }) {
+/**
+ * Left navigation (2026 redesign of legacy nav-aside.blade.php). Menu items come from sidebarMenu.js.
+ * Desktop: collapses to an icon rail (`collapsed`). Phones: off-canvas, closed by the overlay or a link.
+ */
+export default function Sidebar({ user, nav, collapsed, onToggleCollapsed, onNavigate }) {
   const location = useLocation();
   const menu = buildMenu(user, nav);
-  // only one submenu open at a time (legacy sidemenu.js); the one holding the current page starts open
+  // only one submenu open at a time; the one holding the current page starts open
   const [open, setOpen] = useState(
-    () => menu.find((m) => m.children?.some((c) => c.to === location.pathname))?.key || null
+    () => menu.find((m) => m.children?.some((c) => location.pathname.startsWith(c.to)))?.key || null
   );
 
   return (
-    <aside
-      className="app-sidebar"
-      onMouseEnter={() => document.body.classList.contains('sidenav-toggled') && document.body.classList.add('sidenav-toggled1')}
-      onMouseLeave={() => document.body.classList.remove('sidenav-toggled1')}
-    >
-      <div className="app-sidebar__logo">
-        <Link className="header-brand" to="/">
-          <img src="/img/brand/logo.png" className="header-brand-img desktop-lgo" alt="Dash GTS" />
-          <img src="/img/brand/logo.png" className="header-brand-img mobile-logo" alt="Dash GTS" />
-        </Link>
-      </div>
-      <ul className="side-menu app-sidebar3">
+    <aside className="dm-side" aria-label="Main navigation">
+      <Link className="dm-brand" to="/account/dashboard" onClick={onNavigate} aria-label="Dash GTS home">
+        <span className="dm-brand-mark">D</span>
+        <span className="dm-brand-text">
+          GTS <b>Dash</b>
+        </span>
+      </Link>
+
+      <ul className="dm-nav">
         {menu.map((item) => {
           if (item.category) {
             return (
-              <li key={item.key} className={`side-item side-item-category ${item.className || ''}`}>
+              <li key={item.key} className="dm-cat">
                 {item.category}
               </li>
             );
@@ -38,57 +38,83 @@ export default function Sidebar({ user, nav }) {
                 key={item.key}
                 item={item}
                 open={open === item.key}
-                onToggle={() => setOpen((o) => (o === item.key ? null : item.key))}
+                collapsed={collapsed}
+                onToggle={() => {
+                  // the icon rail has no room for a submenu: expand first, then open it
+                  if (collapsed) {
+                    onToggleCollapsed();
+                    setOpen(item.key);
+                  } else setOpen((o) => (o === item.key ? null : item.key));
+                }}
+                onNavigate={onNavigate}
               />
             );
           }
-          return <MenuLink key={item.key} item={item} />;
+          return (
+            <li key={item.key} id={item.id}>
+              <NavLink
+                to={item.to}
+                end={item.to === '/account/referral'}
+                className={({ isActive }) => `dm-nav-item${isActive ? ' active' : ''}`}
+                title={collapsed ? item.label : undefined}
+                onClick={onNavigate}
+              >
+                <i className={`dm-nav-icon ${item.icon}`} aria-hidden="true" />
+                <span className="dm-label">{item.label}</span>
+                {item.badge ? <span className="dm-badge">{item.badge > 99 ? '99+' : item.badge}</span> : null}
+              </NavLink>
+            </li>
+          );
         })}
       </ul>
+
+      <div className="dm-side-spacer" />
+
+      {hasRole(user, 'user') && (
+        <div className="dm-promo">
+          <div className="dm-promo-title">Invite and earn</div>
+          <p>Share your referral link and earn commission on every payment your friends make.</p>
+          <Link to="/account/referral" className="btn btn-primary pinkbtn btn-sm align-self-start" onClick={onNavigate}>
+            Invite friends
+          </Link>
+        </div>
+      )}
+
+      <button type="button" className="dm-collapse" onClick={onToggleCollapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+        <i className="fa-solid fa-angles-left" aria-hidden="true" />
+        <span>Collapse</span>
+      </button>
     </aside>
   );
 }
 
-function MenuLink({ item }) {
-  return (
-    <li className="slide" id={item.id}>
-      <NavLink to={item.to} end className={({ isActive }) => `side-menu__item${isActive ? ' active' : ''}`}>
-        <span className={`side-menu__icon lead-3 ${item.icon}`} />
-        <span className="side-menu__label">{item.label}</span>
-        {item.badge ? <span className="badge badge-warning">{item.badge}</span> : null}
-      </NavLink>
-    </li>
-  );
-}
-
-function SubMenu({ item, open, onToggle }) {
+function SubMenu({ item, open, collapsed, onToggle, onNavigate }) {
   const location = useLocation();
-  const active = item.children.some((c) => location.pathname === c.to);
+  const active = item.children.some((c) => location.pathname.startsWith(c.to));
   return (
-    <li className={`slide${open ? ' is-expanded' : ''}${active ? ' active' : ''}`} id={item.id}>
-      <a
-        className={`side-menu__item${active ? ' active' : ''}`}
-        href="#"
+    <li className={open ? 'dm-open' : ''} id={item.id}>
+      <button
+        type="button"
+        className={`dm-nav-item${active ? ' active' : ''}`}
         aria-expanded={open}
-        onClick={(e) => {
-          e.preventDefault();
-          onToggle();
-        }}
+        title={collapsed ? item.label : undefined}
+        onClick={onToggle}
       >
-        <span className={`side-menu__icon lead-3 ${item.icon}`} />
-        <span className="side-menu__label">{item.label}</span>
-        <i className="angle fa fa-angle-right" />
-      </a>
-      <ul className="slide-menu">
-        {item.children.map((c) => (
-          <li key={c.to}>
-            <NavLink to={c.to} className={({ isActive }) => `slide-item${isActive ? ' active' : ''}`}>
-              {c.label}
-            </NavLink>
-          </li>
-        ))}
-      </ul>
+        <i className={`dm-nav-icon ${item.icon}`} aria-hidden="true" />
+        <span className="dm-label">{item.label}</span>
+        <i className="dm-chevron fa-solid fa-chevron-right" aria-hidden="true" />
+      </button>
+      <div className="dm-sub">
+        <ul>
+          {item.children.map((c) => (
+            <li key={c.to}>
+              <NavLink to={c.to} className={({ isActive }) => `dm-sub-item${isActive ? ' active' : ''}`} onClick={onNavigate} tabIndex={open ? 0 : -1}>
+                {c.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </div>
     </li>
   );
 }
-

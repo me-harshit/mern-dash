@@ -4,8 +4,8 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useFlash } from '../../layouts/AppLayout.jsx';
 import { api } from '../../lib/api.js';
 import PageHeader from '../../components/PageHeader.jsx';
+import AccountAside from '../../components/AccountAside.jsx';
 import {
-  Avatar,
   Button,
   ConfirmDialog,
   FileInput,
@@ -148,17 +148,7 @@ export default function EditProfile() {
 
       <div className="row">
         <div className="col-xl-3 col-lg-4 col-sm-12">
-          <div className="card border-0 ui-reveal" id="dashboard-background">
-            <div className="widget-user-image overflow-hidden mx-auto mt-5">
-              <Avatar user={user} size={120} className="rounded-circle" />
-            </div>
-            <div className="card-body text-center">
-              <h4 className="mb-1 mt-1 font-weight-bold fs-16">{user.name}</h4>
-              <Button to="/account/dashboard" className="mt-3 mb-2">
-                View Dashboard
-              </Button>
-            </div>
-          </div>
+          <AccountAside />
         </div>
 
         <div className="col-xl-9 col-lg-8 col-sm-12">

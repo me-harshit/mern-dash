@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
-import { Button, Card, ConfirmDialog, DataTable, Dropdown, apiErrorMessages, formatDateTime, ucfirst, useServerTable, useToast } from '../../../components/ui/index.js';
+import { Button, Card, ConfirmDialog, DataTable, Dropdown, apiErrorMessages, formatDateTime, ucfirst, useServerTable, useToast, StatusPill } from '../../../components/ui/index.js';
 import { CRUMB, ICON } from './shared.jsx';
 
 /** /account/referral/payouts — port of legacy user/referrals/payouts/index.blade.php. */
@@ -36,7 +36,7 @@ export default function ReferralPayouts() {
     { key: 'requestId', label: 'Request ID', width: '10%', sortable: true, render: (p) => <Link to={`/account/referral/payouts/${p.id}/show`}>{p.requestId}</Link> },
     { key: 'total', label: `Total Amount (${cur.code})`, width: '7%', sortable: true, render: (p) => `${cur.symbol}${p.total}` },
     { key: 'gateway', label: 'Preferred Payment Gateway', width: '10%', sortable: true },
-    { key: 'status', label: 'Status', width: '10%', sortable: true, render: (p) => <span className={`cell-box payout-${p.status}`}>{ucfirst(p.status)}</span> },
+    { key: 'status', label: 'Status', width: '10%', sortable: true, render: (p) => <StatusPill value={p.status} dot>{ucfirst(p.status)}</StatusPill> },
     {
       key: 'actions',
       label: 'Actions',

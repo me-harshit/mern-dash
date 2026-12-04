@@ -1,6 +1,6 @@
 /**
  * Shared UI kit — build pages from these instead of inline markup.
- * All pieces render the legacy theme's Bootstrap markup/classes so pages stay faithful to the live site.
+ * Pieces render Bootstrap markup + the 2026 `dm-*` skin (client/public/css/dash-modern.css).
  */
 import './ui.css';
 
@@ -22,8 +22,9 @@ export {
   CopyInput,
 } from './Form.jsx';
 export { DataTable } from './DataTable.jsx';
+export { DetailView, StatusPill } from './Detail.jsx';
 export { MediaRecorderField } from './Recorder.jsx';
-export { RadioGroup, CheckboxGroup, Check, Switch, SegmentedControl, StepTabs } from './Choice.jsx';
+export { RadioGroup, ChoiceCards, CheckboxGroup, Check, Switch, SegmentedControl, StepTabs } from './Choice.jsx';
 export { default as PhoneInput } from './PhoneInput.jsx';
-export { photoPath, initials, PASSWORD_RULES, isPlausiblePhone, apiErrorMessages, normalizeOptions, formatDateTime, ucfirst } from './utils.js';
+export { photoPath, initials, PASSWORD_RULES, isPlausiblePhone, apiErrorMessages, normalizeOptions, formatDateTime, ucfirst, toneOf } from './utils.js';
 export { useOutsideClick, useEscape, useDisclosure, useCountUp, useUnsavedChanges, useServerTable } from './hooks.js';

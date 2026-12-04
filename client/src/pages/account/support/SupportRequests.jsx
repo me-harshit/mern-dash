@@ -12,6 +12,7 @@ import {
   formatDateTime,
   useServerTable,
   useToast,
+  StatusPill,
 } from '../../../components/ui/index.js';
 
 /**
@@ -48,7 +49,7 @@ export default function SupportRequests() {
       label: 'Priority',
       width: '10%',
       sortable: true,
-      render: (t) => <span className={`cell-box priority-${t.priority.toLowerCase()}`}>{t.priority}</span>,
+      render: (t) => <StatusPill value={t.priority} />,
     },
     { key: 'createdAt', label: 'Created Date', width: '10%', sortable: true, render: (t) => <span>{formatDateTime(t.createdAt, user?.timezone)}</span> },
     {
@@ -65,7 +66,7 @@ export default function SupportRequests() {
       label: 'Status',
       width: '10%',
       sortable: true,
-      render: (t) => <span className={`cell-box support-${t.status.toLowerCase()}`}>{t.status}</span>,
+      render: (t) => <StatusPill value={t.status} dot />,
     },
     { key: 'resolvedOn', label: 'Last Updated Date', width: '10%', sortable: true, render: (t) => <span>{formatDateTime(t.resolvedOn, user?.timezone)}</span> },
     {

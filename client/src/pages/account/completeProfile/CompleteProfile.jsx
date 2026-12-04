@@ -125,15 +125,18 @@ export default function CompleteProfile() {
     <>
       {header}
       <div className="row">
-        <div className="col-md-3 ui-reveal">
+        <div className="col-lg-3 col-md-4 ui-reveal">
           <StepTabs steps={tabs} active={step} onChange={goTo} />
         </div>
-        <div className="col-md-9">
+        <div className="col-lg-9 col-md-8">
           <form onSubmit={onSubmit} noValidate>
             <div className="card ui-fade" key={current.key}>
-              <div className="card-body formsec">
-                <h3>{current.title}</h3>
-                {current.intro && <p>{current.intro}</p>}
+              <div className="card-body formsec dm-form-step">
+                <div className="dm-wiz-eyebrow">
+                  Step {step + 1} of {data.steps.length}
+                </div>
+                <h3 className="dm-wiz-title">{current.title.replace(/^STEP\s*\d+:\s*/i, '')}</h3>
+                {current.intro && <p className="dm-wiz-intro">{current.intro}</p>}
 
                 {current.contributorType && (
                   <div className="mb-3">

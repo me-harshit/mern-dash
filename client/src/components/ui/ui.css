@@ -166,19 +166,22 @@
 
 /* multi select chips (legacy select2 chips) */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 24px; }
+.ui-multi { background-color: #f5f9fc; }
 .ui-chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  background: #b3d4fc;
-  color: #1967d2;
-  border-radius: 4px;
+  gap: 5px;
+  background: #e8f1f6;
+  color: #215d7b;
+  border-radius: 999px;
   font-size: 12px;
-  padding: 2px 6px;
+  font-weight: 600;
+  padding: 3px 6px 3px 9px;
   animation: ui-pop-in 0.15s var(--ui-ease) both;
 }
 .ui-chip img { width: 14px; border-radius: 2px; }
-.ui-chip button { border: 0; background: none; color: inherit; padding: 0 0 0 2px; line-height: 1; cursor: pointer; }
+.ui-chip button { border: 0; background: none; color: inherit; padding: 0 3px; line-height: 1; cursor: pointer; border-radius: 50%; opacity: 0.7; }
+.ui-chip button:hover { opacity: 1; background: rgba(33, 93, 123, 0.12); }
 .ui-chip-input { border: 0; outline: 0; background: transparent; font-size: 12px; flex: 1; min-width: 120px; }
 
 /* ---------- password strength ---------- */
@@ -382,3 +385,10 @@
 .ui-test-qtext { display: block; font-size: 16px; font-weight: 600; color: #1e1e2d; margin-bottom: 10px; }
 .ui-q-media { display: block; max-width: 100%; width: 420px; max-height: 260px; object-fit: contain; border-radius: 8px; margin: 6px 0; }
 @media (max-width: 991px) { .ui-test .no-gutters > .ui-test-cats { border-right: 0; border-bottom: 1px solid #ebecf1; } }
+
+/* ---------- copy field (CopyInput) ---------- */
+.ui-copy { display: flex; align-items: stretch; gap: 0; border-radius: 10px; background: #fff; border: 1px solid #d9e4ea; overflow: hidden; }
+.ui-copy .form-control { border: 0 !important; background: transparent !important; box-shadow: none !important; min-width: 0; flex: 1; font-weight: 500; font-size: 13px; color: #283237; }
+.ui-copy-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 0 14px; background: #215d7b; color: #fff; font-weight: 600; font-size: 12.5px; cursor: pointer; transition: background 0.2s; }
+.ui-copy-btn:hover { background: #1b4d66; }
+.ui-copy-btn.copied { background: #1c7a3d; }

@@ -43,34 +43,34 @@ export function CountUp({ value, format = (n) => Math.round(n).toLocaleString('e
 }
 
 /**
- * Legacy dashboard stat tile (`card-body dasbox` > `.dessec` with coloured `.icons`).
- * Shows a skeleton while `loading`; links when `to` is set.
+ * KPI card (2026 redesign of the legacy dashboard stat tile): tinted icon tile, big number that counts up, label,
+ * "View →" when it links. Shows a skeleton while `loading`. `tone`: blue (default) | pink | green | amber
+ * (`pink` kept for the legacy call sites). `col` = the Bootstrap column wrapper.
  */
-export function StatCard({ icon, pink = false, value, format, title, to, loading = false, index = 0, col = 'col-lg-6 col-md-12 col-sm-12' }) {
+export function StatCard({ icon, pink = false, tone, value, format, title, to, loading = false, index = 0, col = 'col-lg-6 col-md-12 col-sm-12' }) {
+  const t = tone || (pink ? 'pink' : 'blue');
   const inner = (
     <>
-      <div className={`icons${pink ? ' pinkbg' : ''}`}>
-        <i className={icon} />
-      </div>
-      <div style={{ flex: 1 }}>
-        <div className="count">{loading ? <Skeleton width={56} height={30} /> : <CountUp value={value} format={format} />}</div>
-        <div className="titletext">{title}</div>
-      </div>
+      <span className="dm-kpi-top">
+        <span className={`dm-tile${t !== 'blue' ? ` dm-tone-${t}` : ''}`}>
+          <i className={icon} aria-hidden="true" />
+        </span>
+        {to && <span className="dm-kpi-link">View →</span>}
+      </span>
+      <span className="dm-kpi-value">{loading ? <Skeleton width={72} height={28} /> : <CountUp value={value} format={format} />}</span>
+      <span className="dm-kpi-label">{title}</span>
     </>
   );
+  const props = { className: 'dm-kpi dm-rise', style: { '--i': index } };
   return (
     <div className={col}>
-      <div className="card overflow-hidden border-0 ui-reveal ui-hover-lift" style={{ '--i': index }}>
-        <div className="card-body dasbox">
-          {to ? (
-            <Link className="dessec" to={to}>
-              {inner}
-            </Link>
-          ) : (
-            <div className="dessec">{inner}</div>
-          )}
-        </div>
-      </div>
+      {to ? (
+        <Link to={to} {...props}>
+          {inner}
+        </Link>
+      ) : (
+        <div {...props}>{inner}</div>
+      )}
     </div>
   );
 }

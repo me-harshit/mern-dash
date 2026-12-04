@@ -1,33 +1,31 @@
 import { Link } from 'react-router-dom';
 
 /**
- * Legacy page header: title + breadcrumb "User › …".
- * crumbs: [{ label, to? }] — the last one is the current page. actions: right-side buttons (page-rightheader).
+ * Page header: breadcrumb above the title, actions on the right (2026 redesign of the legacy page-header).
+ * crumbs: [{ label, to? }] — the last one is the current page. actions: right-side buttons.
+ * `icon` is kept for API compatibility with the legacy header (no longer shown).
  */
-export default function PageHeader({ title, crumbs = [], icon = 'fa-solid fa-chart-tree-map', actions }) {
+// eslint-disable-next-line no-unused-vars
+export default function PageHeader({ title, crumbs = [], icon, actions }) {
   return (
-    <div className="page-header mt-5-7">
-      <div className="page-leftheader">
-        <h4 className="page-title mb-0">{title}</h4>
-        <ol className="breadcrumb mb-2">
-          <li className="breadcrumb-item">
-            <Link to="/account/dashboard">
-              <i className={`${icon} mr-2 fs-12`} />
-              User
-            </Link>
+    <div className="dm-page-head">
+      <div>
+        <ol className="dm-crumbs" aria-label="Breadcrumb">
+          <li>
+            <Link to="/account/dashboard">Account</Link>
           </li>
-          {crumbs.map((c, i) => (
-            <li
-              key={c.label}
-              className={`breadcrumb-item${i === crumbs.length - 1 && crumbs.length > 1 ? ' active' : ''}`}
-              aria-current="page"
-            >
-              {c.to ? <Link to={c.to}> {c.label}</Link> : <a href="#" onClick={(e) => e.preventDefault()}> {c.label}</a>}
-            </li>
-          ))}
+          {crumbs.map((c, i) => {
+            const last = i === crumbs.length - 1;
+            return (
+              <li key={c.label} aria-current={last ? 'page' : undefined}>
+                {c.to && !last ? <Link to={c.to}>{c.label}</Link> : c.label}
+              </li>
+            );
+          })}
         </ol>
+        <h1 className="dm-page-title">{title}</h1>
       </div>
-      {actions && <div className="page-rightheader">{actions}</div>}
+      {actions && <div className="dm-page-actions">{actions}</div>}
     </div>
   );
 }

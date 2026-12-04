@@ -3,7 +3,7 @@ import { useParams } from 'react-router-dom';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
-import { Button, Card, DetailField, EmptyState, SkeletonText, apiErrorMessages, formatDateTime, ucfirst, useToast } from '../../../components/ui/index.js';
+import { Button, DetailView, EmptyState, StatusPill, apiErrorMessages, formatDateTime, ucfirst, useToast } from '../../../components/ui/index.js';
 import { CRUMB, ICON } from './shared.jsx';
 
 /** /account/referral/payouts/:id/show — port of legacy payouts/show.blade.php (+ download of your own invoice PDF). */
@@ -48,58 +48,39 @@ export default function PayoutView() {
         icon={ICON}
         crumbs={[CRUMB, { label: 'Referral Payouts', to: '/account/referral/payouts' }, { label: 'View Payout Request' }]}
       />
-      <div className="row">
-        <div className="col-lg-5 col-md-5 col-xm-12">
-          <Card
-            className="overflow-hidden"
-            bodyClassName="pt-5"
-            title={
-              <>
-                Payout Request ID: <span className="text-info">{p?.requestId}</span>
-              </>
-            }
-          >
-            {loading && <SkeletonText lines={4} />}
-            {!loading && state.error && (
-              <EmptyState
-                title={state.error === 'not-found' ? 'Payout request not found' : 'Could not load this payout request'}
-                text={state.error === 'not-found' ? '' : 'Please try again.'}
-              />
-            )}
-            {!loading && p && (
-              <div className="ui-fade">
-                <div className="row">
-                  <DetailField label="Created Date" value={formatDateTime(p.createdAt, tz)} />
-                  <DetailField label="Status" value={ucfirst(p.status)} />
-                  <DetailField label="Last Updated" value={formatDateTime(p.updatedAt, tz)} />
-                </div>
-                <div className="row mt-4">
-                  <DetailField label="Payment Gateway" value={p.gateway} />
-                  <DetailField label="Total Amount" value={`${cur.symbol}${p.total} ${cur.code}`} />
-                  {p.hasInvoice && (
-                    <DetailField label="Invoice">
-                      <a
-                        href="#"
-                        className="fs-14"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          download();
-                        }}
-                      >
-                        <i className="fa fa-file-pdf mr-1" />
-                        Download
-                      </a>
-                    </DetailField>
-                  )}
-                </div>
-              </div>
-            )}
-            <div className="border-0 text-right mb-2 mt-8">
-              <Button to="/account/referral/payouts">Return</Button>
-            </div>
-          </Card>
-        </div>
-      </div>
+      <DetailView
+        loading={loading}
+        error={
+          state.error && (
+            <EmptyState
+              icon="fa-solid fa-money-check-dollar"
+              title={state.error === 'not-found' ? 'Payout request not found' : 'Could not load this payout request'}
+              text={state.error === 'not-found' ? '' : 'Please try again.'}
+            />
+          )
+        }
+        eyebrow="Payout request"
+        id={p?.requestId}
+        title={p && `${cur.symbol}${p.total} ${cur.code}`}
+        status={p && <StatusPill value={p.status}>{ucfirst(p.status)}</StatusPill>}
+        fields={
+          p
+            ? [
+                { icon: 'fa-solid fa-building-columns', label: 'Payment gateway', value: p.gateway },
+                { icon: 'fa-solid fa-calendar', label: 'Created date', value: formatDateTime(p.createdAt, tz) },
+                { icon: 'fa-solid fa-clock-rotate-left', label: 'Last updated', value: formatDateTime(p.updatedAt, tz) },
+              ]
+            : []
+        }
+        back={{ to: '/account/referral/payouts', label: 'Back to payouts' }}
+        actions={
+          p?.hasInvoice && (
+            <Button icon="fa-solid fa-file-pdf" onClick={download}>
+              Download invoice
+            </Button>
+          )
+        }
+      />
     </>
   );
 }

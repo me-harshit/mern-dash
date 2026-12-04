@@ -75,3 +75,15 @@ export function formatDateTime(value, timeZone) {
 
 /** "sender" → "Sender" (PHP ucfirst). */
 export const ucfirst = (s = '') => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
+
+/** Status / priority / type → tone of the pill (one place, so every list and detail page colours them the same). */
+const TONES = {
+  green: ['resolved', 'completed', 'registered', 'active', 'approved', 'passed', 'paid', 'success', 'low'],
+  amber: ['open', 'pending', 'processing', 'in progress', 'warning', 'action required', 'inactive'],
+  red: ['declined', 'cancelled', 'canceled', 'rejected', 'failed', 'critical', 'deactivated', 'expired'],
+  pink: ['high', 'announcement', 'marketing', 'project-permission'],
+};
+export function toneOf(value) {
+  const v = String(value ?? '').toLowerCase();
+  return Object.keys(TONES).find((t) => TONES[t].includes(v)) || 'blue';
+}

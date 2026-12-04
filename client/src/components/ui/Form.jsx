@@ -241,8 +241,8 @@ export function MultiSelect({ id, value = [], onChange, options, placeholder = '
   return (
     <div className={`ui-select${open ? ' open' : ''}`} ref={ref}>
       <div
-        className={`form-control${invalid ? ' is-danger' : ''}`}
-        style={{ height: 'auto', minHeight: 44, cursor: 'text', backgroundColor: '#F5F9FC' }}
+        className={`form-control ui-multi${invalid ? ' is-danger' : ''}`}
+        style={{ height: 'auto', minHeight: 44, cursor: 'text' }}
         onClick={() => {
           setOpen(true);
           inputRef.current?.focus();
@@ -367,15 +367,14 @@ export function FileInput({ id, file, onChange, accept, invalid, placeholder = '
  * Read-only value with a copy button (legacy referral link box: `.referral-social-icons` + `btn create-project`).
  *   <CopyInput value={url} label="Copy Referral Link" onCopied={() => toast.success('Copied')} />
  */
-export function CopyInput({ value, label = 'Copy', onCopied, className = '' }) {
+export function CopyInput({ value, label = 'Copy', onCopied, className = '', id }) {
   const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!copied) return undefined;
     const t = setTimeout(() => setCopied(false), 1500);
     return () => clearTimeout(t);
   }, [copied]);
-  const copy = async (e) => {
-    e.preventDefault();
+  const copy = async () => {
     try {
       await navigator.clipboard.writeText(value);
     } catch {
@@ -385,13 +384,12 @@ export function CopyInput({ value, label = 'Copy', onCopied, className = '' }) {
     onCopied?.();
   };
   return (
-    <div className={`form-group d-flex referral-social-icons ${className}`}>
-      <input type="text" className="form-control" readOnly value={value} onFocus={(e) => e.target.select()} aria-label={label} />
-      <div className="ml-2">
-        <a href="#" className="btn create-project pb-2" onClick={copy} title={label} aria-label={label}>
-          <i className={copied ? 'fa fa-check' : 'fa fa-link'} />
-        </a>
-      </div>
+    <div className={`ui-copy ${className}`}>
+      <input id={id} type="text" className="form-control" readOnly value={value} onFocus={(e) => e.target.select()} aria-label={id ? undefined : label} />
+      <button type="button" className={`ui-copy-btn${copied ? ' copied' : ''}`} onClick={copy} title={label} aria-label={label}>
+        <i className={copied ? 'fa-solid fa-check' : 'fa-regular fa-copy'} aria-hidden="true" />
+        <span>{copied ? 'Copied' : 'Copy'}</span>
+      </button>
     </div>
   );
 }

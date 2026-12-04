@@ -2,7 +2,7 @@ import { useState } from 'react';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
-import { Button, Card, DataTable, apiErrorMessages, formatDateTime, useServerTable, useToast } from '../../../components/ui/index.js';
+import { Button, Card, DataTable, apiErrorMessages, formatDateTime, useServerTable, useToast, StatusPill } from '../../../components/ui/index.js';
 import { ICON } from './shared.jsx';
 
 /** /account/referral/invite — port of legacy user/referrals/invite/index.blade.php ("Invited Users"). */
@@ -30,7 +30,7 @@ export default function ReferralInvites() {
   const columns = [
     { key: 'email', label: 'Email', width: '5%', sortable: true },
     { key: 'createdAt', label: 'Send Date', width: '7%', sortable: true, render: (r) => <span>{formatDateTime(r.createdAt, tz).slice(0, 11)}</span> },
-    { key: 'status', label: 'Status', width: '7%', render: (r) => <span className={`cell-box transcribe-${r.status.toLowerCase()}`}>{r.status}</span> },
+    { key: 'status', label: 'Status', width: '7%', render: (r) => <StatusPill value={r.status} dot /> },
     {
       key: 'registeredAt',
       label: 'Registration Date/Time',

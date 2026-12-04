@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
-import { Button, EmptyState, Modal, SkeletonText, apiErrorMessages } from '../../../components/ui/index.js';
+import { Button, EmptyState, Modal, SkeletonText, StatusPill, apiErrorMessages } from '../../../components/ui/index.js';
 
 /**
  * /account/evaluation-assessment and /account/certification-assessment — port of legacy
@@ -16,9 +16,9 @@ const TABS = [
   ['passed', 'Completed'],
 ];
 const BADGE = {
-  pending: ['btn-primary', 'In Progress', 'Admin will approve your assessment soon'],
-  failed: ['btn-danger', 'Failed'],
-  passed: ['btn-success', 'Passed'],
+  pending: ['amber', 'In Progress', 'Admin will approve your assessment soon'],
+  failed: ['red', 'Failed'],
+  passed: ['green', 'Passed'],
 };
 const textOf = (html) => {
   const div = document.createElement('div');
@@ -70,7 +70,7 @@ export default function Assessments({ type = 'test' }) {
                   }}
                 >
                   {label}
-                  {!loading && data.value?.[key]?.length ? <span className="badge badge-pill badge-light ml-2">{data.value[key].length}</span> : null}
+                  {!loading && data.value?.[key]?.length ? <span className="dm-tab-count">{data.value[key].length}</span> : null}
                 </a>
               </li>
             ))}
@@ -89,51 +89,62 @@ export default function Assessments({ type = 'test' }) {
               </div>
             )}
 
-            {!loading && tab === 'available' &&
-              list.map((a) => (
-                <div className="card mt-6 shadow-sm" key={a.id}>
-                  <div className="card-body">
-                    <h5 className="card-title">{a.name}</h5>
-                    <div className="card-text ui-admin-html" dangerouslySetInnerHTML={{ __html: a.generalInformation }} />
-                    <div className="d-flex justify-content-between align-items-center border-top pt-3 mt-3">
-                      <div className="text-muted fs-13">
-                        Remaining attempts: <strong>{a.attempts}</strong>
-                        <span className="mx-2">·</span>
-                        <i className="fa-regular fa-clock mr-1" />
-                        {a.duration} minutes
-                      </div>
+            {!loading && tab === 'available' && list.length > 0 && (
+              <div className="dm-assess-grid">
+                {list.map((a, i) => (
+                  <article className="dm-assess dm-rise" style={{ '--i': i }} key={a.id}>
+                    <div className="dm-assess-top">
+                      <span className={`dm-tile${type === 'certification' ? ' dm-tone-pink' : ''}`}>
+                        <i className={type === 'certification' ? 'fa-solid fa-award' : 'fa-solid fa-clipboard-list-check'} />
+                      </span>
+                      {a.inProgress && <StatusPill value="in progress" dot>In progress</StatusPill>}
+                    </div>
+                    <h3 className="dm-assess-title">{a.name}</h3>
+                    <div className="dm-assess-text ui-admin-html" dangerouslySetInnerHTML={{ __html: a.generalInformation }} />
+                    <div className="dm-assess-meta">
+                      <span>
+                        <i className="fa-regular fa-clock" /> {a.duration} minutes
+                      </span>
+                      <span>
+                        <i className="fa-solid fa-rotate" /> {a.attempts} attempt{a.attempts === 1 ? '' : 's'} left
+                      </span>
+                    </div>
+                    <div className="dm-assess-foot">
                       {a.inProgress ? (
                         <Button onClick={() => navigate(testUrl(a))} icon="fa-solid fa-play">
                           Continue
                         </Button>
                       ) : (
-                        <Button onClick={() => setStarting(a)} disabled={a.attempts <= 0}>
+                        <Button onClick={() => setStarting(a)} disabled={a.attempts <= 0} icon="fa-solid fa-play">
                           Start
                         </Button>
                       )}
                     </div>
-                  </div>
-                </div>
-              ))}
+                  </article>
+                ))}
+              </div>
+            )}
 
             {!loading && tab !== 'available' && list.length > 0 && (
-              <div className="row mt-6">
-                {list.map((a) => {
-                  const [cls, label, tip] = BADGE[tab];
+              <div className="dm-assess-grid">
+                {list.map((a, i) => {
+                  const [tone, label, tip] = BADGE[tab];
                   return (
-                    <div className="col-lg-3 col-md-6 mb-4" key={a.resultId}>
-                      <div className="card h-100 shadow">
-                        <div className="card-body d-flex flex-column">
-                          <h5 className="card-title">{a.name}</h5>
-                          <p className="card-text">{clip(textOf(a.generalInformation))}</p>
-                          <div className="mt-auto">
-                            <span className={`btn ${cls} ui-static-btn`} title={tip}>
-                              {label}
-                            </span>
-                          </div>
-                        </div>
+                    <article className="dm-assess dm-rise" style={{ '--i': i }} key={a.resultId}>
+                      <div className="dm-assess-top">
+                        <span className={`dm-tile dm-tone-${tone}`}>
+                          <i className={tab === 'passed' ? 'fa-solid fa-trophy' : tab === 'failed' ? 'fa-solid fa-circle-xmark' : 'fa-solid fa-hourglass-half'} />
+                        </span>
+                        <span title={tip}>
+                          <StatusPill tone={tone} dot>
+                            {label}
+                          </StatusPill>
+                        </span>
                       </div>
-                    </div>
+                      <h3 className="dm-assess-title">{a.name}</h3>
+                      <p className="dm-assess-text">{clip(textOf(a.generalInformation))}</p>
+                      {tip && <p className="dm-assess-tip">{tip}</p>}
+                    </article>
                   );
                 })}
               </div>

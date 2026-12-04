@@ -23,11 +23,14 @@ export default function ReferralTeam() {
         <StatCard col={col} index={1} pink icon="fa fa-money-bill-alt" loading={!s} value={s?.commission || 0} format={(n) => usd(n)} title="Total Earned Commission" />
         <StatCard col={col} index={2} icon="fa fa-users" loading={!s} value={s?.teamSize || 0} to="/account/referral/invite" title={<>Total Teams <small>(All Time)</small></>} />
         <div className={col}>
-          <div className="card overflow-hidden border-0">
-            <div className="container input-box">
-              <h6 className="fs-12 font-weight-bold poppins mt-2">My Referral URL</h6>
-              <CopyInput value={extra?.referralUrl || ''} label="Copy Referral Link" onCopied={() => toast.success('Referral link copied')} />
+          <div className="dm-kpi dm-kpi-share dm-rise" style={{ '--i': 3 }}>
+            <div className="dm-kpi-top">
+              <span className="dm-tile dm-tone-pink">
+                <i className="fa-solid fa-link" />
+              </span>
             </div>
+            <span className="dm-kpi-label">My Referral URL</span>
+            <CopyInput value={extra?.referralUrl || ''} label="Copy Referral Link" onCopied={() => toast.success('Referral link copied')} />
           </div>
         </div>
       </div>
