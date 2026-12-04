@@ -16,6 +16,9 @@ export const env = {
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
 
   mongoUri: required('MONGO_URI'),
+  // scripts: convert:legacy writes here; seed:dev copies from here
+  convertTargetDb: process.env.CONVERT_TARGET_DB || 'dash',
+  seedPassword: process.env.SEED_PASSWORD || '',
 
   jwt: {
     accessSecret: required('JWT_ACCESS_SECRET'),
