@@ -24,5 +24,6 @@ Thumbs.db
 .vscode/*
 !.vscode/extensions.json
 
-# Claude Code project instructions (local only, not committed)
-CLAUDE.md
+# Markdown notes in the repo root (CLAUDE.md, Progress.md, ...) stay local, not committed.
+# Leading "/" = root only; client/README.md etc. are still tracked.
+/*.md
