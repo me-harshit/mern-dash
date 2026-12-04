@@ -1,30 +1,77 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Landing from './pages/Landing.jsx';
 import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import AdminLogin from './pages/AdminLogin.jsx';
-import Dashboard from './pages/Dashboard.jsx';
+import ForgotPassword from './pages/ForgotPassword.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
+import { VerifyEmailNotice, VerifyEmailConfirm } from './pages/VerifyEmail.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
+import AppLayout from './layouts/AppLayout.jsx';
+import UserDashboard from './pages/account/UserDashboard.jsx';
+import EditProfile from './pages/account/EditProfile.jsx';
+import Security from './pages/account/Security.jsx';
+import ComingSoon from './pages/account/ComingSoon.jsx';
+import { captureReferral } from './lib/referral.js';
+
+// Sidebar pages not ported yet (legacy URLs kept so links match the live site).
+const PENDING = [
+  ['referral', 'Account', 'fa-solid fa-badge-dollar'],
+  ['referral/all', 'Team', 'fas fa-users'],
+  ['referral/invite', 'Invite Friends', 'fa-solid fa-user-plus'],
+  ['evaluation-assessment', 'Assessments', 'fa fa-clipboard'],
+  ['certification-assessment', 'Certifications', 'fa-solid fa-award'],
+  ['support', 'Support Requests', 'fa-solid fa-messages-question'],
+  ['notification', 'Notifications', 'fa-solid fa-message-exclamation'],
+  ['notification/:id', 'Notification', 'fa-solid fa-bell'],
+  ['projects', 'Projects', 'fa-solid fa-boxes-packing'],
+  ['assign-project/:id', 'My Projects', 'fa fa-clipboard'],
+  ['complete-profile', 'Complete Profile', 'fa-solid fa-id-badge'],
+];
 
 export default function App() {
+  const location = useLocation();
+  useEffect(() => captureReferral(location.search), [location.search]);
+
   return (
     <Routes>
-      {/* Public landing page (pre-login home) */}
+      {/* Public pages */}
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/admin-login" element={<AdminLogin />} />
-
-      {/* Authenticated app */}
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password/:token" element={<ResetPassword />} />
+      <Route path="/verify-email/:token" element={<VerifyEmailConfirm />} />
       <Route
-        path="/dashboard"
+        path="/verify-email"
         element={
-          <ProtectedRoute>
-            <Dashboard />
+          <ProtectedRoute allowUnverified>
+            <VerifyEmailNotice />
           </ProtectedRoute>
         }
       />
 
+      {/* Logged-in area — legacy /account/* */}
+      <Route
+        path="/account"
+        element={
+          <ProtectedRoute>
+            <AppLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<UserDashboard />} />
+        <Route path="dashboard/edit" element={<EditProfile />} />
+        <Route path="dashboard/security" element={<Security />} />
+        {PENDING.map(([path, title, icon]) => (
+          <Route key={path} path={path} element={<ComingSoon title={title} icon={icon} />} />
+        ))}
+      </Route>
+
+      <Route path="/dashboard" element={<Navigate to="/account/dashboard" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

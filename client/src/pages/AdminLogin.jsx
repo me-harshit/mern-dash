@@ -7,7 +7,7 @@ const IMG = '/front/images';
 
 // Admin login. Legacy used a separate Bootstrap "Welcome Back Admin" screen;
 // rebuilt on the new Dash theme for brand consistency. Uses the same auth
-// endpoint — admin access is enforced by role (requireRole('admin')).
+// endpoint with portal=admin — the server rejects non-admin accounts.
 export default function AdminLogin() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -23,12 +23,10 @@ export default function AdminLogin() {
     setError('');
     setSubmitting(true);
     try {
-      const user = await login(email, password);
-      if (!user.roles?.includes('admin')) {
-        setError('This account does not have admin access.');
-        return;
-      }
-      navigate('/dashboard', { replace: true });
+      // portal 'admin': the server refuses non-admin accounts (legacy adminStore)
+      await login(email, password, 'admin');
+      // Admin panel isn't ported yet; admins also have the user dashboard in legacy.
+      navigate('/account/dashboard', { replace: true });
     } catch (err) {
       setError(err.response?.data?.error || 'Login failed. Please try again.');
     } finally {

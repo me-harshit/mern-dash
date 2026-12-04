@@ -25,4 +25,34 @@ export const env = {
   },
 
   isProd: (process.env.NODE_ENV || 'development') === 'production',
+
+  appName: process.env.APP_NAME || 'Dash GTS',
+  // Public URL of the React client — used to build links in emails.
+  appUrl: (process.env.APP_URL || process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/$/, ''),
+  // Legacy uploads (profile photos, …) that don't exist locally are redirected here.
+  legacyAssetUrl: (process.env.LEGACY_ASSET_URL || '').replace(/\/$/, ''),
+  emailVerification: (process.env.EMAIL_VERIFICATION || 'enabled') === 'enabled',
+  defaultCountry: process.env.DEFAULT_COUNTRY || 'India',
+  // legacy DEFAULT_SYSTEM_CURRENCY / DEFAULT_SYSTEM_CURRENCY_SYMBOL
+  currency: {
+    code: process.env.CURRENCY_CODE || 'USD',
+    symbol: process.env.CURRENCY_SYMBOL || '$',
+  },
+
+  mail: {
+    driver: process.env.MAIL_DRIVER || 'log', // log | smtp
+    host: process.env.MAIL_HOST,
+    port: parseInt(process.env.MAIL_PORT || '465', 10),
+    username: process.env.MAIL_USERNAME,
+    password: process.env.MAIL_PASSWORD,
+    encryption: process.env.MAIL_ENCRYPTION || 'ssl', // ssl | tls
+    fromAddress: process.env.MAIL_FROM_ADDRESS,
+    fromName: process.env.MAIL_FROM_NAME || process.env.APP_NAME || 'Dash GTS',
+  },
+
+  recaptcha: {
+    enabled: process.env.RECAPTCHA_ENABLED === 'on',
+    siteKey: process.env.RECAPTCHA_SITE_KEY || '',
+    secretKey: process.env.RECAPTCHA_SECRET_KEY || '',
+  },
 };

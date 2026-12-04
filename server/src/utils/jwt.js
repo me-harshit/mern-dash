@@ -23,9 +23,28 @@ export function signRefreshToken(user) {
 }
 
 export function verifyAccessToken(token) {
-  return jwt.verify(token, env.jwt.accessSecret);
+  const payload = jwt.verify(token, env.jwt.accessSecret);
+  // Other tokens (e.g. email-verify links) share the secret — never accept them as access tokens.
+  if (payload.type !== 'access') throw new jwt.JsonWebTokenError('wrong token type');
+  return payload;
 }
 
 export function verifyRefreshToken(token) {
   return jwt.verify(token, env.jwt.refreshSecret);
+}
+
+// Email verification link token (replaces Laravel's 60-minute signed URL).
+// Bound to the email so changing the email invalidates old links.
+export function signEmailVerifyToken(user) {
+  return jwt.sign(
+    { sub: user._id.toString(), email: user.email, type: 'verify-email' },
+    env.jwt.accessSecret,
+    { expiresIn: '60m' }
+  );
+}
+
+export function verifyEmailVerifyToken(token) {
+  const payload = jwt.verify(token, env.jwt.accessSecret);
+  if (payload.type !== 'verify-email') throw new jwt.JsonWebTokenError('wrong token type');
+  return payload;
 }

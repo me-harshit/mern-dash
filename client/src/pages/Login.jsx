@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useToast } from '../components/ui/index.js';
 import './gts-auth.css';
 
 const IMG = '/front/images';
@@ -9,7 +10,16 @@ export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = location.state?.from?.pathname || '/dashboard';
+  const from = location.state?.from?.pathname || '/account/dashboard';
+  // Messages handed over by register / reset-password / verify-email (legacy: toastr on the login page)
+  const toast = useToast();
+  const shownFor = useRef(null);
+  useEffect(() => {
+    if (shownFor.current === location.key) return; // StrictMode runs effects twice
+    shownFor.current = location.key;
+    if (location.state?.success) toast.success(location.state.success);
+    else if (location.state?.error) toast.error(location.state.error);
+  }, [location.key, location.state, toast]);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -22,10 +32,12 @@ export default function Login() {
     setError('');
     setSubmitting(true);
     try {
-      await login(email, password);
+      await login(email, password, 'user');
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err.response?.data?.error || 'Login failed. Please try again.');
+      const msg = err.response?.data?.error || 'Login failed. Please try again.';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setSubmitting(false);
     }

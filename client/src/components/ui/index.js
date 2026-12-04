@@ -1,0 +1,24 @@
+/**
+ * Shared UI kit — build pages from these instead of inline markup.
+ * All pieces render the legacy theme's Bootstrap markup/classes so pages stay faithful to the live site.
+ */
+import './ui.css';
+
+export { PageLoader, Spinner, Skeleton, SkeletonText, EmptyState } from './Feedback.jsx';
+export { default as Button } from './Button.jsx';
+export { default as Avatar } from './Avatar.jsx';
+export { Card, CountUp, StatCard, ProgressBar } from './Card.jsx';
+export { Modal, ConfirmDialog, Dropdown } from './Overlay.jsx';
+export { ToastProvider, useToast } from './Toast.jsx';
+export {
+  FormField,
+  Input,
+  PasswordInput,
+  PasswordStrength,
+  Select,
+  MultiSelect,
+  FileInput,
+} from './Form.jsx';
+export { default as PhoneInput } from './PhoneInput.jsx';
+export { photoPath, initials, PASSWORD_RULES, isPlausiblePhone, apiErrorMessages } from './utils.js';
+export { useOutsideClick, useEscape, useDisclosure, useCountUp, useUnsavedChanges } from './hooks.js';

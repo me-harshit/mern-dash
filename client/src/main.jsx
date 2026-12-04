@@ -1,16 +1,27 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import './theme.css';
+import { ToastProvider } from './components/ui/index.js';
 import { AuthProvider } from './context/AuthContext.jsx';
 import App from './App.jsx';
 
+// Data router (needed for useBlocker → unsaved-changes guard); routes themselves live in <App />.
+const router = createBrowserRouter([
+  {
+    path: '*',
+    element: (
+      <ToastProvider>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </ToastProvider>
+    ),
+  },
+]);
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <BrowserRouter>
-      <AuthProvider>
-        <App />
-      </AuthProvider>
-    </BrowserRouter>
+    <RouterProvider router={router} />
   </StrictMode>
 );

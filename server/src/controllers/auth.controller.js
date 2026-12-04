@@ -1,11 +1,12 @@
+import crypto from 'node:crypto';
 import { User } from '../models/User.js';
 import { RefreshToken } from '../models/RefreshToken.js';
-import { ApiError, asyncHandler } from '../utils/ApiError.js';
-import {
-  signAccessToken,
-  signRefreshToken,
-  verifyRefreshToken,
-} from '../utils/jwt.js';
+import { PasswordReset } from '../models/PasswordReset.js';
+import { UserActivity } from '../models/UserActivity.js';
+import { ApiError, asyncHandler, fieldError } from '../utils/ApiError.js';
+import { signAccessToken, signRefreshToken, verifyRefreshToken, verifyEmailVerifyToken } from '../utils/jwt.js';
+import { sendVerificationEmail, sendPasswordResetEmail } from '../services/authMail.js';
+import { verifyRecaptcha } from '../services/recaptcha.js';
 import { env } from '../config/env.js';
 
 const REFRESH_COOKIE = 'refreshToken';
@@ -31,41 +32,65 @@ async function issueTokens(user, res) {
   return accessToken;
 }
 
-// POST /api/auth/register
+const sha256 = (s) => crypto.createHash('sha256').update(s).digest('hex');
+
+// POST /api/auth/register — legacy RegisteredUserController::store + createNewUser.
+// Does NOT log the user in: like legacy, it sends the verification email and the
+// client redirects to /login with the success message.
 export const register = asyncHandler(async (req, res) => {
-  const { name, email, password, company, country } = req.body;
+  const { name, email, password, country, referralCode, recaptcha } = req.body;
 
-  const exists = await User.findOne({ email });
-  if (exists) throw new ApiError(409, 'Email already registered');
+  if (env.recaptcha.enabled && !(await verifyRecaptcha(recaptcha, req.ip))) {
+    throw new ApiError(422, 'Google reCaptcha Validation has Failed');
+  }
 
-  // Mirrors legacy RegisteredUserController::createNewUser. Email verification
-  // isn't built yet, so new accounts start 'active' (legacy: 'pending' when enabled).
+  if (await User.exists({ email: email.toLowerCase() })) {
+    throw fieldError('email', 'The email has already been taken.');
+  }
+
+  // legacy: referral cookie (?ref=CODE) → referred_by
+  const referrer = referralCode ? await User.findOne({ referralId: referralCode }).select('_id') : null;
+
   const user = await User.create({
     name,
     email,
     password,
-    company,
     country,
     jobRole: 'Happy Person',
     roles: ['user'],
     group: 'user',
-    status: 'active',
+    status: env.emailVerification ? 'pending' : 'active',
+    ...(referrer ? { referredBy: referrer._id } : {}),
   });
-  const accessToken = await issueTokens(user, res);
 
-  res.status(201).json({ user, accessToken });
+  if (env.emailVerification) {
+    await sendVerificationEmail(user).catch((err) => console.error('[mail] verify email failed:', err.message));
+  }
+
+  res.status(201).json({
+    message: env.emailVerification
+      ? 'Final step! Email verification link has been sent to you'
+      : 'Congratulation! You can now proceed to login with your email',
+  });
 });
 
-// POST /api/auth/login
+// POST /api/auth/login  { email, password, portal?: 'user' | 'admin' }
+// legacy: /login refuses admins, /admin-login refuses non-admins; every login is logged in userActivities.
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
+  const portal = req.body.portal === 'admin' ? 'admin' : 'user';
 
   const user = await User.findOne({ email }).select('+password');
-  if (!user) throw new ApiError(401, 'Invalid credentials');
-
-  const match = await user.comparePassword(password);
-  if (!match) throw new ApiError(401, 'Invalid credentials');
+  if (!user || !(await user.comparePassword(password))) {
+    throw fieldError('email', 'These credentials do not match our records.', 401);
+  }
   if (user.status === 'deactivated') throw new ApiError(403, 'Account deactivated');
+
+  const isAdmin = (user.roles || []).includes('admin');
+  if (portal === 'user' && isAdmin) throw new ApiError(403, 'Admin accounts must sign in from the admin login page.');
+  if (portal === 'admin' && !isAdmin) throw new ApiError(403, 'This account does not have admin access.');
+
+  await UserActivity.create({ userId: user._id, ipAddress: req.ip, userAgent: req.get('user-agent') });
 
   user.lastSeen = new Date();
   await user.save({ timestamps: false });
@@ -89,10 +114,7 @@ export const refresh = asyncHandler(async (req, res) => {
   const stored = await RefreshToken.findOne({ jti: payload.jti });
   if (!stored || stored.revokedAt) {
     // Reuse of a revoked/unknown token — treat as compromise, revoke all sessions.
-    await RefreshToken.updateMany(
-      { user: payload.sub, revokedAt: null },
-      { revokedAt: new Date() }
-    );
+    await RefreshToken.updateMany({ user: payload.sub, revokedAt: null }, { revokedAt: new Date() });
     throw new ApiError(401, 'Refresh token no longer valid');
   }
 
@@ -102,6 +124,7 @@ export const refresh = asyncHandler(async (req, res) => {
 
   const user = await User.findById(payload.sub);
   if (!user) throw new ApiError(401, 'User no longer exists');
+  if (user.status === 'deactivated') throw new ApiError(403, 'Account deactivated');
 
   const accessToken = await issueTokens(user, res);
   res.json({ accessToken });
@@ -125,4 +148,67 @@ export const logout = asyncHandler(async (req, res) => {
 // GET /api/auth/me
 export const me = asyncHandler(async (req, res) => {
   res.json({ user: req.user });
+});
+
+// POST /api/auth/verify-email { token } — legacy VerifyEmailController (marks verified + status active)
+export const verifyEmail = asyncHandler(async (req, res) => {
+  let payload;
+  try {
+    payload = verifyEmailVerifyToken(req.body.token);
+  } catch {
+    throw new ApiError(403, 'Invalid signature.');
+  }
+  const user = await User.findById(payload.sub);
+  if (!user || user.email !== payload.email) throw new ApiError(403, 'Invalid signature.');
+
+  if (user.emailVerifiedAt) return res.json({ message: 'Your email is already verified', alreadyVerified: true });
+
+  user.emailVerifiedAt = new Date();
+  if (user.status === 'pending') user.status = 'active';
+  await user.save();
+  res.json({ message: 'Congratulations! Your account is fully active now' });
+});
+
+// POST /api/auth/email/verification-notification — resend (auth required, throttled)
+export const resendVerification = asyncHandler(async (req, res) => {
+  if (req.user.emailVerifiedAt) return res.json({ message: 'Your email is already verified', alreadyVerified: true });
+  await sendVerificationEmail(req.user);
+  res.json({ status: 'verification-link-sent', message: 'A new verification link has been sent to the email address.' });
+});
+
+// POST /api/auth/forgot-password { email } — legacy PasswordResetLinkController (Laravel Password broker)
+export const forgotPassword = asyncHandler(async (req, res) => {
+  const email = req.body.email.toLowerCase();
+  const user = await User.findOne({ email }).select('_id');
+  if (!user) throw fieldError('email', "We can't find a user with that email address.");
+
+  // Laravel throttles a new link to one per 60 seconds.
+  const recent = await PasswordReset.findOne({ email, createdAt: { $gt: new Date(Date.now() - 60 * 1000) } });
+  if (recent) throw fieldError('email', 'Please wait before retrying.', 429);
+
+  const token = crypto.randomBytes(32).toString('hex');
+  await PasswordReset.deleteMany({ email });
+  await PasswordReset.create({ email, tokenHash: sha256(token) });
+  await sendPasswordResetEmail(email, token);
+
+  res.json({ message: 'Password reset link has been sent to your email address' });
+});
+
+// POST /api/auth/reset-password { token, email, password, passwordConfirmation } — legacy NewPasswordController
+export const resetPassword = asyncHandler(async (req, res) => {
+  const email = req.body.email.toLowerCase();
+  const record = await PasswordReset.findOne({ email, tokenHash: sha256(req.body.token) });
+  if (!record || record.createdAt < new Date(Date.now() - 60 * 60 * 1000)) {
+    throw fieldError('email', 'This password reset token is invalid.');
+  }
+  const user = await User.findOne({ email });
+  if (!user) throw fieldError('email', "We can't find a user with that email address.");
+
+  user.password = req.body.password;
+  await user.save();
+  await PasswordReset.deleteMany({ email });
+  // A reset logs out every existing session.
+  await RefreshToken.updateMany({ user: user._id, revokedAt: null }, { revokedAt: new Date() });
+
+  res.json({ message: 'Password has been reset successfully' });
 });

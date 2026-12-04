@@ -288,3 +288,23 @@
     padding: 18px;
   }
 }
+
+/* Laravel-style per-field validation message under an input */
+.gts-auth .field-error {
+  display: block;
+  color: var(--danger);
+  font-size: 11px;
+  margin-top: 4px;
+}
+.gts-auth .switch-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 10px;
+  color: #6c757d;
+  font-weight: 400;
+}
+.gts-auth .switch-label input {
+  width: auto;
+  margin-top: 2px;
+}

@@ -1,0 +1,40 @@
+// Non-component helpers of the UI kit (kept out of .jsx files so React fast-refresh works).
+
+// legacy users.profile_photo_path — only real paths count (some legacy rows hold junk JSON)
+export function photoPath(user) {
+  const p = user?.profilePhotoPath;
+  return typeof p === 'string' && p.startsWith('/') ? p : null;
+}
+
+export function initials(name = '') {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return ((parts[0][0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+}
+
+// Same rule as the server / legacy RegisteredUserController.
+export const PASSWORD_RULES = [
+  { key: 'length', label: '8+ characters', test: (v) => v.length >= 8 },
+  { key: 'lower', label: 'Lowercase letter', test: (v) => /[a-z]/.test(v) },
+  { key: 'upper', label: 'Uppercase letter', test: (v) => /[A-Z]/.test(v) },
+  { key: 'number', label: 'Number', test: (v) => /\d/.test(v) },
+  { key: 'special', label: 'Special character', test: (v) => /(_|[^\w])/.test(v) },
+];
+
+/** Rough E.164 sanity check (8–15 digits). */
+export function isPlausiblePhone(value) {
+  const digits = String(value || '').replace(/\D/g, '');
+  return digits.length >= 8 && digits.length <= 15;
+}
+
+/** Collects every message of a Laravel-style API error ({ error, errors: { field: [msg] } }). */
+export function apiErrorMessages(err, fallback = 'Something went wrong') {
+  const data = err?.response?.data;
+  if (data?.errors) {
+    const msgs = Object.entries(data.errors)
+      .filter(([k]) => k !== 'code')
+      .flatMap(([, v]) => v);
+    if (msgs.length) return msgs;
+  }
+  return [data?.error || fallback];
+}

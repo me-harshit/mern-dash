@@ -79,11 +79,23 @@ userSchema.methods.comparePassword = function comparePassword(candidate) {
   return bcrypt.compare(candidate, this.password);
 };
 
+/**
+ * Legacy CheckProfileCompletion middleware: users with the `user` role must have phone,
+ * language, address, city, postal code (and country, unless China) before using /account pages.
+ */
+userSchema.methods.isProfileComplete = function isProfileComplete() {
+  if (!(this.roles || []).includes('user')) return true;
+  const has = (v) => v !== undefined && v !== null && v !== '';
+  const base = ['phoneNumber', 'language', 'address', 'city', 'postalCode'].every((k) => has(this[k]));
+  return this.country === 'China' ? base : base && has(this.country);
+};
+
 userSchema.methods.toJSON = function toJSON() {
   const obj = this.toObject();
   for (const k of ['password', 'twoFactorSecret', 'rememberToken', 'apiToken', 'verificationCode', '__v']) {
     delete obj[k];
   }
+  obj.profileComplete = this.isProfileComplete();
   return obj;
 };
 

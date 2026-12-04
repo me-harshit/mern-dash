@@ -21,8 +21,15 @@ export function errorHandler(err, req, res, next) {
     console.error('[error]', err);
   }
 
+  // Multer upload errors (file too large, …)
+  if (err.name === 'MulterError') {
+    statusCode = 422;
+    message = err.code === 'LIMIT_FILE_SIZE' ? 'The profile photo must not be greater than 5048 kilobytes.' : err.message;
+  }
+
   res.status(statusCode).json({
     error: message,
+    ...(err instanceof ApiError && err.errors ? { errors: err.errors } : {}),
     ...(env.isProd ? {} : { stack: err.stack }),
   });
 }

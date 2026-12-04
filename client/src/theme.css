@@ -68,8 +68,8 @@ a:hover {
   color: var(--primary-hover);
 }
 
-/* --- Shared button system (used across landing / auth / dashboard) --- */
-.btn {
+/* --- Shared button system (landing + auth pages only; the logged-in app uses the legacy Bootstrap theme) --- */
+:where(.gts-auth, .gts-landing) .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -84,35 +84,35 @@ a:hover {
     color 0.18s ease, transform 0.18s ease;
   text-decoration: none;
 }
-.btn:hover:not(:disabled) {
+:where(.gts-auth, .gts-landing) .btn:hover:not(:disabled) {
   transform: translateY(-1px);
 }
-.btn:disabled {
+:where(.gts-auth, .gts-landing) .btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
-.btn-primary {
+:where(.gts-auth, .gts-landing) .btn-primary {
   background: var(--primary);
   color: var(--white);
 }
-.btn-primary:hover:not(:disabled) {
+:where(.gts-auth, .gts-landing) .btn-primary:hover:not(:disabled) {
   background: var(--primary-hover);
   color: var(--white);
 }
-.btn-secondary {
+:where(.gts-auth, .gts-landing) .btn-secondary {
   background: var(--secondary);
   color: var(--white);
 }
-.btn-secondary:hover:not(:disabled) {
+:where(.gts-auth, .gts-landing) .btn-secondary:hover:not(:disabled) {
   background: var(--secondary-hover);
   color: var(--white);
 }
-.btn-ghost {
+:where(.gts-auth, .gts-landing) .btn-ghost {
   background: transparent;
   border-color: var(--border);
   color: var(--text);
 }
-.btn-ghost:hover {
+:where(.gts-auth, .gts-landing) .btn-ghost:hover {
   border-color: var(--primary);
   color: var(--primary);
 }

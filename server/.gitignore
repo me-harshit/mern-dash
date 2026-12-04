@@ -2,3 +2,6 @@ node_modules/
 .env
 *.log
 .DS_Store
+
+# User-uploaded files (profile photos, …)
+uploads/

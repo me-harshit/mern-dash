@@ -1,0 +1,299 @@
+/*
+ * Shared UI kit styles. Everything is prefixed `ui-` so it never collides with the legacy theme
+ * (app.css / Bootstrap). Colours come from the legacy palette (--blue #215D7B, --pink #A6477F).
+ */
+:root {
+  --ui-blue: #215d7b;
+  --ui-pink: #a6477f;
+  --ui-green: #25a050;
+  --ui-yellow: #fca61b;
+  --ui-red: #f22d55;
+  --ui-muted: #8a94a6;
+  --ui-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ---------- entrance animations (stagger with style={{ '--i': n }}) ---------- */
+@keyframes ui-fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ui-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ui-pop-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ui-shimmer {
+  from { background-position: -400px 0; }
+  to { background-position: 400px 0; }
+}
+@keyframes ui-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ui-reveal {
+  animation: ui-fade-up 0.5s var(--ui-ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+.ui-fade { animation: ui-fade-in 0.25s ease both; }
+.ui-pop { animation: ui-pop-in 0.18s var(--ui-ease) both; }
+
+/* Cards lift slightly on hover */
+.ui-hover-lift {
+  transition: transform 0.2s var(--ui-ease), box-shadow 0.2s var(--ui-ease);
+}
+.ui-hover-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 24px rgba(33, 93, 123, 0.12);
+}
+
+/* ---------- page loader (legacy #preloader with img/svgs/loader.svg) ---------- */
+.ui-page-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f9fc;
+}
+.ui-page-loader img { width: 72px; height: 72px; }
+
+/* ---------- spinner (buttons) ---------- */
+.ui-spinner {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ui-spin 0.7s linear infinite;
+  vertical-align: -0.15em;
+}
+.ui-btn-loading { pointer-events: none; opacity: 0.85; }
+.ui-btn-loading .ui-spinner { margin-right: 8px; }
+
+/* ---------- skeleton ---------- */
+.ui-skeleton {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #edf1f6 0%, #f7f9fc 40%, #edf1f6 80%);
+  background-size: 800px 100%;
+  animation: ui-shimmer 1.3s linear infinite;
+}
+
+/* ---------- avatar ---------- */
+.ui-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  user-select: none;
+  background: linear-gradient(135deg, var(--ui-blue), var(--ui-pink));
+}
+.ui-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ---------- progress bar (smooth fill) ---------- */
+.ui-progress-fill { transition: width 1s var(--ui-ease); }
+
+/* ---------- dropdown / menus ---------- */
+.ui-menu-enter { animation: ui-pop-in 0.16s var(--ui-ease) both; }
+
+/* ---------- modal ---------- */
+/* fade to Bootstrap's .modal-backdrop.show opacity (0.5), not 1 */
+@keyframes ui-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 0.5; }
+}
+.ui-modal-backdrop { animation: ui-backdrop-in 0.2s ease both; }
+.ui-modal-dialog { animation: ui-pop-in 0.22s var(--ui-ease) both; }
+
+/* ---------- select (legacy "awselect" look: rounded light field, chevron) ---------- */
+.ui-select { position: relative; }
+.ui-select > .ui-select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.ui-select-trigger .ui-select-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-select-trigger .ui-chevron { margin-left: auto; flex-shrink: 0; transition: transform 0.2s var(--ui-ease); color: var(--ui-muted); font-size: 11px; }
+.ui-select.open .ui-chevron { transform: rotate(180deg); }
+.ui-select-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  background: #fff;
+  border: 1px solid #ebecf1;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(30, 30, 45, 0.12);
+  overflow: hidden;
+}
+.ui-select-search {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #ebecf1;
+  padding: 9px 12px;
+  font-size: 12px;
+  outline: none;
+}
+.ui-select-options { max-height: 240px; overflow-y: auto; margin: 0; padding: 4px 0; list-style: none; }
+.ui-select-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.ui-select-option img { width: 18px; border-radius: 2px; }
+.ui-select-option.active,
+.ui-select-option:hover { background: #f2f8fb; color: var(--ui-blue); }
+.ui-select-option.selected { font-weight: 700; color: var(--ui-blue); }
+.ui-select-empty { padding: 8px 12px; font-size: 12px; color: var(--ui-muted); }
+
+/* multi select chips (legacy select2 chips) */
+.ui-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 24px; }
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #b3d4fc;
+  color: #1967d2;
+  border-radius: 4px;
+  font-size: 12px;
+  padding: 2px 6px;
+  animation: ui-pop-in 0.15s var(--ui-ease) both;
+}
+.ui-chip img { width: 14px; border-radius: 2px; }
+.ui-chip button { border: 0; background: none; color: inherit; padding: 0 0 0 2px; line-height: 1; cursor: pointer; }
+.ui-chip-input { border: 0; outline: 0; background: transparent; font-size: 12px; flex: 1; min-width: 120px; }
+
+/* ---------- password strength ---------- */
+.ui-strength { margin-top: 8px; }
+.ui-strength-bar { display: flex; gap: 4px; }
+.ui-strength-bar span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: #e5e9f0;
+  transition: background 0.25s ease;
+}
+.ui-strength-label { font-size: 11px; margin-top: 4px; }
+.ui-strength-rules { list-style: none; padding: 0; margin: 6px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+.ui-strength-rules li { font-size: 11px; color: var(--ui-muted); transition: color 0.2s ease; }
+.ui-strength-rules li.ok { color: var(--ui-green); }
+.ui-strength-rules li i { width: 14px; }
+
+/* ---------- password visibility toggle (inside legacy .form-control) ---------- */
+.ui-password { position: relative; }
+.ui-password input { padding-right: 42px; }
+.ui-password-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: transparent;
+  color: var(--ui-muted);
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.ui-password-toggle:hover { color: var(--ui-blue); }
+
+/* ---------- file input preview ---------- */
+.ui-file-preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 12px;
+  animation: ui-fade-up 0.25s var(--ui-ease) both;
+}
+.ui-file-preview img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #ebecf1; }
+
+/* ---------- empty state ---------- */
+.ui-empty { text-align: center; padding: 32px 16px; }
+.ui-empty img { max-width: 200px; width: 60%; margin-bottom: 16px; }
+.ui-empty .ui-empty-icon {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: var(--ui-blue);
+  background: #f2f8fb;
+}
+.ui-empty h5 { font-weight: 700; margin-bottom: 6px; }
+.ui-empty p { color: var(--ui-muted); font-size: 12px; margin: 0; }
+
+/* ---------- intl-tel-input inside legacy .form-control ---------- */
+.ui-phone .iti { width: 100%; }
+.ui-phone .iti__country-container { z-index: 5; }
+.ui-phone .iti__dropdown-content { border-radius: 8px; box-shadow: 0 12px 28px rgba(30, 30, 45, 0.12); font-size: 12px; }
+
+/* ---------- toasts ---------- */
+.ui-toasts {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  z-index: 100000;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 320px;
+  max-width: calc(100vw - 28px);
+  pointer-events: none;
+}
+.ui-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  animation: ui-toast-in 0.3s var(--ui-ease) both;
+  font-family: inherit;
+}
+.ui-toast i { margin-top: 2px; }
+.ui-toast-success { background: #51a351; }
+.ui-toast-error { background: #bd362f; }
+.ui-toast-warning { background: #f89406; }
+.ui-toast-info { background: #2f96b4; }
+@keyframes ui-toast-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- keyboard focus (accessibility) ---------- */
+:where(.app, .gts-auth, .gts-landing) :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--ui-blue);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-reveal, .ui-fade, .ui-pop, .ui-menu-enter, .ui-modal-backdrop, .ui-modal-dialog, .ui-chip, .ui-toast,
+  .ui-file-preview { animation: none !important; }
+  .ui-skeleton { animation: none; }
+  .ui-progress-fill, .ui-hover-lift { transition: none; }
+}
