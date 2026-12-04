@@ -17,14 +17,20 @@ export function errorHandler(err, req, res, next) {
     message = `${field} already in use`;
   }
 
-  if (statusCode >= 500) {
-    console.error('[error]', err);
-  }
-
   // Multer upload errors (file too large, …)
   if (err.name === 'MulterError') {
     statusCode = 422;
-    message = err.code === 'LIMIT_FILE_SIZE' ? 'The profile photo must not be greater than 5048 kilobytes.' : err.message;
+    const SIZE_MESSAGES = {
+      profilePhoto: 'The profile photo must not be greater than 5048 kilobytes.',
+      pdfFile: 'The pdf file must not be greater than 2048 kilobytes.',
+      file: 'The file must not be greater than 100 MB.',
+    };
+    message = err.code === 'LIMIT_FILE_SIZE' ? SIZE_MESSAGES[err.field] || 'The file is too large.' : err.message;
+    if (err.field) err = Object.assign(new ApiError(422, message, { [err.field]: [message] }), { stack: err.stack });
+  }
+
+  if (statusCode >= 500) {
+    console.error('[error]', err);
   }
 
   res.status(statusCode).json({

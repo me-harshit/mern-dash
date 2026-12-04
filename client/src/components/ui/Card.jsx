@@ -46,7 +46,7 @@ export function CountUp({ value, format = (n) => Math.round(n).toLocaleString('e
  * Legacy dashboard stat tile (`card-body dasbox` > `.dessec` with coloured `.icons`).
  * Shows a skeleton while `loading`; links when `to` is set.
  */
-export function StatCard({ icon, pink = false, value, format, title, to, loading = false, index = 0 }) {
+export function StatCard({ icon, pink = false, value, format, title, to, loading = false, index = 0, col = 'col-lg-6 col-md-12 col-sm-12' }) {
   const inner = (
     <>
       <div className={`icons${pink ? ' pinkbg' : ''}`}>
@@ -59,7 +59,7 @@ export function StatCard({ icon, pink = false, value, format, title, to, loading
     </>
   );
   return (
-    <div className="col-lg-6 col-md-12 col-sm-12">
+    <div className={col}>
       <div className="card overflow-hidden border-0 ui-reveal ui-hover-lift" style={{ '--i': index }}>
         <div className="card-body dasbox">
           {to ? (

@@ -362,3 +362,36 @@ export function FileInput({ id, file, onChange, accept, invalid, placeholder = '
     </>
   );
 }
+
+/**
+ * Read-only value with a copy button (legacy referral link box: `.referral-social-icons` + `btn create-project`).
+ *   <CopyInput value={url} label="Copy Referral Link" onCopied={() => toast.success('Copied')} />
+ */
+export function CopyInput({ value, label = 'Copy', onCopied, className = '' }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return undefined;
+    const t = setTimeout(() => setCopied(false), 1500);
+    return () => clearTimeout(t);
+  }, [copied]);
+  const copy = async (e) => {
+    e.preventDefault();
+    try {
+      await navigator.clipboard.writeText(value);
+    } catch {
+      return;
+    }
+    setCopied(true);
+    onCopied?.();
+  };
+  return (
+    <div className={`form-group d-flex referral-social-icons ${className}`}>
+      <input type="text" className="form-control" readOnly value={value} onFocus={(e) => e.target.select()} aria-label={label} />
+      <div className="ml-2">
+        <a href="#" className="btn create-project pb-2" onClick={copy} title={label} aria-label={label}>
+          <i className={copied ? 'fa fa-check' : 'fa fa-link'} />
+        </a>
+      </div>
+    </div>
+  );
+}

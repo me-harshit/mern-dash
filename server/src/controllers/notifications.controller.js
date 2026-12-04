@@ -1,8 +1,8 @@
 import mongoose from 'mongoose';
-import sanitizeHtml from 'sanitize-html';
 import { Notification, GENERAL_NOTIFICATION } from '../models/Notification.js';
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { tableQuery } from '../utils/tableQuery.js';
+import { safeHtml } from '../utils/html.js';
 
 /**
  * User notifications — port of legacy User\UserNotificationController (+ the nav-top dropdown).
@@ -15,13 +15,6 @@ import { tableQuery } from '../utils/tableQuery.js';
  */
 
 const mine = (req) => ({ notifiableId: req.user._id, type: GENERAL_NOTIFICATION });
-
-const SAFE_HTML = {
-  allowedTags: [...sanitizeHtml.defaults.allowedTags, 'img', 'span', 'u', 's', 'font'],
-  allowedAttributes: { a: ['href', 'target', 'rel'], img: ['src', 'alt', 'width', 'height'], '*': ['style', 'class'] },
-  allowedSchemes: ['http', 'https', 'mailto'],
-  transformTags: { a: sanitizeHtml.simpleTransform('a', { target: '_blank', rel: 'noopener noreferrer' }) },
-};
 
 const row = (n) => ({
   id: n._id,
@@ -74,7 +67,7 @@ export const showNotification = asyncHandler(async (req, res) => {
     notification: {
       ...row(n),
       legacyId: n.legacyId || null,
-      message: sanitizeHtml(String(n.data?.message ?? ''), SAFE_HTML),
+      message: safeHtml(String(n.data?.message ?? '')),
     },
   });
 });

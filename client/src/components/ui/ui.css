@@ -350,3 +350,35 @@
 .dataTable .view-action-button:hover { color: var(--blue, #007bff); }
 .dataTable .cell-box { white-space: nowrap; display: inline-block; }
 .ui-pre-line { white-space: pre-line; overflow-wrap: anywhere; }
+
+/* MediaRecorderField (voice / video answers) */
+.ui-recorder { display: flex; flex-direction: column; gap: 8px; }
+.ui-recorder-bar { display: flex; align-items: center; gap: 10px; }
+.ui-recorder-audio { width: 100%; max-width: 420px; }
+.ui-recorder-video, .ui-recorder-live { width: 100%; max-width: 420px; border-radius: 8px; background: #000; }
+.ui-recorder-dot { width: 10px; height: 10px; border-radius: 50%; background: #ef4b4b; animation: ui-rec-pulse 1s ease-in-out infinite; }
+.ui-recorder-time { font-variant-numeric: tabular-nums; font-weight: 600; }
+@keyframes ui-rec-pulse { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .ui-recorder-dot { animation: none; } }
+
+/* admin-written HTML blocks (assessment info, notifications) */
+.ui-admin-html img { max-width: 100%; height: auto; }
+.ui-admin-html p:last-child { margin-bottom: 0; }
+/* status label rendered as a button in legacy (not clickable) */
+.ui-static-btn { cursor: default; }
+
+/* assessment test page (legacy evaluation/test: category list left, one question at a time right) */
+.ui-test-head { gap: 8px; }
+.ui-countdown { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: #215d7b; }
+.ui-countdown-low { color: #ef4b4b; }
+.ui-test .no-gutters > .ui-test-cats { border-right: 1px solid #ebecf1; padding: 12px; }
+.ui-test-cat { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; background: #f5f9fc; border: 1px solid #ebecf1; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; color: #1e1e2d; transition: background-color .15s, border-color .15s; }
+.ui-test-cat:hover { border-color: #215d7b; }
+.ui-test-cat.active { background: #215d7b; border-color: #215d7b; color: #fff; }
+.ui-test-cat.has-missing:not(.active) { border-color: #ef4b4b; }
+.ui-test-cat span { font-size: 12px; font-variant-numeric: tabular-nums; }
+.ui-test .no-gutters > .ui-test-main { padding: 24px 28px; min-height: 360px; }
+.ui-test-qnum { font-size: 12px; color: #728096; margin-bottom: 6px; }
+.ui-test-qtext { display: block; font-size: 16px; font-weight: 600; color: #1e1e2d; margin-bottom: 10px; }
+.ui-q-media { display: block; max-width: 100%; width: 420px; max-height: 260px; object-fit: contain; border-radius: 8px; margin: 6px 0; }
+@media (max-width: 991px) { .ui-test .no-gutters > .ui-test-cats { border-right: 0; border-bottom: 1px solid #ebecf1; } }

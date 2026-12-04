@@ -15,7 +15,7 @@ export function createApp() {
       credentials: true, // allow the refresh-token cookie
     })
   );
-  app.use(express.json());
+  app.use(express.json({ limit: '1mb' })); // assessment autosave sends all text answers at once
   app.use(cookieParser());
 
   app.use('/api', routes);

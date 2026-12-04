@@ -50,6 +50,19 @@ export const env = {
     code: process.env.CURRENCY_CODE || 'USD',
     symbol: process.env.CURRENCY_SYMBOL || '$',
   },
+  // legacy AWS_* — S3 bucket for user-submitted media (assessment answers)
+  s3: {
+    bucket: process.env.AWS_BUCKET || '',
+    region: process.env.AWS_DEFAULT_REGION || 'ap-south-1',
+    key: process.env.AWS_ACCESS_KEY_ID || '',
+    secret: process.env.AWS_SECRET_ACCESS_KEY || '',
+  },
+  answerStorage: process.env.ANSWER_STORAGE || (process.env.AWS_BUCKET ? 's3' : 'local'),
+  // legacy REFERRAL_USER_PAYMENT_COMMISSION / REFERRAL_USER_PAYMENT_THRESHOLD (live values: 20% / 5)
+  referral: {
+    commission: Number(process.env.REFERRAL_COMMISSION ?? 20),
+    payoutThreshold: Number(process.env.REFERRAL_PAYOUT_THRESHOLD ?? 5),
+  },
 
   mail: {
     driver: process.env.MAIL_DRIVER || 'log', // log | smtp

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
 import { requireVerified, requireProfileComplete } from '../middleware/account.js';
-import { profilePhotoUpload } from '../config/uploads.js';
+import { profilePhotoUpload, payoutInvoiceUpload, answerFileUpload } from '../config/uploads.js';
 import {
   dashboard,
   profileOptions,
@@ -23,6 +23,9 @@ import { supportOptions, listSupport, showSupport, createSupport, deleteSupport 
 import { createSupportSchema } from '../validators/support.validators.js';
 import { validate } from '../middleware/validate.js';
 import rateLimit from 'express-rate-limit';
+import * as referral from '../controllers/referral.controller.js';
+import * as evaluation from '../controllers/evaluation.controller.js';
+import { inviteSchema, gatewaySchema } from '../validators/referral.validators.js';
 
 // new support tickets: 10 per 15 minutes per user (legacy had no limit)
 const supportLimiter = rateLimit({
@@ -32,6 +35,16 @@ const supportLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many support requests, please try again later.' },
+});
+
+// invitation emails go to other people: 20 per hour per user (legacy had no limit)
+const inviteLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 20,
+  keyGenerator: (req) => String(req.user?._id || req.ip),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many invitations sent, please try again later.' },
 });
 
 // legacy `account/*` group: auth + verified + CheckProfileCompletion.
@@ -64,5 +77,29 @@ router.get('/support', requireProfileComplete, listSupport);
 router.post('/support', requireProfileComplete, supportLimiter, validate(createSupportSchema), createSupport);
 router.get('/support/:ticketId', requireProfileComplete, showSupport);
 router.delete('/support/:id', requireProfileComplete, deleteSupport);
+
+// legacy user/referrals pages (Account, Team, Invite Friends, Payouts, Payment Gateway)
+router.get('/referral', requireProfileComplete, referral.referralOverview);
+router.get('/referral/statement', requireProfileComplete, referral.referralStatement);
+router.get('/referral/team', requireProfileComplete, referral.referralTeam);
+router.get('/referral/team/detail', requireProfileComplete, referral.referralTeamDetail);
+router.get('/referral/invites', requireProfileComplete, referral.listInvites);
+router.post('/referral/invites', requireProfileComplete, inviteLimiter, validate(inviteSchema), referral.sendInvite);
+router.post('/referral/invites/:id/resend', requireProfileComplete, inviteLimiter, referral.resendInvite);
+router.get('/referral/gateway', requireProfileComplete, referral.getGateway);
+router.put('/referral/gateway', requireProfileComplete, validate(gatewaySchema), referral.saveGateway);
+router.get('/referral/payouts', requireProfileComplete, referral.listPayouts);
+router.get('/referral/payouts/options', requireProfileComplete, referral.payoutOptions);
+router.post('/referral/payouts', requireProfileComplete, payoutInvoiceUpload, referral.createPayout);
+router.get('/referral/payouts/:id', requireProfileComplete, referral.showPayout);
+router.get('/referral/payouts/:id/invoice', requireProfileComplete, referral.downloadPayoutInvoice);
+router.post('/referral/payouts/:id/cancel', requireProfileComplete, referral.cancelPayout);
+
+// legacy user/evaluation (Assessments) + user/certification pages and the test page
+router.get('/evaluation', requireProfileComplete, evaluation.listAssessments);
+router.post('/evaluation/:randomId/start', requireProfileComplete, evaluation.startAssessment);
+router.put('/evaluation/results/:resultId/answers', requireProfileComplete, evaluation.autosaveAnswers);
+router.post('/evaluation/results/:resultId/files/:questionId', requireProfileComplete, answerFileUpload, evaluation.uploadAnswerFile);
+router.post('/evaluation/results/:resultId/submit', requireProfileComplete, evaluation.submitAssessment);
 
 export default router;

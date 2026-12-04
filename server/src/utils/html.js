@@ -1,3 +1,5 @@
+import sanitizeHtml from 'sanitize-html';
+
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
 /**
@@ -14,3 +16,13 @@ export function plainText(value) {
     return ENTITIES[e.toLowerCase()] ?? m;
   });
 }
+
+const SAFE_HTML = {
+  allowedTags: [...sanitizeHtml.defaults.allowedTags, 'img', 'span', 'u', 's', 'font'],
+  allowedAttributes: { a: ['href', 'target', 'rel'], img: ['src', 'alt', 'width', 'height'], '*': ['style', 'class'] },
+  allowedSchemes: ['http', 'https', 'mailto'],
+  transformTags: { a: sanitizeHtml.simpleTransform('a', { target: '_blank', rel: 'noopener noreferrer' }) },
+};
+
+/** Admin-written HTML (legacy printed it raw with {!! !!}) → safe HTML for dangerouslySetInnerHTML. */
+export const safeHtml = (value) => (value ? sanitizeHtml(String(value), SAFE_HTML) : '');

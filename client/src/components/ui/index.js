@@ -19,8 +19,10 @@ export {
   Select,
   MultiSelect,
   FileInput,
+  CopyInput,
 } from './Form.jsx';
 export { DataTable } from './DataTable.jsx';
+export { MediaRecorderField } from './Recorder.jsx';
 export { RadioGroup, CheckboxGroup, Check, Switch, SegmentedControl, StepTabs } from './Choice.jsx';
 export { default as PhoneInput } from './PhoneInput.jsx';
 export { photoPath, initials, PASSWORD_RULES, isPlausiblePhone, apiErrorMessages, normalizeOptions, formatDateTime, ucfirst } from './utils.js';

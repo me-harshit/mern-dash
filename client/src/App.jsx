@@ -20,15 +20,20 @@ import NotificationView from './pages/account/notifications/NotificationView.jsx
 import SupportRequests from './pages/account/support/SupportRequests.jsx';
 import SupportCreate from './pages/account/support/SupportCreate.jsx';
 import SupportView from './pages/account/support/SupportView.jsx';
+import ReferralAccount from './pages/account/referral/ReferralAccount.jsx';
+import ReferralTeam from './pages/account/referral/ReferralTeam.jsx';
+import ReferralTeamDetail from './pages/account/referral/ReferralTeamDetail.jsx';
+import ReferralInvites from './pages/account/referral/ReferralInvites.jsx';
+import ReferralPayouts from './pages/account/referral/ReferralPayouts.jsx';
+import PayoutCreate from './pages/account/referral/PayoutCreate.jsx';
+import PayoutView from './pages/account/referral/PayoutView.jsx';
+import ReferralGateway from './pages/account/referral/ReferralGateway.jsx';
+import Assessments from './pages/account/evaluation/Assessments.jsx';
+import AssessmentTest from './pages/account/evaluation/AssessmentTest.jsx';
 import { captureReferral } from './lib/referral.js';
 
 // Sidebar pages not ported yet (legacy URLs kept so links match the live site).
 const PENDING = [
-  ['referral', 'Account', 'fa-solid fa-badge-dollar'],
-  ['referral/all', 'Team', 'fas fa-users'],
-  ['referral/invite', 'Invite Friends', 'fa-solid fa-user-plus'],
-  ['evaluation-assessment', 'Assessments', 'fa fa-clipboard'],
-  ['certification-assessment', 'Certifications', 'fa-solid fa-award'],
   ['projects', 'Projects', 'fa-solid fa-boxes-packing'],
   ['assign-project/:id', 'My Projects', 'fa fa-clipboard'],
 ];
@@ -76,6 +81,17 @@ export default function App() {
         <Route path="support" element={<SupportRequests />} />
         <Route path="support/create" element={<SupportCreate />} />
         <Route path="support/:ticketId/show" element={<SupportView />} />
+        <Route path="referral" element={<ReferralAccount />} />
+        <Route path="referral/all" element={<ReferralTeam />} />
+        <Route path="referral/invoices/:project/:email" element={<ReferralTeamDetail />} />
+        <Route path="referral/invite" element={<ReferralInvites />} />
+        <Route path="referral/payouts" element={<ReferralPayouts />} />
+        <Route path="referral/payouts/create" element={<PayoutCreate />} />
+        <Route path="referral/payouts/:id/show" element={<PayoutView />} />
+        <Route path="referral/gateway" element={<ReferralGateway />} />
+        <Route path="evaluation-assessment" element={<Assessments key="test" type="test" />} />
+        <Route path="certification-assessment" element={<Assessments key="certification" type="certification" />} />
+        <Route path="evaluation-assessment-test/:randomId" element={<AssessmentTest />} />
         {PENDING.map(([path, title, icon]) => (
           <Route key={path} path={path} element={<ComingSoon title={title} icon={icon} />} />
         ))}
