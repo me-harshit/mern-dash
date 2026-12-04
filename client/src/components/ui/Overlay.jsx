@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useDisclosure, useEscape } from './hooks.js';
+import { useDisclosure, useEscape, useUnsavedChanges } from './hooks.js';
 import Button from './Button.jsx';
 
 /**
@@ -107,5 +107,28 @@ export function Dropdown({ trigger, children, className = '', menuClassName = 'd
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Warns before leaving a page with unsaved input: browser prompt on reload/close, ConfirmDialog on in-app navigation.
+ *   <UnsavedChangesPrompt when={dirty && !saving} />
+ */
+export function UnsavedChangesPrompt({
+  when,
+  title = 'Discard changes?',
+  message = 'You have unsaved changes. Leave without saving?',
+}) {
+  const blocker = useUnsavedChanges(when);
+  return (
+    <ConfirmDialog
+      open={blocker.state === 'blocked'}
+      title={title}
+      message={message}
+      confirmText="Leave page"
+      cancelText="Stay"
+      onConfirm={() => blocker.proceed?.()}
+      onCancel={() => blocker.reset?.()}
+    />
   );
 }

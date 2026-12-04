@@ -42,6 +42,8 @@ export const env = {
   // Legacy uploads (profile photos, …) that don't exist locally are redirected here.
   legacyAssetUrl: (process.env.LEGACY_ASSET_URL || '').replace(/\/$/, ''),
   emailVerification: (process.env.EMAIL_VERIFICATION || 'enabled') === 'enabled',
+  // legacy GENERAL_SETTINGS_SUPPORT_EMAIL — email the user a copy when they open a support ticket
+  supportEmail: process.env.SUPPORT_EMAIL === 'enabled',
   defaultCountry: process.env.DEFAULT_COUNTRY || 'India',
   // legacy DEFAULT_SYSTEM_CURRENCY / DEFAULT_SYSTEM_CURRENCY_SYMBOL
   currency: {

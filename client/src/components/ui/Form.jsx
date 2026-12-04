@@ -8,7 +8,7 @@ import { PASSWORD_RULES, normalizeOptions as normalize } from './utils.js';
  * Legacy form group: `.input-box > .form-group > label.form-label.fs-12 + control + p.text-danger`.
  * The child control gets the generated id (label association) and `is-danger` when there's an error.
  */
-export function FormField({ label, hint, error, col, children, className = '' }) {
+export function FormField({ label, hint, required, error, col, children, className = '' }) {
   const id = useId();
   // only kit components (not plain DOM elements / fragments) understand the id/invalid props
   const isComponent = isValidElement(children) && typeof children.type === 'function';
@@ -25,6 +25,11 @@ export function FormField({ label, hint, error, col, children, className = '' })
         {label && (
           <label className="form-label fs-12" htmlFor={isComponent ? children.props.id || id : undefined}>
             {label} {hint && <span className="text-muted">({hint})</span>}
+            {required && (
+              <span className="text-required" aria-hidden="true">
+                <i className="fa-solid fa-asterisk" />
+              </span>
+            )}
           </label>
         )}
         {control}
@@ -38,6 +43,11 @@ export function FormField({ label, hint, error, col, children, className = '' })
 /** Legacy text input (`form-control`, `is-danger` on error). */
 export function Input({ invalid, className = '', ...rest }) {
   return <input className={`form-control${invalid ? ' is-danger' : ''} ${className}`} {...rest} />;
+}
+
+/** Legacy textarea (). */
+export function Textarea({ invalid, className = '', rows = 5, ...rest }) {
+  return <textarea className={`form-control${invalid ? ' is-danger' : ''} ${className}`} rows={rows} {...rest} />;
 }
 
 /* ==================================================================== password */

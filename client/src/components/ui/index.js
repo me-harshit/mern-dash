@@ -7,12 +7,13 @@ import './ui.css';
 export { PageLoader, Spinner, Skeleton, SkeletonText, EmptyState } from './Feedback.jsx';
 export { default as Button } from './Button.jsx';
 export { default as Avatar } from './Avatar.jsx';
-export { Card, CountUp, StatCard, ProgressBar } from './Card.jsx';
-export { Modal, ConfirmDialog, Dropdown } from './Overlay.jsx';
+export { Card, DetailField, CountUp, StatCard, ProgressBar } from './Card.jsx';
+export { Modal, ConfirmDialog, Dropdown, UnsavedChangesPrompt } from './Overlay.jsx';
 export { ToastProvider, useToast } from './Toast.jsx';
 export {
   FormField,
   Input,
+  Textarea,
   PasswordInput,
   PasswordStrength,
   Select,

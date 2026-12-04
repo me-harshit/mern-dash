@@ -349,3 +349,4 @@
 .dataTable .delete-action-button:hover { color: #ef4b4b; }
 .dataTable .view-action-button:hover { color: var(--blue, #007bff); }
 .dataTable .cell-box { white-space: nowrap; display: inline-block; }
+.ui-pre-line { white-space: pre-line; overflow-wrap: anywhere; }

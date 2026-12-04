@@ -4,7 +4,7 @@ import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { useNavData } from '../../../layouts/AppLayout.jsx';
-import { Button, Card, EmptyState, SkeletonText, formatDateTime, ucfirst } from '../../../components/ui/index.js';
+import { Button, Card, DetailField, EmptyState, SkeletonText, formatDateTime, ucfirst } from '../../../components/ui/index.js';
 
 /**
  * /account/notification/:id — port of legacy user/notification/show.blade.php. Opening it marks it read.
@@ -67,13 +67,13 @@ export default function NotificationView() {
             {!loading && n && (
               <div className="ui-fade">
                 <div className="row">
-                  <Field label="Type" col="col-lg-4 col-md-4 col-12" value={n.type} />
-                  <Field label="User Action" col="col-lg-4 col-md-4 col-12" value={n.action} />
-                  <Field label="Created On" col="col-lg-4 col-md-4 col-12" value={formatDateTime(n.createdAt, tz)} />
+                  <DetailField label="Type" value={n.type} />
+                  <DetailField label="User Action" value={n.action} />
+                  <DetailField label="Created On" value={formatDateTime(n.createdAt, tz)} />
                 </div>
                 <div className="row pt-5">
-                  <Field label="Sender" col="col-lg-4 col-md-4 col-12" value={ucfirst(n.sender)} />
-                  <Field label="Read On" col="col-lg-4 col-md-4 col-12" value={formatDateTime(n.readAt, tz)} />
+                  <DetailField label="Sender" value={ucfirst(n.sender)} />
+                  <DetailField label="Read On" value={formatDateTime(n.readAt, tz)} />
                 </div>
                 <div className="row pt-7">
                   <div className="col-12">
@@ -99,11 +99,3 @@ export default function NotificationView() {
   );
 }
 
-function Field({ label, value, col }) {
-  return (
-    <div className={col}>
-      <h6 className="font-weight-bold mb-1">{label}: </h6>
-      <span className="fs-14">{value}</span>
-    </div>
-  );
-}

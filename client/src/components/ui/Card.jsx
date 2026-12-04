@@ -26,6 +26,16 @@ export function Card({ title, actions, footer, children, className = '', bodyCla
   );
 }
 
+/** Read-only "Label: value" block of the legacy detail pages (ticket / notification views). */
+export function DetailField({ label, value, col = 'col-lg-4 col-md-4 col-12', children }) {
+  return (
+    <div className={col}>
+      <h6 className="font-weight-bold mb-1">{label}: </h6>
+      {children ?? <span className="fs-14">{value}</span>}
+    </div>
+  );
+}
+
 /** Number that counts up when it appears. `format` turns the animated value into text. */
 export function CountUp({ value, format = (n) => Math.round(n).toLocaleString('en-US') }) {
   const shown = useCountUp(value);

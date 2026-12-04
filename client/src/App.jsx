@@ -17,6 +17,9 @@ import ComingSoon from './pages/account/ComingSoon.jsx';
 import CompleteProfile from './pages/account/completeProfile/CompleteProfile.jsx';
 import Notifications from './pages/account/notifications/Notifications.jsx';
 import NotificationView from './pages/account/notifications/NotificationView.jsx';
+import SupportRequests from './pages/account/support/SupportRequests.jsx';
+import SupportCreate from './pages/account/support/SupportCreate.jsx';
+import SupportView from './pages/account/support/SupportView.jsx';
 import { captureReferral } from './lib/referral.js';
 
 // Sidebar pages not ported yet (legacy URLs kept so links match the live site).
@@ -26,7 +29,6 @@ const PENDING = [
   ['referral/invite', 'Invite Friends', 'fa-solid fa-user-plus'],
   ['evaluation-assessment', 'Assessments', 'fa fa-clipboard'],
   ['certification-assessment', 'Certifications', 'fa-solid fa-award'],
-  ['support', 'Support Requests', 'fa-solid fa-messages-question'],
   ['projects', 'Projects', 'fa-solid fa-boxes-packing'],
   ['assign-project/:id', 'My Projects', 'fa fa-clipboard'],
 ];
@@ -71,6 +73,9 @@ export default function App() {
         <Route path="complete-profile" element={<CompleteProfile />} />
         <Route path="notification" element={<Notifications />} />
         <Route path="notification/:id" element={<NotificationView />} />
+        <Route path="support" element={<SupportRequests />} />
+        <Route path="support/create" element={<SupportCreate />} />
+        <Route path="support/:ticketId/show" element={<SupportView />} />
         {PENDING.map(([path, title, icon]) => (
           <Route key={path} path={path} element={<ComingSoon title={title} icon={icon} />} />
         ))}
