@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { api, setAccessToken, setOnAuthFailure } from '../lib/api.js';
+import { api, refreshAccessToken, setAccessToken, setOnAuthFailure } from '../lib/api.js';
 
 const AuthContext = createContext(null);
 
@@ -15,8 +15,8 @@ export function AuthProvider({ children }) {
     (async () => {
       api.get('/auth/config').then((r) => setConfig(r.data)).catch(() => setConfig({}));
       try {
-        const { data } = await api.post('/auth/refresh');
-        setAccessToken(data.accessToken);
+        // shared single-flight refresh (StrictMode runs this effect twice in dev)
+        await refreshAccessToken();
         const me = await api.get('/auth/me');
         setUser(me.data.user);
       } catch {

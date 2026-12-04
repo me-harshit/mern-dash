@@ -13,6 +13,7 @@ import UserDashboard from './pages/account/UserDashboard.jsx';
 import EditProfile from './pages/account/EditProfile.jsx';
 import Security from './pages/account/Security.jsx';
 import ComingSoon from './pages/account/ComingSoon.jsx';
+import CompleteProfile from './pages/account/completeProfile/CompleteProfile.jsx';
 import { captureReferral } from './lib/referral.js';
 
 // Sidebar pages not ported yet (legacy URLs kept so links match the live site).
@@ -27,7 +28,6 @@ const PENDING = [
   ['notification/:id', 'Notification', 'fa-solid fa-bell'],
   ['projects', 'Projects', 'fa-solid fa-boxes-packing'],
   ['assign-project/:id', 'My Projects', 'fa fa-clipboard'],
-  ['complete-profile', 'Complete Profile', 'fa-solid fa-id-badge'],
 ];
 
 export default function App() {
@@ -66,6 +66,7 @@ export default function App() {
         <Route path="dashboard" element={<UserDashboard />} />
         <Route path="dashboard/edit" element={<EditProfile />} />
         <Route path="dashboard/security" element={<Security />} />
+        <Route path="complete-profile" element={<CompleteProfile />} />
         {PENDING.map(([path, title, icon]) => (
           <Route key={path} path={path} element={<ComingSoon title={title} icon={icon} />} />
         ))}

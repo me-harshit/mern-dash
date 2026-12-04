@@ -12,6 +12,7 @@ import {
   unreadNotifications,
   markAllNotificationsRead,
 } from '../controllers/account.controller.js';
+import { getCompleteProfile, saveCompleteProfile } from '../controllers/completeProfile.controller.js';
 
 // legacy `account/*` group: auth + verified + CheckProfileCompletion.
 // The profile edit endpoints skip the completion check (that's where users are sent to fix it).
@@ -27,5 +28,7 @@ router.post('/deactivate', deactivate);
 
 router.get('/dashboard', requireProfileComplete, dashboard);
 router.put('/password', requireProfileComplete, changePassword);
+router.get('/complete-profile', requireProfileComplete, getCompleteProfile);
+router.put('/complete-profile', requireProfileComplete, saveCompleteProfile);
 
 export default router;

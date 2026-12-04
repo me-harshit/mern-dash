@@ -19,6 +19,7 @@ export {
   MultiSelect,
   FileInput,
 } from './Form.jsx';
+export { RadioGroup, CheckboxGroup, Check, Switch, SegmentedControl, StepTabs } from './Choice.jsx';
 export { default as PhoneInput } from './PhoneInput.jsx';
-export { photoPath, initials, PASSWORD_RULES, isPlausiblePhone, apiErrorMessages } from './utils.js';
+export { photoPath, initials, PASSWORD_RULES, isPlausiblePhone, apiErrorMessages, normalizeOptions } from './utils.js';
 export { useOutsideClick, useEscape, useDisclosure, useCountUp, useUnsavedChanges } from './hooks.js';

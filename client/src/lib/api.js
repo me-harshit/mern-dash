@@ -28,7 +28,7 @@ api.interceptors.request.use((config) => {
 //     requests trigger only one /auth/refresh call. ---
 let refreshing = null;
 
-async function refreshAccessToken() {
+export async function refreshAccessToken() {
   if (!refreshing) {
     refreshing = api
       .post('/auth/refresh')

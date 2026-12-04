@@ -100,6 +100,8 @@ export const login = asyncHandler(async (req, res) => {
 });
 
 // POST /api/auth/refresh  — rotates the refresh token
+const ROTATION_GRACE_MS = 10_000;
+
 export const refresh = asyncHandler(async (req, res) => {
   const token = req.cookies?.[REFRESH_COOKIE];
   if (!token) throw new ApiError(401, 'No refresh token');
@@ -112,15 +114,21 @@ export const refresh = asyncHandler(async (req, res) => {
   }
 
   const stored = await RefreshToken.findOne({ jti: payload.jti });
-  if (!stored || stored.revokedAt) {
+  // Two refreshes with the same cookie a moment apart (two tabs, parallel requests) are not an attack:
+  // within the grace window the late one gets a fresh pair instead of killing every session.
+  const inGrace = stored?.rotatedAt && Date.now() - stored.rotatedAt.getTime() < ROTATION_GRACE_MS;
+  if (!stored || (stored.revokedAt && !inGrace)) {
     // Reuse of a revoked/unknown token — treat as compromise, revoke all sessions.
     await RefreshToken.updateMany({ user: payload.sub, revokedAt: null }, { revokedAt: new Date() });
     throw new ApiError(401, 'Refresh token no longer valid');
   }
 
   // Rotate: revoke the old token, issue a new pair.
-  stored.revokedAt = new Date();
-  await stored.save();
+  if (!stored.revokedAt) {
+    stored.revokedAt = new Date();
+    stored.rotatedAt = stored.revokedAt;
+    await stored.save();
+  }
 
   const user = await User.findById(payload.sub);
   if (!user) throw new ApiError(401, 'User no longer exists');

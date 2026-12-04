@@ -1,6 +1,6 @@
 import { cloneElement, isValidElement, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useDisclosure } from './hooks.js';
-import { PASSWORD_RULES } from './utils.js';
+import { PASSWORD_RULES, normalizeOptions as normalize } from './utils.js';
 
 /* ======================================================================= field */
 
@@ -10,7 +10,9 @@ import { PASSWORD_RULES } from './utils.js';
  */
 export function FormField({ label, hint, error, col, children, className = '' }) {
   const id = useId();
-  const control = isValidElement(children)
+  // only kit components (not plain DOM elements / fragments) understand the id/invalid props
+  const isComponent = isValidElement(children) && typeof children.type === 'function';
+  const control = isComponent
     ? cloneElement(children, {
         id: children.props.id || id,
         invalid: children.props.invalid ?? Boolean(error),
@@ -21,7 +23,7 @@ export function FormField({ label, hint, error, col, children, className = '' })
     <div className={`input-box ${className}`}>
       <div className="form-group">
         {label && (
-          <label className="form-label fs-12" htmlFor={children?.props?.id || id}>
+          <label className="form-label fs-12" htmlFor={isComponent ? children.props.id || id : undefined}>
             {label} {hint && <span className="text-muted">({hint})</span>}
           </label>
         )}
@@ -103,8 +105,6 @@ export function PasswordStrength({ value = '', showRules = true }) {
 
 /* ====================================================================== select */
 
-// options: [{ value, label, image? }] or plain strings
-const normalize = (options) => options.map((o) => (typeof o === 'object' ? o : { value: o, label: String(o) }));
 
 function useListKeyboard(items, onPick, open) {
   const [active, setActive] = useState(0);

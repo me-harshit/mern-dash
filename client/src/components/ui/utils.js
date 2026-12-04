@@ -38,3 +38,10 @@ export function apiErrorMessages(err, fallback = 'Something went wrong') {
   }
   return [data?.error || fallback];
 }
+
+/** Options as [{ value, label, image? }]. Accepts objects, plain strings, or [value, label] pairs. */
+export function normalizeOptions(options = []) {
+  return options.map((o) =>
+    Array.isArray(o) ? { value: o[0], label: o[1] ?? String(o[0]) } : typeof o === 'object' ? o : { value: o, label: String(o) }
+  );
+}

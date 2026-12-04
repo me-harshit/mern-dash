@@ -285,6 +285,49 @@
   to { opacity: 1; transform: none; }
 }
 
+/* ---------- choice groups (radios / checkboxes) ---------- */
+.ui-choices { padding-left: 2px; }
+.ui-choices .form-check { margin-bottom: 4px; }
+.ui-choices .form-check-label { font-size: 13px; cursor: pointer; }
+.ui-choices-inline .form-check { margin-right: 18px; }
+.ui-choices-grid { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr)); gap: 2px 16px; }
+@media (max-width: 767px) { .ui-choices-grid { grid-template-columns: repeat(min(var(--cols, 1), 2), minmax(0, 1fr)); } }
+.ui-choices-invalid .form-check-input { border-color: var(--ui-red); }
+
+/* ---------- switch (legacy .switch-btn) ---------- */
+.ui-switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; margin: 0; }
+.ui-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.ui-switch-track {
+  position: relative;
+  flex-shrink: 0;
+  width: 50px;
+  height: 29px;
+  border-radius: 30px;
+  background-color: #ddd;
+  transition: background-color 0.3s;
+}
+.ui-switch-track::before {
+  content: '';
+  position: absolute;
+  top: 1.5px;
+  left: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  transition: transform 0.3s var(--ui-ease);
+}
+.ui-switch input:checked + .ui-switch-track { background-color: var(--ui-blue); }
+.ui-switch input:checked + .ui-switch-track::before { transform: translateX(18px); }
+.ui-switch input:focus-visible + .ui-switch-track { outline: 2px solid var(--ui-blue); outline-offset: 2px; }
+.ui-switch-label { font-size: 13px; }
+
+/* ---------- step tabs (legacy .sidetab) ---------- */
+.ui-step-tab { display: flex !important; align-items: center; gap: 8px; cursor: pointer; transition: background-color 0.2s ease, color 0.2s ease; }
+.ui-step-tab .ui-step-done { margin-left: auto; color: var(--ui-green); }
+.ui-step-tab.active .ui-step-done { color: #fff; }
+
 /* ---------- keyboard focus (accessibility) ---------- */
 :where(.app, .gts-auth, .gts-landing) :is(a, button, input, select, textarea, [tabindex]):focus-visible {
   outline: 2px solid var(--ui-blue);
