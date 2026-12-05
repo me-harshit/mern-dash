@@ -79,7 +79,11 @@ body.dm-collapsed { --dm-side-w: 76px; }
   overflow-x: hidden;
   transition: width 0.3s var(--dm-ease), transform 0.3s var(--dm-ease);
 }
-.dm-brand { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 8px; margin-bottom: 8px; text-decoration: none !important; }
+.dm-brand { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 10px; margin-bottom: 8px; text-decoration: none !important; }
+.dm-brand-logo { height: 34px; width: auto; display: block; }
+.dm-brand-icon { display: none; width: 32px; height: 32px; }
+body.dm-collapsed .dm-brand-logo { display: none; }
+body.dm-collapsed .dm-brand-icon { display: block; }
 .dm-brand-mark {
   width: 34px; height: 34px; flex: none; border-radius: 10px; background: var(--dm-blue); color: #fff;
   display: grid; place-items: center; font-weight: 700; font-size: 15px;

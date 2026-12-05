@@ -1,0 +1,11 @@
+{
+  "name": "GTS Dash",
+  "short_name": "GTS Dash",
+  "icons": [
+    { "src": "/brand/favicon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/favicon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "theme_color": "#215d7b",
+  "background_color": "#ffffff",
+  "display": "browser"
+}

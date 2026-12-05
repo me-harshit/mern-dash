@@ -27,3 +27,6 @@ Thumbs.db
 # Markdown notes in the repo root (CLAUDE.md, Progress.md, ...) stay local, not committed.
 # Leading "/" = root only; client/README.md etc. are still tracked.
 /*.md
+
+# Logo/icon working files (source art, generator, app icons for later). Web copies live in client/public/brand/.
+/logo-samples/

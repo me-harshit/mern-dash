@@ -798,3 +798,6 @@
   background-image: radial-gradient(circle at 90% 10%, rgba(166, 71, 127, 0.28), transparent 40%), url(/front/images/communityimg-cut.png);
   background-position: center, center right; background-repeat: no-repeat; background-size: auto, auto 85%;
 }
+
+/* new GTS Dash logo (client/public/brand) */
+.gts-landing .logo img { width: auto; height: 44px; }

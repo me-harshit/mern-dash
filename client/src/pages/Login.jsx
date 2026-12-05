@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../components/ui/index.js';
 import { GoogleButton } from './GoogleAuth.jsx';
 import './gts-auth.css';
+import { AuthLogo } from './AuthShell.jsx';
 
 const IMG = '/front/images';
 
@@ -49,6 +50,7 @@ export default function Login() {
       <section className="logmain">
         <div className="logbg">
           <div className="logimg">
+            <AuthLogo />
             <img src={`${IMG}/loginimg.jpg`} alt="GTS Dash" />
             <div className="imgtext">
               <p><span>JOIN GLOBAL COMMUNITY</span></p>
@@ -62,6 +64,7 @@ export default function Login() {
 
           <div className="logtext">
             <div className="bg-white">
+              <AuthLogo variant="blue" />
               <h3>Welcome Back to <span>GTS Dash</span></h3>
 
               <div className="line"><span>LOGIN WITH SOCIAL MEDIA</span></div>

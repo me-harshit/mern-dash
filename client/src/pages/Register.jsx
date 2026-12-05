@@ -6,6 +6,7 @@ import { getRecaptchaToken } from '../lib/recaptcha.js';
 import { PasswordStrength, apiErrorMessages, useToast } from '../components/ui/index.js';
 import { GoogleButton } from './GoogleAuth.jsx';
 import './gts-auth.css';
+import { AuthLogo } from './AuthShell.jsx';
 
 const IMG = '/front/images';
 
@@ -56,6 +57,7 @@ export default function Register() {
       <section className="logmain">
         <div className="logbg">
           <div className="logimg">
+            <AuthLogo />
             <img src={`${IMG}/regbg.jpg`} alt="GTS Dash" />
             <div className="imgtext text1">
               <p>Need more information about the work within Dash GTS? <br />Take a look in our FAQ</p>
@@ -66,6 +68,7 @@ export default function Register() {
 
           <div className="logtext">
             <div className="bg-white">
+              <AuthLogo variant="blue" />
               <h3>Create your <span className="blueclolor">account</span></h3>
 
               <form onSubmit={onSubmit} noValidate>

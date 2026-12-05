@@ -41,7 +41,7 @@ export default function Landing() {
         <div className="topheader">
           <div className="logo">
             <Link to="/">
-              <img src={`${IMG}/logo.png`} alt="GTS" />
+              <img src="/brand/logo.svg" alt="GTS Dash" />
             </Link>
           </div>
           <div className="navicon">

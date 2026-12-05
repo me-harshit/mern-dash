@@ -30,7 +30,7 @@
 
 /* ---------- left: photo panel ---------- */
 .gts-auth .logimg { position: relative; overflow: hidden; background: var(--a-blue-800); }
-.gts-auth .logimg img {
+.gts-auth .logimg > img {
   position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
   animation: auth-kenburns 24s ease-in-out infinite alternate;
 }
@@ -176,3 +176,18 @@
   .gts-auth *, .gts-auth *::before, .gts-auth *::after { animation: none !important; transition: none !important; }
 }
 .gts-auth .logtext h3 + form, .gts-auth .logtext h3 + .logform, .gts-auth .logtext h3 + .line { margin-top: 22px; }
+
+/* ---------- new GTS Dash logo (client/public/brand) ---------- */
+.gts-auth .auth-logo { position: absolute; top: 40px; left: 56px; z-index: 2; display: block; animation: auth-up 0.7s var(--a-ease) both; }
+.gts-auth .auth-logo img { height: 64px; width: auto; filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.25)); }
+.gts-auth .auth-logo-mobile { display: none; }
+.gts-auth .auth-logo-mobile img { height: 48px; width: auto; }
+/* the legacy photos have the OLD logo baked into their top-left corner: zoom from the bottom so it stays off-screen */
+.gts-auth .logimg > img { transform-origin: 50% 100%; animation-name: auth-kenburns-crop; }
+@keyframes auth-kenburns-crop { from { transform: scale(1.16); } to { transform: scale(1.22); } }
+@media (max-width: 991.98px) {
+  .gts-auth .auth-logo-mobile { display: inline-block; margin-bottom: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gts-auth .logimg > img { transform: scale(1.16); }
+}

@@ -10,6 +10,7 @@ export default function AuthShell({ children }) {
       <section className="logmain">
         <div className="logbg">
           <div className="logimg">
+            <AuthLogo />
             <img src={`${IMG}/loginimg.jpg`} alt="GTS Dash" />
             <div className="imgtext">
               <p><span>JOIN GLOBAL COMMUNITY</span></p>
@@ -21,11 +22,23 @@ export default function AuthShell({ children }) {
             </div>
           </div>
           <div className="logtext">
-            <div className="bg-white">{children}</div>
+            <div className="bg-white">
+              <AuthLogo variant="blue" />
+              {children}
+            </div>
           </div>
         </div>
       </section>
     </div>
+  );
+}
+
+/** New GTS Dash logo: white on the photo panel, blue above the form (shown only when the photo panel is hidden). */
+export function AuthLogo({ variant = 'white' }) {
+  return (
+    <Link to="/" className={variant === 'white' ? 'auth-logo' : 'auth-logo-mobile'} aria-label="GTS Dash home">
+      <img src={variant === 'white' ? '/brand/logo-white.svg' : '/brand/logo.svg'} alt="GTS Dash" />
+    </Link>
   );
 }
 

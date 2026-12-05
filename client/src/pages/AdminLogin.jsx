@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import './gts-auth.css';
+import { AuthLogo } from './AuthShell.jsx';
 
 const IMG = '/front/images';
 
@@ -39,6 +40,7 @@ export default function AdminLogin() {
       <section className="logmain">
         <div className="logbg">
           <div className="logimg">
+            <AuthLogo />
             <img src={`${IMG}/loginimg.jpg`} alt="GTS Dash" />
             <div className="imgtext">
               <p><span>ADMINISTRATOR ACCESS</span></p>
@@ -49,6 +51,7 @@ export default function AdminLogin() {
 
           <div className="logtext">
             <div className="bg-white">
+              <AuthLogo variant="blue" />
               <h3>Welcome Back <span>Admin</span></h3>
 
               <div className="line"><span>ADMIN LOGIN</span></div>

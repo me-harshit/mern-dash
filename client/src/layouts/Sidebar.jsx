@@ -17,10 +17,8 @@ export default function Sidebar({ user, nav, collapsed, onToggleCollapsed, onNav
   return (
     <aside className="dm-side" aria-label="Main navigation">
       <Link className="dm-brand" to="/account/dashboard" onClick={onNavigate} aria-label="Dash GTS home">
-        <span className="dm-brand-mark">D</span>
-        <span className="dm-brand-text">
-          GTS <b>Dash</b>
-        </span>
+        <img className="dm-brand-logo" src="/brand/logo.svg" alt="GTS Dash" />
+        <img className="dm-brand-icon" src="/brand/favicon-192.png" alt="" aria-hidden="true" />
       </Link>
 
       <ul className="dm-nav">
