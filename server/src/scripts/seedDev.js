@@ -9,7 +9,10 @@
  * What goes in:
  *  - every collection + its indexes (empty ones too), so the structure matches dash;
  *  - REFERENCE collections in full (languages, roles, settings, projects, assessments, …);
- *  - the accounts in SEED_USERS (kept as-is, e.g. your admin + user logins);
+ *  - SEED_ACCOUNTS: fixed dev logins built from real records, "newEmail=source:role" comma-separated. `source` is
+ *    an email (that user's record, renamed) or a role name (the first active user with that role, anonymised).
+ *    e.g. admin@gts.ai=admin@example.com:admin,user@gts.ai=you@example.com:user,qc@gts.ai=quality_assurance:quality_assurance
+ *  - the accounts in SEED_USERS (kept as-is, optional);
  *  - SEED_SAMPLE_USERS extra real users with data in many modules, ANONYMISED (name/email/phone/address/photo),
  *    for realistic edge cases;
  *  - the data linked to those users, found through the converter's link map (legacyMap.REFS), following links
@@ -17,6 +20,8 @@
  * Never copied (structure only): tokens, OTPs, mail campaigns / mailing lists, scraped Upwork data.
  *
  * SEED_PASSWORD (if set) becomes the password of every seeded user.
+ * SEED_PROJECTS=false leaves projects and all project work data (folders, uploads, transcripts, annotations, …) empty
+ * and clears users' project permissions — switch MONGO_URI to dash to test with real project data.
  *
  * Usage:  npm run seed:dev            (drops and rebuilds the MONGO_URI database)
  * Refuses to run when MONGO_URI points at dash or dash_legacy.
@@ -27,13 +32,30 @@ import { env } from '../config/env.js';
 import { REFS, POLYMORPHIC, collectionName, camel } from './legacyMap.js';
 
 const SOURCE_DB = env.convertTargetDb; // "dash"
-const SEED_USERS = (process.env.SEED_USERS || 'admin@example.com')
+const SEED_USERS = (process.env.SEED_USERS || '')
   .split(',')
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
 const SAMPLE_USERS = Number(process.env.SEED_SAMPLE_USERS ?? 5);
 const MAX_PER_COLLECTION = Number(process.env.SEED_MAX_PER_COLLECTION ?? 300);
 const MAX_DEPTH = 4;
+const SEED_PROJECTS = !['false', '0', 'no'].includes(String(process.env.SEED_PROJECTS ?? 'true').toLowerCase());
+const SEED_ACCOUNTS = (process.env.SEED_ACCOUNTS || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean)
+  .map((s) => {
+    const [email, rest = ''] = s.split('=');
+    const [source, role] = rest.split(':');
+    return { email: email.trim().toLowerCase(), source: (source || '').trim().toLowerCase(), role: (role || 'user').trim() };
+  });
+
+// Projects and the work done in them (skipped when SEED_PROJECTS=false).
+const PROJECT_DATA = new Set([
+  'projects', 'projectApplications', 'projectQuestions', 'projectRegistrationAnswers', 'projectRemarks', 'projectMappings',
+  'folders', 'images', 'similarImages', 'videos', 'documents', 'textModels', 'transcribeResults', 'audioTexts', 'audioRegions',
+  'audioComments', 'transcriptionHistories', 'saveTranscribes', 'annotations', 'annotationQuestions',
+]);
 
 // Lookup / configuration data the pages need — copied whole.
 const FULL = new Set([
@@ -113,6 +135,8 @@ async function main() {
     return added;
   };
 
+  if (!SEED_PROJECTS) for (const c of PROJECT_DATA) FULL.delete(c), SKIP.add(c);
+
   // 2. reference data in full
   for (const name of collections.filter((c) => FULL.has(c))) {
     const docs = await source.collection(name).find().toArray();
@@ -125,6 +149,22 @@ async function main() {
   const missing = SEED_USERS.filter((e) => !named.some((u) => u.email === e));
   if (missing.length) console.warn(`[seed] not found in ${SOURCE_DB}: ${missing.join(', ')}`);
 
+  // fixed dev accounts (renamed copies of real records)
+  const accounts = [];
+  for (const a of SEED_ACCOUNTS) {
+    const src = a.source.includes('@')
+      ? await users.findOne({ email: a.source })
+      : await users.findOne({ roles: a.source, status: { $ne: 'deactivated' } }, { sort: { legacyId: 1 } });
+    if (!src) {
+      console.warn(`[seed] SEED_ACCOUNTS: no source "${a.source}" for ${a.email}`);
+      continue;
+    }
+    const base = a.source.includes('@') ? src : anonymise(src);
+    accounts.push({ ...base, email: a.email, roles: [a.role], group: a.role, status: 'active', emailVerifiedAt: base.emailVerifiedAt || new Date() });
+  }
+  const accountIds = new Set(accounts.map((u) => String(u._id)));
+  const keptNamed = named.filter((u) => !accountIds.has(String(u._id)) && !accounts.some((x) => x.email === u.email));
+
   let samples = [];
   if (SAMPLE_USERS > 0) {
     const score = new Map();
@@ -133,7 +173,7 @@ async function main() {
         if (id instanceof mongoose.Types.ObjectId) score.set(String(id), (score.get(String(id)) || 0) + 1);
       }
     }
-    const namedIds = new Set(named.map((u) => String(u._id)));
+    const namedIds = new Set([...named, ...accounts].map((u) => String(u._id)));
     const ranked = [...score.entries()].filter(([id]) => !namedIds.has(id)).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
     const candidates = await users
       .find({ _id: { $in: ranked.slice(0, SAMPLE_USERS * 4).map(([id]) => new mongoose.Types.ObjectId(id)) }, roles: 'user' })
@@ -142,7 +182,8 @@ async function main() {
     samples = ranked.map(([id]) => byId.get(id)).filter(Boolean).slice(0, SAMPLE_USERS).map(anonymise);
   }
 
-  const seededUsers = [...named, ...samples];
+  const seededUsers = [...accounts, ...keptNamed, ...samples];
+  if (!SEED_PROJECTS) for (const u of seededUsers) delete u.projectPermission;
   if (env.seedPassword) {
     const hash = await bcrypt.hash(env.seedPassword, 10);
     for (const u of seededUsers) u.password = hash;
@@ -177,7 +218,9 @@ async function main() {
     const n = await target.collection(name).countDocuments();
     if (n) report.push(`${name}:${n}${FULL.has(name) ? ' (full)' : ''}`);
   }
-  console.log(`[seed] users: ${named.map((u) => u.email).join(', ') || '-'} + ${samples.length} anonymised samples`);
+  console.log(`[seed] accounts: ${accounts.map((u) => `${u.email} (${u.roles[0]})`).join(', ') || '-'}`);
+  console.log(`[seed] users: ${keptNamed.map((u) => u.email).join(', ') || '-'} + ${samples.length} anonymised samples`);
+  if (!SEED_PROJECTS) console.log('[seed] projects + project work data left empty (SEED_PROJECTS=false)');
   console.log(`[seed] ${collections.length} collections created; with data → ${report.join('  ')}`);
   console.log(`[seed] done${env.seedPassword ? ' — every seeded user has SEED_PASSWORD' : ''}.`);
   await mongoose.disconnect();
