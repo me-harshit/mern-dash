@@ -43,6 +43,12 @@ import UserForm from './pages/admin/users/UserForm.jsx';
 import UserShow from './pages/admin/users/UserShow.jsx';
 import UserActivityPage from './pages/admin/users/Activity.jsx';
 import PermissionRequests from './pages/admin/users/PermissionRequests.jsx';
+import AdminSupportList from './pages/admin/support/SupportList.jsx';
+import AdminSupportShow from './pages/admin/support/SupportShow.jsx';
+import AdminPayouts from './pages/admin/finance/Payouts.jsx';
+import AdminPayoutShow from './pages/admin/finance/PayoutShow.jsx';
+import ReferralSystem from './pages/admin/finance/ReferralSystem.jsx';
+import AdminInvoices from './pages/admin/finance/Invoices.jsx';
 import { ADMIN_PLACEHOLDERS } from './layouts/sidebarMenu.js';
 import { captureReferral } from './lib/referral.js';
 
@@ -136,6 +142,14 @@ export default function App() {
         <Route path="accounts/:id/show" element={<UserShow />} />
         <Route path="accounts/:id/edit" element={<UserForm key="edit" />} />
         <Route path="user-projects-permission-request" element={<PermissionRequests />} />
+        {/* Support Requests — legacy /admin/support */}
+        <Route path="support" element={<AdminSupportList />} />
+        <Route path="support/:ticketId/show" element={<AdminSupportShow />} />
+        {/* Finance — legacy /admin/referral/*, /admin/invoices */}
+        <Route path="referral/payouts" element={<AdminPayouts />} />
+        <Route path="referral/payouts/:id/show" element={<AdminPayoutShow />} />
+        <Route path="referral/settings" element={<ReferralSystem />} />
+        <Route path="invoices" element={<AdminInvoices />} />
         {ADMIN_PLACEHOLDERS.map(({ path, title, icon }) => (
           <Route key={path} path={path} element={<ComingSoon title={title} icon={icon} />} />
         ))}

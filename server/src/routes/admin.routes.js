@@ -5,6 +5,10 @@ import { validate } from '../middleware/validate.js';
 import { dashboard } from '../controllers/adminDashboard.controller.js';
 import * as users from '../controllers/adminUsers.controller.js';
 import * as permissions from '../controllers/adminPermissions.controller.js';
+import * as support from '../controllers/adminSupport.controller.js';
+import * as finance from '../controllers/adminFinance.controller.js';
+import { invoiceCsvUpload } from '../config/uploads.js';
+import { supportResponseSchema, supportDeleteSchema, payoutUpdateSchema, referralSettingsSchema } from '../validators/adminFinance.validators.js';
 import {
   createUserSchema,
   updateUserSchema,
@@ -44,5 +48,25 @@ router.get('/project-permissions', permissions.list);
 router.post('/project-permissions/:id/approve', permissions.approveRequest);
 router.post('/project-permissions/:id/reject', permissions.rejectRequest);
 router.get('/project-permissions/:id/document/:kind', permissions.document);
+
+// Support Requests (legacy /admin/support)
+router.get('/support/options', support.options);
+router.get('/support', support.list);
+router.post('/support/delete', validate(supportDeleteSchema), support.remove);
+router.get('/support/:ticketId', support.show);
+router.put('/support/:ticketId', validate(supportResponseSchema), support.respond);
+
+// Finance (legacy /admin/referral/*, /admin/invoices)
+router.get('/finance/payouts', finance.listPayouts);
+router.get('/finance/payouts/:id', finance.showPayout);
+router.get('/finance/payouts/:id/invoice', finance.payoutInvoice);
+router.put('/finance/payouts/:id', validate(payoutUpdateSchema), finance.updatePayout);
+router.get('/finance/referrals/overview', finance.referralOverview);
+router.put('/finance/referrals/settings', validate(referralSettingsSchema), finance.saveReferralSettings);
+router.get('/finance/referrals/top', finance.topReferrers);
+router.get('/finance/referrals', finance.listReferrals);
+router.get('/finance/invoices', finance.listInvoices);
+router.post('/finance/invoices/preview', invoiceCsvUpload, finance.previewInvoices);
+router.post('/finance/invoices/import', invoiceCsvUpload, finance.importInvoices);
 
 export default router;

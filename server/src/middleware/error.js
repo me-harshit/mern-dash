@@ -24,6 +24,7 @@ export function errorHandler(err, req, res, next) {
       profilePhoto: 'The profile photo must not be greater than 5048 kilobytes.',
       pdfFile: 'The pdf file must not be greater than 2048 kilobytes.',
       file: 'The file must not be greater than 100 MB.',
+      csv: 'The csv must not be greater than 2048 kilobytes.',
     };
     message = err.code === 'LIMIT_FILE_SIZE' ? SIZE_MESSAGES[err.field] || 'The file is too large.' : err.message;
     if (err.field) err = Object.assign(new ApiError(422, message, { [err.field]: [message] }), { stack: err.stack });

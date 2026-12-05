@@ -42,12 +42,12 @@ export const ADMIN_MENU = [
     icon: 'fa-regular fa-sack-dollar',
     label: 'Finance',
     children: [
-      { to: '/admin/referral/payouts', label: 'Referral Payouts' },
-      { to: '/admin/referral/settings', label: 'Referral System' },
-      { to: '/admin/invoices', label: 'Invoices' },
+      { to: '/admin/referral/payouts', label: 'Referral Payouts', built: true, match: /^\/admin\/referral\/payouts\// },
+      { to: '/admin/referral/settings', label: 'Referral System', built: true },
+      { to: '/admin/invoices', label: 'Invoices', built: true },
     ],
   },
-  { key: 'admin-support', to: '/admin/support', icon: 'fa-regular fa-headset', label: 'Support Requests' },
+  { key: 'admin-support', to: '/admin/support', icon: 'fa-regular fa-headset', label: 'Support Requests', built: true },
   {
     key: 'admin-notifications',
     icon: 'fa-regular fa-bullhorn',

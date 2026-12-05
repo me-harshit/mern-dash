@@ -10,6 +10,7 @@ import { tableQuery } from '../utils/tableQuery.js';
 import { sendMail, notificationMail } from '../utils/mailer.js';
 import { savePayoutInvoice, STORAGE_ROOT } from '../config/uploads.js';
 import { env } from '../config/env.js';
+import { referralConfig } from '../utils/settings.js';
 
 /**
  * Referral program — port of legacy User\ReferralController (+ InvoiceController::invoicesUserList).
@@ -20,7 +21,6 @@ import { env } from '../config/env.js';
  *  - another user's payout → 404 (legacy rendered a broken view)
  */
 
-const settingsCol = () => mongoose.connection.db.collection('settings');
 const referralUrl = (user) => `${env.appUrl}/?ref=${user.referralId || ''}`;
 const money = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const sumOf = async (Model, match, field) =>
@@ -28,12 +28,12 @@ const sumOf = async (Model, match, field) =>
 
 // GET /api/account/referral — Account page (legacy index)
 export const referralOverview = asyncHandler(async (req, res) => {
-  const headline = await settingsCol().findOne({ name: 'referral_headline' });
+  const cfg = await referralConfig();
   res.json({
-    headline: headline?.value || '',
+    headline: cfg.headline,
     balance: money(req.user.balance),
     referralUrl: referralUrl(req.user),
-    commission: env.referral.commission,
+    commission: cfg.commission,
     currency: env.currency,
     appName: env.appName,
   });
@@ -263,10 +263,10 @@ export const listPayouts = asyncHandler(async (req, res) => {
 
 // GET /api/account/referral/payouts/options — create form info
 export const payoutOptions = asyncHandler(async (req, res) => {
-  const u = await User.findById(req.user._id).select('balance referralPaymentMethod').lean();
+  const [u, cfg] = await Promise.all([User.findById(req.user._id).select('balance referralPaymentMethod').lean(), referralConfig()]);
   res.json({
     balance: money(u.balance),
-    threshold: env.referral.payoutThreshold,
+    threshold: cfg.payoutThreshold,
     paymentMethod: u.referralPaymentMethod || '',
     currency: env.currency,
   });
@@ -292,7 +292,7 @@ export const createPayout = asyncHandler(async (req, res) => {
 
   const user = await User.findById(req.user._id).select('balance referralPaymentMethod name email country').lean();
   if (total > (Number(user.balance) || 0)) throw fieldError('payout', 'Requested amount is more than your current balance.');
-  if (total < env.referral.payoutThreshold) throw fieldError('payout', 'Requested payout amount is less than minimum payout threshold.');
+  if (total < (await referralConfig()).payoutThreshold) throw fieldError('payout', 'Requested payout amount is less than minimum payout threshold.');
   if (!user.referralPaymentMethod) throw fieldError('payout', 'You will need to set payment method first.');
 
   // atomic debit: only succeeds if the balance still covers the amount (no double-spend on parallel requests)

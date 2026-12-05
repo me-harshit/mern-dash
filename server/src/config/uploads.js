@@ -59,3 +59,15 @@ export function savePayoutInvoice(buffer) {
 
 // Assessment answer files (voice / video recordings, file uploads) — kept in memory, then sent to S3 / local storage.
 export const answerFileUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 100 * 1024 * 1024, files: 1 } }).single('file');
+
+// Admin → Finance → Upload invoices: a CSV (legacy invoices_store "csv" field), parsed in memory, never saved.
+export const invoiceCsvUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 2 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => {
+    if (/\.csv$/i.test(file.originalname)) return cb(null, true);
+    const err = new multer.MulterError('LIMIT_UNEXPECTED_FILE', 'csv');
+    err.message = 'The csv must be a file of type: csv.';
+    cb(err);
+  },
+}).single('csv');

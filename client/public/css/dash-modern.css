@@ -1193,3 +1193,88 @@ body.app .dm-main .alert-info, body.app .modal .alert-info, body.app .dm-main .a
 body.app .dm-main .alert-light, body.app .modal .alert-light { background: var(--dm-surface-2) !important; color: var(--dm-ink-2); border-color: var(--dm-line) !important; }
 body.app .dm-main .alert a, body.app .modal .alert a { color: inherit; text-decoration: underline; font-weight: 600; }
 body.app .btn-check:checked + .btn-outline-primary { background: var(--dm-blue); border-color: var(--dm-blue); color: #fff; }
+
+/* ───────── Admin Support + Finance (2026-12-05) — tokens only, so dark mode follows ───────── */
+.dm-mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 0.92em; letter-spacing: 0.01em; }
+.dm-table td.dm-num, .dm-table th.dm-num, .dm-import-table .dm-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dm-num-pair { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dm-ticket-cell { display: inline-flex; flex-direction: column; min-width: 0; max-width: 340px; color: var(--dm-ink) !important; text-decoration: none !important; }
+.dm-ticket-cell strong { font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-ticket-cell small { color: var(--dm-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.dm-ticket-cell:hover strong { color: var(--dm-accent); }
+
+/* status quick filter (pill tabs) */
+.dm-quick { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 12px; background: var(--dm-surface-2); border: 1px solid var(--dm-line); align-self: flex-end; }
+.dm-quick-btn { border: 0; background: transparent; color: var(--dm-ink-2); font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.dm-quick-btn:hover { color: var(--dm-ink); background: var(--dm-hover); }
+.dm-quick-btn.active { background: var(--dm-surface); color: var(--dm-accent); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.dm-quick-btn:focus-visible { outline: 2px solid var(--dm-blue); outline-offset: 1px; }
+.dm-quick-count { min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--dm-amber-50); color: var(--dm-amber); font-size: 11px; font-weight: 700; text-align: center; }
+.dm-quick-count.muted { background: var(--dm-surface-2); color: var(--dm-muted); border: 1px solid var(--dm-line); }
+.dm-filter-total { margin-left: auto; align-self: center; font-size: 13px; color: var(--dm-muted); display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; }
+.dm-filter-total strong { color: var(--dm-ink); font-size: 15px; }
+.dm-filter-total span { padding-right: 6px; border-right: 1px solid var(--dm-line); }
+.dm-filter-row .dm-chip { display: inline-flex; align-items: center; gap: 6px; margin: 0; align-self: center; }
+.dm-chip button { border: 0; background: transparent; color: var(--dm-muted); padding: 0; line-height: 1; cursor: pointer; }
+.dm-chip button:hover { color: var(--dm-red); }
+
+/* support conversation */
+.dm-thread { display: flex; flex-direction: column; gap: 18px; }
+.dm-msg { display: flex; gap: 12px; align-items: flex-start; }
+.dm-msg-avatar { flex: 0 0 auto; }
+.dm-msg-staff { width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: var(--dm-blue-50); color: var(--dm-accent); }
+.dm-msg-body { flex: 1 1 auto; min-width: 0; background: var(--dm-surface-2); border: 1px solid var(--dm-line); border-radius: 4px 14px 14px 14px; padding: 12px 14px; }
+.dm-msg.is-staff .dm-msg-body { background: var(--dm-blue-50); border-color: transparent; }
+.dm-msg-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; font-size: 12px; color: var(--dm-muted); }
+.dm-msg-head strong { color: var(--dm-ink); font-size: 13px; }
+.dm-msg-text { font-size: 14px; color: var(--dm-ink); overflow-wrap: anywhere; }
+.dm-thread-empty { margin: 0; padding: 12px 14px; border: 1px dashed var(--dm-line); border-radius: 12px; color: var(--dm-muted); font-size: 13px; }
+
+/* side cards (ticket / payout) */
+.dm-side-user { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; min-width: 0; }
+.dm-side-user > span { display: flex; flex-direction: column; min-width: 0; }
+.dm-side-user strong { font-weight: 600; color: var(--dm-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-side-user small { color: var(--dm-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-side-info { margin: 0 0 14px; }
+.dm-side-info > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--dm-line-soft); font-size: 13px; }
+.dm-side-info > div:last-child { border-bottom: 0; }
+.dm-side-info dt { font-weight: 500; color: var(--dm-muted); margin: 0; }
+.dm-side-info dd { margin: 0; color: var(--dm-ink); text-align: right; overflow-wrap: anywhere; }
+
+/* payout */
+.dm-payout-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.dm-payout-amount { font-size: 34px; font-weight: 700; color: var(--dm-ink); line-height: 1.15; margin: 4px 0; font-variant-numeric: tabular-nums; }
+.dm-pdf { display: block; width: 100%; height: 560px; border: 1px solid var(--dm-line); border-radius: 12px; background: var(--dm-surface-2); }
+.dm-bank { margin-bottom: 12px; }
+.dm-bank pre { margin: 4px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--dm-surface-2); border: 1px solid var(--dm-line); color: var(--dm-ink); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dm-decision { display: flex; flex-direction: column; gap: 8px; }
+.dm-decision .btn { width: 100%; justify-content: center; }
+body.app .btn.dm-btn-danger-soft { color: var(--dm-red) !important; }
+body.app .btn.dm-btn-danger-soft:hover { background: var(--dm-red-50) !important; }
+
+/* invoice CSV import */
+.dm-import-summary { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 14px; margin: 6px 0 10px; border-radius: 12px; background: var(--dm-surface-2); border: 1px solid var(--dm-line); font-size: 13px; font-weight: 600; }
+.dm-import-summary .ok { color: var(--dm-green); }
+.dm-import-summary .warn { color: var(--dm-amber); }
+.dm-import-summary .bad { color: var(--dm-red); }
+.dm-import-summary .muted { color: var(--dm-muted); font-weight: 500; margin-left: auto; }
+.dm-checkline { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; color: var(--dm-ink-2); cursor: pointer; }
+.dm-checkline input { width: 16px; height: 16px; }
+.dm-import-table { max-height: 46vh; overflow: auto; border: 1px solid var(--dm-line); border-radius: 12px; }
+.dm-import-table:focus-visible { outline: 2px solid var(--dm-blue); outline-offset: 2px; }
+.dm-import-table table { margin: 0; font-size: 13px; color: var(--dm-ink); }
+.dm-import-table th { position: sticky; top: 0; z-index: 1; background: var(--dm-surface-2); color: var(--dm-muted); font-size: 12px; font-weight: 600; white-space: nowrap; border-bottom: 1px solid var(--dm-line) !important; }
+.dm-import-table td { vertical-align: top; border-color: var(--dm-line-soft) !important; background: var(--dm-surface); }
+.dm-import-table tr.is-error td { background: var(--dm-red-50); }
+.dm-import-table tr.is-duplicate td { background: var(--dm-amber-50); }
+.dm-import-msg { color: var(--dm-ink-2); margin-top: 4px; max-width: 260px; }
+@media (max-width: 640px) {
+  .dm-payout-amount { font-size: 28px; }
+  .dm-pdf { height: 420px; }
+  .dm-filter-total { margin-left: 0; }
+  .dm-quick { width: 100%; }
+  .dm-quick-btn { flex: 1 1 auto; justify-content: center; }
+}
+/* legacy .text-required is position:absolute (drifts to the nearest .col / card, or mid-word when a label wraps) */
+body.app .form-label .text-required { position: static; margin-left: 3px; vertical-align: top; }
+body.app .modal-body code { background: var(--dm-surface-2); color: var(--dm-accent-2); border: 1px solid var(--dm-line); border-radius: 5px; padding: 0 4px; }

@@ -81,7 +81,7 @@ const TONES = {
   green: ['resolved', 'completed', 'registered', 'active', 'approved', 'passed', 'paid', 'success', 'low'],
   amber: ['open', 'pending', 'processing', 'in progress', 'warning', 'action required', 'inactive'],
   red: ['declined', 'cancelled', 'canceled', 'rejected', 'failed', 'critical', 'deactivated', 'suspended', 'expired'],
-  pink: ['high', 'announcement', 'marketing', 'project-permission'],
+  pink: ['high', 'announcement', 'marketing', 'project-permission', 'escalated'],
 };
 export function toneOf(value) {
   const v = String(value ?? '').toLowerCase();

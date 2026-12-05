@@ -13,7 +13,7 @@ export const SUPPORT_CATEGORIES = [
   ['Feedback', 'Feedback'],
 ];
 export const SUPPORT_PRIORITIES = ['Low', 'Normal', 'High', 'Critical'];
-export const SUPPORT_STATUSES = ['Open', 'Pending', 'Resolved', 'Declined'];
+export const SUPPORT_STATUSES = ['Open', 'Pending', 'Escalated', 'Resolved', 'Declined']; // admin sets Pending | Escalated | Resolved | Declined
 
 const supportSchema = new mongoose.Schema(
   {
