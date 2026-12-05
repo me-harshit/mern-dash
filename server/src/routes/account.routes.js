@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, noImpersonation } from '../middleware/auth.js';
 import { requireVerified, requireProfileComplete } from '../middleware/account.js';
 import { profilePhotoUpload, payoutInvoiceUpload, answerFileUpload } from '../config/uploads.js';
 import {
@@ -69,10 +69,10 @@ router.get('/notifications/unread', unreadNotifications);
 router.post('/notifications/mark-read', markNotificationsRead);
 router.get('/profile/options', profileOptions);
 router.put('/profile', profilePhotoUpload, updateProfile);
-router.post('/deactivate', deactivate);
+router.post('/deactivate', noImpersonation, deactivate);
 
 router.get('/dashboard', requireProfileComplete, dashboard);
-router.put('/password', requireProfileComplete, changePassword);
+router.put('/password', noImpersonation, requireProfileComplete, changePassword);
 router.get('/complete-profile', requireProfileComplete, getCompleteProfile);
 router.put('/complete-profile', requireProfileComplete, saveCompleteProfile);
 

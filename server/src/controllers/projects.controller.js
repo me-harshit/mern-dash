@@ -227,7 +227,7 @@ function signedContract(p, user, body) {
 }
 
 /** Legacy autoApproveProject(): grant the permission, approve the application, notify the user. */
-async function approve(p, user, applicationId) {
+export async function approve(p, user, applicationId) {
   if (p.legacyId != null) {
     const fresh = await User.findById(user._id, { projectPermission: 1 }).lean();
     await User.updateOne({ _id: user._id }, { $set: { projectPermission: withGrant(fresh?.projectPermission, p.legacyId) } });
@@ -397,7 +397,7 @@ export const sign = asyncHandler(async (req, res) => {
 });
 
 // signed copies embed the signature as a data: image — allowed only here
-const CONTRACT_HTML = {
+export const CONTRACT_HTML = {
   allowedTags: [...sanitizeHtml.defaults.allowedTags, 'img', 'span', 'u', 's', 'font'],
   allowedAttributes: { a: ['href', 'target', 'rel'], img: ['src', 'alt', 'width', 'height', 'style'], '*': ['style', 'class'] },
   allowedSchemes: ['http', 'https', 'mailto'],

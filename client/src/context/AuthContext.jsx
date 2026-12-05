@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { api, refreshAccessToken, setAccessToken, setOnAuthFailure } from '../lib/api.js';
+import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
+import { api, refreshAccessToken, setAccessToken, setImpersonating, setOnAuthFailure } from '../lib/api.js';
 
 const AuthContext = createContext(null);
 
@@ -7,6 +7,9 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [config, setConfig] = useState(null); // public auth config (email verification on/off, countries, …)
   const [loading, setLoading] = useState(true); // bootstrapping session
+  // "Login as user": { admin: { name, email }, target: { name, email }, returnTo, expired? } — memory only, ends on reload
+  const [impersonation, setImpersonation] = useState(null);
+  const impersonationRef = useRef(null);
 
   // On first load the access token is gone (memory-only), but the refresh
   // cookie may still be valid — try to restore the session silently.
@@ -47,17 +50,56 @@ export function AuthProvider({ children }) {
     return me.data.user;
   }, []);
 
+  /** Admin → sign in as `userId` (legacy loginAsUser). The admin's refresh cookie stays as it is. */
+  const impersonate = useCallback(
+    async (userId, returnTo) => {
+      const { data } = await api.post(`/admin/users/${userId}/impersonate`);
+      const state = { admin: { name: user?.name, email: user?.email }, target: { name: data.user.name, email: data.user.email }, returnTo };
+      impersonationRef.current = state;
+      setImpersonation(state);
+      setImpersonating(true, (reason) => setImpersonation((s) => (s ? { ...s, expired: reason === 'expired' } : s)));
+      setAccessToken(data.accessToken);
+      setUser(data.user);
+      return data.user;
+    },
+    [user]
+  );
+
+  /** Back to the admin's own session (from the refresh cookie). Returns where to go. */
+  const stopImpersonating = useCallback(async () => {
+    const returnTo = impersonationRef.current?.returnTo || '/admin/accounts/list';
+    setImpersonating(false);
+    setAccessToken(null);
+    impersonationRef.current = null;
+    try {
+      await refreshAccessToken();
+      const me = await api.get('/auth/me');
+      setUser(me.data.user);
+    } catch {
+      setUser(null);
+    } finally {
+      setImpersonation(null);
+    }
+    return returnTo;
+  }, []);
+
   const logout = useCallback(async () => {
+    if (impersonationRef.current) {
+      await stopImpersonating();
+      return;
+    }
     try {
       await api.post('/auth/logout');
     } finally {
       setAccessToken(null);
       setUser(null);
     }
-  }, []);
+  }, [stopImpersonating]);
 
   return (
-    <AuthContext.Provider value={{ user, setUser, config, loading, login, register, refreshUser, logout }}>
+    <AuthContext.Provider
+      value={{ user, setUser, config, loading, login, register, refreshUser, logout, impersonation, impersonate, stopImpersonating }}
+    >
       {children}
     </AuthContext.Provider>
   );

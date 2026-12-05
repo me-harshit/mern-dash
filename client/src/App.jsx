@@ -37,6 +37,12 @@ import ProjectRegistration from './pages/account/projects/ProjectRegistration.js
 import ProjectSteps from './pages/account/projects/ProjectSteps.jsx';
 import { ProjectApplied, ProjectWorkspace } from './pages/account/projects/ProjectByLegacyId.jsx';
 import AdminDashboard from './pages/admin/AdminDashboard.jsx';
+import UserOverview from './pages/admin/users/UserOverview.jsx';
+import UserList from './pages/admin/users/UserList.jsx';
+import UserForm from './pages/admin/users/UserForm.jsx';
+import UserShow from './pages/admin/users/UserShow.jsx';
+import UserActivityPage from './pages/admin/users/Activity.jsx';
+import PermissionRequests from './pages/admin/users/PermissionRequests.jsx';
 import { ADMIN_PLACEHOLDERS } from './layouts/sidebarMenu.js';
 import { captureReferral } from './lib/referral.js';
 
@@ -120,6 +126,16 @@ export default function App() {
       >
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<AdminDashboard />} />
+        {/* User Management — legacy /admin/accounts/* */}
+        <Route path="accounts" element={<Navigate to="list" replace />} />
+        <Route path="accounts/dashboard" element={<UserOverview />} />
+        <Route path="accounts/list" element={<UserList />} />
+        <Route path="accounts/create" element={<UserForm key="create" />} />
+        <Route path="accounts/activity" element={<UserActivityPage />} />
+        <Route path="accounts/activity/:email" element={<UserActivityPage />} />
+        <Route path="accounts/:id/show" element={<UserShow />} />
+        <Route path="accounts/:id/edit" element={<UserForm key="edit" />} />
+        <Route path="user-projects-permission-request" element={<PermissionRequests />} />
         {ADMIN_PLACEHOLDERS.map(({ path, title, icon }) => (
           <Route key={path} path={path} element={<ComingSoon title={title} icon={icon} />} />
         ))}

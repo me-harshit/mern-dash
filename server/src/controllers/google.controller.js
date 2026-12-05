@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { User } from '../models/User.js';
+import { User, blockedMessage } from '../models/User.js';
 import { UserActivity } from '../models/UserActivity.js';
 import { asyncHandler } from '../utils/ApiError.js';
 import { env } from '../config/env.js';
@@ -133,7 +133,7 @@ export const googleCallback = asyncHandler(async (req, res) => {
     }
   }
 
-  if (user.status === 'deactivated') return fail(res, 'Account deactivated');
+  if (blockedMessage(user.status)) return fail(res, blockedMessage(user.status));
   // same rule as the /login page: admins use /admin-login
   if ((user.roles || []).includes('admin')) return fail(res, 'Admin accounts must sign in from the admin login page.');
 

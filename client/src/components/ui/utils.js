@@ -80,7 +80,7 @@ export const ucfirst = (s = '') => (s ? s.charAt(0).toUpperCase() + s.slice(1) :
 const TONES = {
   green: ['resolved', 'completed', 'registered', 'active', 'approved', 'passed', 'paid', 'success', 'low'],
   amber: ['open', 'pending', 'processing', 'in progress', 'warning', 'action required', 'inactive'],
-  red: ['declined', 'cancelled', 'canceled', 'rejected', 'failed', 'critical', 'deactivated', 'expired'],
+  red: ['declined', 'cancelled', 'canceled', 'rejected', 'failed', 'critical', 'deactivated', 'suspended', 'expired'],
   pink: ['high', 'announcement', 'marketing', 'project-permission'],
 };
 export function toneOf(value) {

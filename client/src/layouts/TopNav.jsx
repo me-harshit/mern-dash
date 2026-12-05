@@ -239,10 +239,15 @@ function NotificationsMenu({ unread, reloadNav }) {
 }
 
 function ProfileMenu({ user }) {
-  const { logout } = useAuth();
+  const { logout, impersonation, stopImpersonating } = useAuth();
   const navigate = useNavigate();
   const onLogout = async (e) => {
     e.preventDefault();
+    if (impersonation) {
+      // "Logout" while signed in as a user = back to the admin's own session
+      navigate(await stopImpersonating(), { replace: true });
+      return;
+    }
     await logout();
     navigate('/login', { replace: true });
   };
@@ -284,7 +289,7 @@ function ProfileMenu({ user }) {
           <ThemeChoice />
           <a className="dm-menu-item danger" href="#" onClick={onLogout}>
             <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />
-            Logout
+            {impersonation ? 'Return to admin' : 'Logout'}
           </a>
         </>
       )}

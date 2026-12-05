@@ -90,7 +90,7 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <div className="row">
+      <div className="row dm-eq">
         <StatCard
           col="col-6 col-xl-3"
           index={0}
@@ -136,7 +136,7 @@ export default function AdminDashboard() {
         />
       </div>
 
-      <div className="row">
+      <div className="row dm-eq">
         <div className="col-xl-8">
           <section className="card dm-rise" style={{ '--i': 4 }}>
             <div className="card-body">
@@ -211,7 +211,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <div className="row">
+      <div className="row dm-eq">
         <Feed
           index={6}
           title="Latest registrations"

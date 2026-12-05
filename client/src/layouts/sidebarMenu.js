@@ -19,9 +19,11 @@ export const ADMIN_MENU = [
     icon: 'fa-regular fa-users-gear',
     label: 'User Management',
     children: [
-      { to: '/admin/accounts/list', label: 'User List' },
-      { to: '/admin/accounts/activity', label: 'Activity Monitoring' },
-      { to: '/admin/user-projects-permission-request', label: 'Project Permissions' },
+      { to: '/admin/accounts/dashboard', label: 'User Dashboard', built: true },
+      // user pages (/create, /:id/show, /:id/edit) keep "User List" highlighted
+      { to: '/admin/accounts/list', label: 'User List', built: true, match: /^\/admin\/accounts\/(list|create|[a-f\d]{24}\/(show|edit))/ },
+      { to: '/admin/accounts/activity', label: 'Activity Monitoring', built: true },
+      { to: '/admin/user-projects-permission-request', label: 'Project Permissions', built: true },
     ],
   },
   {
@@ -79,7 +81,7 @@ export const ADMIN_MENU = [
 
 /** Admin pages not built yet → { path (relative to /admin), title, icon } for ComingSoon routes. */
 export const ADMIN_PLACEHOLDERS = ADMIN_MENU.flatMap((m) =>
-  m.children ? m.children.map((c) => ({ path: c.to.slice('/admin/'.length), title: c.label, icon: m.icon })) : m.built ? [] : [{ path: m.to.slice('/admin/'.length), title: m.label, icon: m.icon }],
+  m.children ? m.children.filter((c) => !c.built).map((c) => ({ path: c.to.slice('/admin/'.length), title: c.label, icon: m.icon })) : m.built ? [] : [{ path: m.to.slice('/admin/'.length), title: m.label, icon: m.icon }],
 );
 
 export function buildMenu(user, nav) {

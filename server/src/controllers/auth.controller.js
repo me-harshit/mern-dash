@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { User } from '../models/User.js';
+import { User, blockedMessage } from '../models/User.js';
 import { RefreshToken } from '../models/RefreshToken.js';
 import { PasswordReset } from '../models/PasswordReset.js';
 import { UserActivity } from '../models/UserActivity.js';
@@ -84,7 +84,7 @@ export const login = asyncHandler(async (req, res) => {
   if (!user || !(await user.comparePassword(password))) {
     throw fieldError('email', 'These credentials do not match our records.', 401);
   }
-  if (user.status === 'deactivated') throw new ApiError(403, 'Account deactivated');
+  if (blockedMessage(user.status)) throw new ApiError(403, blockedMessage(user.status));
 
   const isAdmin = (user.roles || []).includes('admin');
   if (portal === 'user' && isAdmin) throw new ApiError(403, 'Admin accounts must sign in from the admin login page.');
@@ -132,7 +132,7 @@ export const refresh = asyncHandler(async (req, res) => {
 
   const user = await User.findById(payload.sub);
   if (!user) throw new ApiError(401, 'User no longer exists');
-  if (user.status === 'deactivated') throw new ApiError(403, 'Account deactivated');
+  if (blockedMessage(user.status)) throw new ApiError(403, blockedMessage(user.status));
 
   const accessToken = await issueTokens(user, res);
   res.json({ accessToken });

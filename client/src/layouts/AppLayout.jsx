@@ -6,6 +6,7 @@ import { api } from '../lib/api.js';
 import { PageLoader } from '../components/ui/index.js';
 import Sidebar from './Sidebar.jsx';
 import TopNav from './TopNav.jsx';
+import ImpersonationBanner from './ImpersonationBanner.jsx';
 
 /**
  * Logged-in shell (2026 redesign of legacy layouts/app.blade.php):
@@ -74,6 +75,7 @@ export default function AppLayout() {
           {/* phones: tapping outside the open sidebar closes it */}
           <div className="dm-overlay" onClick={closeSidebar} aria-hidden="true" />
           <div className="dm-main">
+            <ImpersonationBanner />
             <TopNav user={user} nav={nav} reloadNav={reloadNav} onOpenSidebar={openSidebar} />
             <main className="dm-content">
               <Flash flash={flashState.flash} onClose={() => setFlash(null)} />

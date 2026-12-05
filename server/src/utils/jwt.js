@@ -10,6 +10,16 @@ export function signAccessToken(user) {
   );
 }
 
+// "Login as user" (legacy loginAsUser): an access token for `user` that records the admin in `imp`.
+// No refresh token is issued, so the admin's own session (refresh cookie) is untouched.
+export function signImpersonationToken(user, admin) {
+  return jwt.sign(
+    { sub: user._id.toString(), roles: user.roles, type: 'access', imp: admin._id.toString() },
+    env.jwt.accessSecret,
+    { expiresIn: env.jwt.accessTtl }
+  );
+}
+
 // Refresh tokens carry a unique jti so we can track/revoke them in the DB.
 export function signRefreshToken(user) {
   const jti = crypto.randomUUID();

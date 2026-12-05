@@ -11,7 +11,7 @@ export default function Sidebar({ user, nav, collapsed, onToggleCollapsed, onNav
   const menu = buildMenu(user, nav);
   // only one submenu open at a time; the one holding the current page starts open
   const [open, setOpen] = useState(
-    () => menu.find((m) => m.children?.some((c) => location.pathname.startsWith(c.to)))?.key || null
+    () => menu.find((m) => m.children?.some((c) => location.pathname.startsWith(c.to) || c.match?.test(location.pathname)))?.key || null
   );
 
   return (
@@ -99,7 +99,7 @@ export default function Sidebar({ user, nav, collapsed, onToggleCollapsed, onNav
 
 function SubMenu({ item, open, collapsed, onToggle, onNavigate }) {
   const location = useLocation();
-  const active = item.children.some((c) => location.pathname.startsWith(c.to));
+  const active = item.children.some((c) => location.pathname.startsWith(c.to) || c.match?.test(location.pathname));
   return (
     <li className={open ? 'dm-open' : ''} id={item.id}>
       <button
@@ -117,7 +117,7 @@ function SubMenu({ item, open, collapsed, onToggle, onNavigate }) {
         <ul>
           {item.children.map((c) => (
             <li key={c.to}>
-              <NavLink to={c.to} end className={({ isActive }) => `dm-sub-item${isActive ? ' active' : ''}`} onClick={onNavigate} tabIndex={open ? 0 : -1}>
+              <NavLink to={c.to} end className={({ isActive }) => `dm-sub-item${isActive || c.match?.test(location.pathname) ? ' active' : ''}`} onClick={onNavigate} tabIndex={open ? 0 : -1}>
                 {c.label}
               </NavLink>
             </li>

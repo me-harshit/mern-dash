@@ -100,3 +100,14 @@ userSchema.methods.toJSON = function toJSON() {
 };
 
 export const User = mongoose.model('User', userSchema);
+
+/** Legacy admin "User Status" / "User Group" choices (admin/users/list/edit.blade.php). group = the single Spatie role. */
+export const USER_STATUSES = ['pending', 'active', 'suspended', 'deactivated'];
+export const USER_GROUPS = ['user', 'subscriber', 'admin', 'quality_assurance', 'accounts', 'upwork', 'recruiter'];
+
+/** Legacy ActiveUser middleware: suspended / deactivated accounts can't sign in or keep using the app. */
+export function blockedMessage(status) {
+  if (status === 'suspended') return 'Your account was suspended. Please contact administrator.';
+  if (status === 'deactivated') return 'Your account was deactivated. Please contact administrator.';
+  return null;
+}

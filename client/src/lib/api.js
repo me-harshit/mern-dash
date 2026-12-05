@@ -8,6 +8,15 @@ export const setAccessToken = (t) => {
 };
 export const getAccessToken = () => accessToken;
 
+// "Login as user" (admin): the access token belongs to another user and there is no refresh cookie for it.
+// When it expires (401) we must NOT refresh — that would silently swap in the admin's own session.
+let impersonating = false;
+let onImpersonationEnd = () => {};
+export const setImpersonating = (on, onEnd) => {
+  impersonating = on;
+  if (onEnd) onImpersonationEnd = onEnd;
+};
+
 // Called when refresh ultimately fails, so the app can drop to logged-out state.
 let onAuthFailure = () => {};
 export const setOnAuthFailure = (fn) => {
@@ -50,6 +59,11 @@ api.interceptors.response.use(
     const status = error.response?.status;
     const isAuthRoute = original?.url?.includes('/auth/refresh') || original?.url?.includes('/auth/login');
 
+    if (status === 401 && impersonating && !isAuthRoute) {
+      impersonating = false;
+      onImpersonationEnd('expired');
+      return Promise.reject(error);
+    }
     if (status === 401 && !original._retry && !isAuthRoute) {
       original._retry = true;
       try {
