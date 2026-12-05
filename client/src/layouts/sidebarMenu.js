@@ -45,7 +45,15 @@ export function buildMenu(user, nav) {
   });
 
   add(hasRole(user, 'user', 'admin'), { key: 'cat-projects', category: 'Projects Section' });
-  add(isUser, { key: 'projects', id: 'projects', to: '/account/projects', icon: 'fa-regular fa-layer-group', label: 'Projects' });
+  add(isUser, {
+    key: 'projects',
+    id: 'projects',
+    to: '/account/projects',
+    icon: 'fa-regular fa-layer-group',
+    label: 'Projects',
+    // also highlighted on the category / details / registration / steps pages
+    match: /^\/account\/(projects|[a-z_]+\/projects|project-details|project-applied|project-registration|application-steps)(\/|$)/,
+  });
   add(Boolean(nav?.hasProjectPermissions), {
     key: 'my-projects',
     icon: 'fa-regular fa-folder-open',

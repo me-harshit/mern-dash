@@ -8,6 +8,7 @@ import { Notification, GENERAL_NOTIFICATION } from '../models/Notification.js';
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { COUNTRIES } from '../data/countries.js';
 import { env } from '../config/env.js';
+import { parsePermissions, grantedProjectIds } from '../utils/projectPermissions.js';
 
 const db = () => mongoose.connection.db;
 
@@ -29,27 +30,13 @@ function currentMonthRange() {
   return { start: new Date(Date.UTC(y, m, 1)), end: new Date(Date.UTC(y, m + 1, 1)) };
 }
 
-// legacy `project_permission` is a JSON string: { "<projectId>": true|false, "image": false, … }
-function parsePermissions(raw) {
-  if (!raw) return {};
-  if (typeof raw === 'object') return raw;
-  try {
-    return JSON.parse(raw) || {};
-  } catch {
-    return {};
-  }
-}
-
 // GET /api/account/dashboard — legacy UserDashboardController::index (the parts the view still shows)
 export const dashboard = asyncHandler(async (req, res) => {
   const user = req.user;
   const { start, end } = currentMonthRange();
 
   // "On going Project": permissions set to true for projects that aren't inactive
-  const perms = parsePermissions(user.projectPermission);
-  const grantedIds = Object.entries(perms)
-    .filter(([k, v]) => v === true && /^\d+$/.test(k))
-    .map(([k]) => Number(k));
+  const grantedIds = grantedProjectIds(user.projectPermission);
   const ongoingProjects = grantedIds.length
     ? await db().collection('projects').countDocuments({ legacyId: { $in: grantedIds }, status: { $ne: 'inactive' } })
     : 0;
@@ -209,9 +196,7 @@ export const deactivate = asyncHandler(async (req, res) => {
 export const nav = asyncHandler(async (req, res) => {
   const user = req.user;
   const perms = parsePermissions(user.projectPermission);
-  const grantedIds = Object.entries(perms)
-    .filter(([k, v]) => v === true && /^\d+$/.test(k))
-    .map(([k]) => Number(k));
+  const grantedIds = grantedProjectIds(perms);
 
   const [unreadNotifications, myProjects] = await Promise.all([
     Notification.countDocuments({ notifiableId: user._id, type: GENERAL_NOTIFICATION, readAt: null }),

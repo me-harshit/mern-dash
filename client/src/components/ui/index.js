@@ -10,6 +10,7 @@ export { default as Avatar } from './Avatar.jsx';
 export { Card, DetailField, CountUp, StatCard, ProgressBar } from './Card.jsx';
 export { Modal, ConfirmDialog, Dropdown, UnsavedChangesPrompt } from './Overlay.jsx';
 export { ToastProvider, useToast } from './Toast.jsx';
+export { SignaturePad } from './Signature.jsx';
 export {
   FormField,
   Input,

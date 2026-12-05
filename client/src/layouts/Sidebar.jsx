@@ -55,13 +55,13 @@ export default function Sidebar({ user, nav, collapsed, onToggleCollapsed, onNav
               <NavLink
                 to={item.to}
                 end={item.to === '/account/referral'}
-                className={({ isActive }) => `dm-nav-item${isActive ? ' active' : ''}`}
+                className={({ isActive }) => `dm-nav-item${isActive || item.match?.test(location.pathname) ? ' active' : ''}`}
                 title={collapsed ? item.label : undefined}
                 onClick={onNavigate}
               >
                 {({ isActive }) => (
                   <>
-                    <NavIcon icon={item.icon} active={isActive} />
+                    <NavIcon icon={item.icon} active={isActive || Boolean(item.match?.test(location.pathname))} />
                     <span className="dm-label">{item.label}</span>
                     {item.badge ? <span className="dm-badge">{item.badge > 99 ? '99+' : item.badge}</span> : null}
                   </>

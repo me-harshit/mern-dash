@@ -25,6 +25,7 @@ import { validate } from '../middleware/validate.js';
 import rateLimit from 'express-rate-limit';
 import * as referral from '../controllers/referral.controller.js';
 import * as evaluation from '../controllers/evaluation.controller.js';
+import * as projects from '../controllers/projects.controller.js';
 import { inviteSchema, gatewaySchema } from '../validators/referral.validators.js';
 
 // new support tickets: 10 per 15 minutes per user (legacy had no limit)
@@ -45,6 +46,16 @@ const inviteLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Too many invitations sent, please try again later.' },
+});
+
+// applying / signing: 30 per hour per user (legacy had no limit)
+const applyLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  keyGenerator: (req) => String(req.user?._id || req.ip),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests, please try again later.' },
 });
 
 // legacy `account/*` group: auth + verified + CheckProfileCompletion.
@@ -101,5 +112,18 @@ router.post('/evaluation/:randomId/start', requireProfileComplete, evaluation.st
 router.put('/evaluation/results/:resultId/answers', requireProfileComplete, evaluation.autosaveAnswers);
 router.post('/evaluation/results/:resultId/files/:questionId', requireProfileComplete, answerFileUpload, evaluation.uploadAnswerFile);
 router.post('/evaluation/results/:resultId/submit', requireProfileComplete, evaluation.submitAssessment);
+
+// legacy user/project pages (browse, apply with signed T&C, registration, onboarding steps)
+router.get('/projects', requireProfileComplete, projects.overview);
+router.get('/projects/category/:category', requireProfileComplete, projects.categoryProjects);
+router.get('/projects/legacy/:id', requireProfileComplete, projects.byLegacyId);
+router.get('/projects/:uniqueId', requireProfileComplete, projects.details);
+router.get('/projects/:uniqueId/terms', requireProfileComplete, projects.terms);
+router.post('/projects/:uniqueId/apply', requireProfileComplete, applyLimiter, projects.apply);
+router.get('/projects/:uniqueId/registration', requireProfileComplete, projects.registrationForm);
+router.post('/projects/:uniqueId/registration', requireProfileComplete, projects.saveRegistration);
+router.get('/projects/:uniqueId/steps', requireProfileComplete, projects.steps);
+router.post('/projects/:uniqueId/sign', requireProfileComplete, applyLimiter, projects.sign);
+router.get('/projects/:uniqueId/contract', requireProfileComplete, projects.contract);
 
 export default router;

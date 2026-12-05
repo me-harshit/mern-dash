@@ -30,13 +30,16 @@ import PayoutView from './pages/account/referral/PayoutView.jsx';
 import ReferralGateway from './pages/account/referral/ReferralGateway.jsx';
 import Assessments from './pages/account/evaluation/Assessments.jsx';
 import AssessmentTest from './pages/account/evaluation/AssessmentTest.jsx';
+import Projects from './pages/account/projects/Projects.jsx';
+import CategoryProjects from './pages/account/projects/CategoryProjects.jsx';
+import ProjectDetails from './pages/account/projects/ProjectDetails.jsx';
+import ProjectRegistration from './pages/account/projects/ProjectRegistration.jsx';
+import ProjectSteps from './pages/account/projects/ProjectSteps.jsx';
+import { ProjectApplied, ProjectWorkspace } from './pages/account/projects/ProjectByLegacyId.jsx';
 import { captureReferral } from './lib/referral.js';
 
 // Sidebar pages not ported yet (legacy URLs kept so links match the live site).
-const PENDING = [
-  ['projects', 'Projects', 'fa-solid fa-boxes-packing'],
-  ['assign-project/:id', 'My Projects', 'fa fa-clipboard'],
-];
+const PENDING = [];
 
 export default function App() {
   const location = useLocation();
@@ -92,6 +95,13 @@ export default function App() {
         <Route path="evaluation-assessment" element={<Assessments key="test" type="test" />} />
         <Route path="certification-assessment" element={<Assessments key="certification" type="certification" />} />
         <Route path="evaluation-assessment-test/:randomId" element={<AssessmentTest />} />
+        <Route path="projects" element={<Projects />} />
+        <Route path=":category/projects" element={<CategoryProjects />} />
+        <Route path="project-details/:uniqueId" element={<ProjectDetails />} />
+        <Route path="project-applied/:id" element={<ProjectApplied />} />
+        <Route path="project-registration/:uniqueId" element={<ProjectRegistration />} />
+        <Route path="application-steps/:uniqueId" element={<ProjectSteps />} />
+        <Route path="assign-project/:id" element={<ProjectWorkspace />} />
         {PENDING.map(([path, title, icon]) => (
           <Route key={path} path={path} element={<ComingSoon title={title} icon={icon} />} />
         ))}

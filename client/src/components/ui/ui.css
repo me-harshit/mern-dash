@@ -392,3 +392,14 @@
 .ui-copy-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 0 14px; background: #215d7b; color: #fff; font-weight: 600; font-size: 12.5px; cursor: pointer; transition: background 0.2s; }
 .ui-copy-btn:hover { background: #1b4d66; }
 .ui-copy-btn.copied { background: #1c7a3d; }
+
+/* ---------- signature pad ---------- */
+.ui-signature-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--dm-ink, #283237); }
+.ui-signature-clear { border: 0; background: transparent; color: var(--dm-muted, #6b7880); font: 500 12.5px 'Poppins', sans-serif; padding: 4px 8px; border-radius: 8px; cursor: pointer; }
+.ui-signature-clear:hover:not(:disabled) { background: var(--dm-red-50, #fef2f4); color: var(--dm-red, #c21e43); }
+.ui-signature-clear:disabled { opacity: 0.4; cursor: default; }
+.ui-signature-box { position: relative; border-radius: 12px; background: #fff; border: 1.5px dashed var(--dm-field-line, #d9e4ea); overflow: hidden; }
+.ui-signature.is-invalid .ui-signature-box { border-color: var(--dm-red, #c21e43); }
+.ui-signature-box canvas { display: block; width: 100%; touch-action: none; cursor: crosshair; position: relative; z-index: 1; }
+.ui-signature-hint { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; font-size: 22px; color: #c3ced4; pointer-events: none; font-style: italic; }
+.ui-signature-line { position: absolute; left: 24px; right: 24px; bottom: 34px; border-bottom: 1px solid #d5dee3; pointer-events: none; }
