@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import './gts-auth.css';
 import { AuthLogo } from './AuthShell.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 
 const IMG = '/front/images';
 
@@ -50,6 +51,8 @@ export default function AdminLogin() {
           </div>
 
           <div className="logtext">
+
+            <ThemeToggle className="auth-theme" />
             <div className="bg-white">
               <AuthLogo variant="blue" />
               <h3>Welcome Back <span>Admin</span></h3>

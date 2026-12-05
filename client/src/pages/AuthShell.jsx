@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import './gts-auth.css';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 
 const IMG = '/front/images';
 
@@ -22,6 +23,7 @@ export default function AuthShell({ children }) {
             </div>
           </div>
           <div className="logtext">
+            <ThemeToggle className="auth-theme" />
             <div className="bg-white">
               <AuthLogo variant="blue" />
               {children}

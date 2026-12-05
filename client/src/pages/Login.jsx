@@ -5,6 +5,7 @@ import { useToast } from '../components/ui/index.js';
 import { GoogleButton } from './GoogleAuth.jsx';
 import './gts-auth.css';
 import { AuthLogo } from './AuthShell.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 
 const IMG = '/front/images';
 
@@ -63,6 +64,8 @@ export default function Login() {
           </div>
 
           <div className="logtext">
+
+            <ThemeToggle className="auth-theme" />
             <div className="bg-white">
               <AuthLogo variant="blue" />
               <h3>Welcome Back to <span>GTS Dash</span></h3>

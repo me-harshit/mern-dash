@@ -5,6 +5,7 @@ import './theme.css';
 import { ToastProvider } from './components/ui/index.js';
 import { AuthProvider } from './context/AuthContext.jsx';
 import App from './App.jsx';
+import './lib/theme.js'; // applies light/dark before the first render
 
 // Data router (needed for useBlocker → unsaved-changes guard); routes themselves live in <App />.
 const router = createBrowserRouter([

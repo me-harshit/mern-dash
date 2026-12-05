@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import './gts-landing.css';
 import { useLandingMotion } from './useLandingMotion.js';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 
 const IMG = '/front/images';
 
@@ -70,6 +71,7 @@ export default function Landing() {
               </li>
             </ul>
           </div>
+          <ThemeToggle className="l-theme" />
         </div>
       </header>
 
@@ -568,12 +570,12 @@ export default function Landing() {
             </div>
             <div className="fright">
               <ul className="d-flex">
-                <li><a href="https://www.facebook.com/GloboseTechnologySolutions/"><i className="fa fa-facebook" /></a></li>
+                <li><a href="https://www.facebook.com/GloboseTechnologySolutions/"><i className="fa-brands fa-facebook-f" /></a></li>
                 <li><a href="https://twitter.com/GTS_AI/">𝕏</a></li>
-                <li><a href="https://www.instagram.com/gts_ai_data/"><i className="fa fa-instagram" /></a></li>
-                <li><a href="https://www.linkedin.com/company/gtsaidata/"><i className="fa fa-linkedin" /></a></li>
-                <li><a href="https://gts.ai/"><i className="fa fa-google" /></a></li>
-                <li><a href="https://www.youtube.com/@gtsaidata7850"><i className="fa fa-youtube" /></a></li>
+                <li><a href="https://www.instagram.com/gts_ai_data/"><i className="fa-brands fa-instagram" /></a></li>
+                <li><a href="https://www.linkedin.com/company/gtsaidata/"><i className="fa-brands fa-linkedin-in" /></a></li>
+                <li><a href="https://gts.ai/"><i className="fa-brands fa-google" /></a></li>
+                <li><a href="https://www.youtube.com/@gtsaidata7850"><i className="fa-brands fa-youtube" /></a></li>
               </ul>
             </div>
           </div>

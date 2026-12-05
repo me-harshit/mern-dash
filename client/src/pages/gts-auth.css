@@ -15,10 +15,22 @@
   --a-muted: #6b7880;
   --a-line: #d9e4ea;
   --a-red: #c21e43;
+  --a-surface: #fff;
+  --a-hover: #f8fbfd;
+  --a-line-soft: #e3ebef;
+  --a-line-hover: #b9cfdb;
+  --a-placeholder: #a3b0b6;
+  --a-accent: #215d7b; /* brand blue as text */
+  --a-error-bg: #fef2f4;
+  --a-error-line: #f9d3dc;
+  --a-ok: #1c7a3d;
+  --a-ok-bg: #e4faec;
+  --a-ok-line: #bfe9cf;
+  --a-mobile-bg: linear-gradient(160deg, #e8f1f6, #f7edf3);
   --a-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   font-family: 'Poppins', sans-serif;
   min-height: 100vh;
-  background: #fff;
+  background: var(--a-surface);
   color: var(--a-ink);
   font-size: 13.5px;
 }
@@ -54,12 +66,12 @@
 .gts-auth .imgtext a { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------- right: form column ---------- */
-.gts-auth .logtext { display: flex; align-items: center; justify-content: center; padding: 48px 32px; background: #fff; position: relative; }
+.gts-auth .logtext { display: flex; align-items: center; justify-content: center; padding: 48px 32px; background: var(--a-surface); position: relative; }
 .gts-auth .logtext::before {
   content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px;
   background: linear-gradient(90deg, var(--a-blue), var(--a-pink));
 }
-.gts-auth .logtext .bg-white { width: 100%; max-width: 420px; background: #fff; }
+.gts-auth .logtext .bg-white { width: 100%; max-width: 420px; background: var(--a-surface); }
 .gts-auth .logtext .bg-white > * { animation: auth-up 0.6s var(--a-ease) both; }
 .gts-auth .logtext .bg-white > :nth-child(2) { animation-delay: 0.05s; }
 .gts-auth .logtext .bg-white > :nth-child(3) { animation-delay: 0.1s; }
@@ -71,20 +83,20 @@
 
 /* "or" dividers */
 .gts-auth .line { display: flex; align-items: center; gap: 12px; margin: 20px 0; border: 0; }
-.gts-auth .line::before, .gts-auth .line::after { content: ''; flex: 1; height: 1px; background: #e3ebef; }
+.gts-auth .line::before, .gts-auth .line::after { content: ''; flex: 1; height: 1px; background: var(--a-line-soft); }
 .gts-auth .line span { font-size: 11px; font-weight: 500; color: var(--a-muted); letter-spacing: 0.08em; white-space: nowrap; background: none; padding: 0; margin: 0; }
 
 /* social */
 .gts-auth .social { display: flex; justify-content: center; gap: 10px; }
 .gts-auth .social a { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--a-line); color: var(--a-ink); transition: all 0.2s; }
-.gts-auth .social a:hover { border-color: var(--a-blue); color: var(--a-blue); }
+.gts-auth .social a:hover { border-color: var(--a-blue); color: var(--a-accent); }
 .gts-auth .google-btn {
   display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 48px;
-  border: 1px solid var(--a-line); border-radius: 12px; background: #fff; color: var(--a-ink);
+  border: 1px solid var(--a-line); border-radius: 12px; background: var(--a-surface); color: var(--a-ink);
   font-size: 14px; font-weight: 500; text-decoration: none;
   transition: background 0.2s, border-color 0.2s, box-shadow 0.2s, transform 0.2s var(--a-ease);
 }
-.gts-auth .google-btn:hover { background: #f8fbfd; border-color: #b9cfdb; box-shadow: 0 6px 16px -10px rgba(33, 93, 123, 0.5); transform: translateY(-1px); color: var(--a-ink); }
+.gts-auth .google-btn:hover { background: var(--a-hover); border-color: var(--a-line-hover); box-shadow: 0 6px 16px -10px rgba(33, 93, 123, 0.5); transform: translateY(-1px); color: var(--a-ink); }
 
 /* form */
 .gts-auth .logform label { display: block; margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--a-ink); }
@@ -94,13 +106,13 @@
 .gts-auth .logform textarea,
 .gts-auth .dropdd,
 .gts-auth .inputtext {
-  width: 100%; height: 48px; border-radius: 12px; background: #fff; border: 1px solid var(--a-line);
+  width: 100%; height: 48px; border-radius: 12px; background: var(--a-surface); border: 1px solid var(--a-line);
   padding: 0 16px; font-family: inherit; font-size: 14px; color: var(--a-ink);
   transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
 }
 .gts-auth .logform textarea { height: auto; padding: 12px 16px; }
-.gts-auth .logform input::placeholder, .gts-auth .inputtext::placeholder { color: #a3b0b6; }
-.gts-auth .logform input:hover, .gts-auth .inputtext:hover, .gts-auth .dropdd:hover { border-color: #b9cfdb; }
+.gts-auth .logform input::placeholder, .gts-auth .inputtext::placeholder { color: var(--a-placeholder); }
+.gts-auth .logform input:hover, .gts-auth .inputtext:hover, .gts-auth .dropdd:hover { border-color: var(--a-line-hover); }
 .gts-auth .logform input:focus, .gts-auth .inputtext:focus, .gts-auth .dropdd:focus,
 .gts-auth .logform select:focus {
   outline: none; border-color: var(--a-blue); box-shadow: 0 0 0 4px rgba(33, 93, 123, 0.12);
@@ -113,10 +125,10 @@
   display: flex; align-items: center; justify-content: center; padding: 0; margin: 0; cursor: pointer;
   background: transparent; border: 0; border-radius: 8px; color: var(--a-muted); font-size: 15px; transition: background 0.15s, color 0.15s;
 }
-.gts-auth .toggle-password:hover { background: var(--a-blue-50); color: var(--a-blue); }
+.gts-auth .toggle-password:hover { background: var(--a-blue-50); color: var(--a-accent); }
 .gts-auth .forgot { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 13px; }
 .gts-auth .forgot label { display: flex; gap: 8px; align-items: center; margin: 0; line-height: 1.4; font-weight: 400; color: var(--a-muted); }
-.gts-auth .logform a, .gts-auth .text a, .gts-auth .text-info { color: var(--a-blue) !important; font-weight: 500; transition: color 0.15s; }
+.gts-auth .logform a, .gts-auth .text a, .gts-auth .text-info { color: var(--a-accent) !important; font-weight: 500; transition: color 0.15s; }
 .gts-auth .logform a:hover, .gts-auth .text a:hover, .gts-auth .text-info:hover { color: var(--a-pink) !important; }
 
 /* buttons */
@@ -130,7 +142,7 @@
 .gts-auth .bluebg { background: var(--a-blue); color: #fff; box-shadow: 0 10px 22px -12px rgba(33, 93, 123, 0.9); }
 .gts-auth .bluebg:hover:not(:disabled) { background: var(--a-blue-700); color: #fff; transform: translateY(-1px); box-shadow: 0 14px 26px -12px rgba(33, 93, 123, 0.9); }
 .gts-auth .bluebg:active:not(:disabled) { transform: scale(0.98); }
-.gts-auth .borderbg { background: #fff; border: 1.5px solid var(--a-blue) !important; color: var(--a-blue); }
+.gts-auth .borderbg { background: var(--a-surface); border: 1.5px solid var(--a-blue) !important; color: var(--a-accent); }
 .gts-auth .borderbg:hover:not(:disabled) { background: var(--a-blue-50); }
 .gts-auth .logform .bluebg:disabled, .gts-auth .logform .borderbg:disabled, .gts-auth .bluebg:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
 
@@ -144,20 +156,20 @@
   display: flex; gap: 10px; align-items: flex-start; border-radius: 12px; padding: 12px 14px; font-size: 13px; margin-bottom: 16px; text-align: left;
   animation: auth-shake 0.4s ease both;
 }
-.gts-auth .auth-error { background: #fef2f4; color: var(--a-red); border: 1px solid #f9d3dc; }
+.gts-auth .auth-error { background: var(--a-error-bg); color: var(--a-red); border: 1px solid var(--a-error-line); }
 .gts-auth .auth-error::before { content: '\f06a'; font-family: 'Font Awesome 6 Pro', 'Font Awesome 6 Free', 'FontAwesome'; font-weight: 900; }
-.gts-auth .auth-success { background: #e4faec; color: #1c7a3d; border: 1px solid #bfe9cf; animation: auth-up 0.4s var(--a-ease) both; }
+.gts-auth .auth-success { background: var(--a-ok-bg); color: var(--a-ok); border: 1px solid var(--a-ok-line); animation: auth-up 0.4s var(--a-ease) both; }
 .gts-auth .field-error { display: block; color: var(--a-red); font-size: 12px; margin-top: 6px; }
 .gts-auth .switch-label { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--a-muted); font-weight: 400; line-height: 1.5; }
 .gts-auth .switch-label input { margin-top: 2px; }
 
 /* icon badge + lead paragraph (verify email, forgot/reset) */
-.gts-auth .auth-icon { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-size: 22px; margin-bottom: 18px; color: var(--a-blue); background: var(--a-blue-50); }
+.gts-auth .auth-icon { width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; font-size: 22px; margin-bottom: 18px; color: var(--a-accent); background: var(--a-blue-50); }
 .gts-auth .auth-lead { color: var(--a-muted); font-size: 14px; line-height: 1.65; margin: 8px 0 20px; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 991.98px) {
-  .gts-auth { background: linear-gradient(160deg, #e8f1f6, #f7edf3); }
+  .gts-auth { background: var(--a-mobile-bg); }
   .gts-auth .logbg { grid-template-columns: 1fr; }
   .gts-auth .logimg { display: none; }
   .gts-auth .logtext { background: transparent; padding: 40px 16px; align-items: flex-start; }
@@ -191,3 +203,39 @@
 @media (prefers-reduced-motion: reduce) {
   .gts-auth .logimg > img { transform: scale(1.16); }
 }
+
+/* ---------- theme toggle (top-right of the form column) ---------- */
+.gts-auth .auth-theme {
+  position: absolute; top: 20px; right: 20px; z-index: 3; width: 40px; height: 40px; border-radius: 12px;
+  display: grid; place-items: center; border: 1px solid var(--a-line); background: var(--a-surface); color: var(--a-muted);
+  font-size: 15px; cursor: pointer; transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+.gts-auth .auth-theme:hover { color: var(--a-accent); border-color: var(--a-line-hover); }
+
+/* ═══════════ dark mode (<html data-theme="dark">) ═══════════ */
+:root[data-theme='dark'] .gts-auth {
+  --a-blue: #2b7399;
+  --a-blue-700: #236383;
+  --a-blue-50: rgba(88, 158, 194, 0.16);
+  --a-pink: #c25c98;
+  --a-pink-50: rgba(200, 98, 158, 0.17);
+  --a-ink: #e3ebef;
+  --a-muted: #8a99a2;
+  --a-line: #2f3e46;
+  --a-line-soft: #263239;
+  --a-line-hover: #47606c;
+  --a-surface: #141d22;
+  --a-hover: #1a252b;
+  --a-placeholder: #6b7b84;
+  --a-accent: #7db6d3;
+  --a-red: #ff8199;
+  --a-error-bg: rgba(239, 75, 100, 0.13);
+  --a-error-line: rgba(255, 129, 153, 0.3);
+  --a-ok: #63cf8c;
+  --a-ok-bg: rgba(56, 203, 137, 0.13);
+  --a-ok-line: rgba(99, 207, 140, 0.3);
+  --a-mobile-bg: radial-gradient(circle at 80% 0%, rgba(166, 71, 127, 0.25), transparent 50%), linear-gradient(160deg, #0e1519, #12232c);
+  color-scheme: dark;
+}
+:root[data-theme='dark'] .gts-auth .logform select option { background: #141d22; color: #e3ebef; }
+:root[data-theme='dark'] .gts-auth .auth-logo-mobile img { content: url('/brand/logo-white.svg'); }

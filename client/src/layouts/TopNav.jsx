@@ -5,6 +5,7 @@ import { api } from '../lib/api.js';
 import { diffForHumans, ucfirst } from '../lib/user.js';
 import { Avatar, Dropdown, Skeleton, useToast } from '../components/ui/index.js';
 import { buildMenu, hasRole } from './sidebarMenu.js';
+import ThemeToggle, { ThemeChoice } from '../components/ThemeToggle.jsx';
 
 /**
  * Top bar (2026 redesign of legacy nav-top.blade.php): phone menu toggle, "jump to page" search,
@@ -18,6 +19,7 @@ export default function TopNav({ user, nav, reloadNav, onOpenSidebar }) {
       </button>
       <JumpTo user={user} nav={nav} />
       <div className="dm-top-spacer" />
+      <ThemeToggle />
       <NotificationsMenu unread={nav?.unreadNotifications || 0} reloadNav={reloadNav} />
       <ProfileMenu user={user} />
     </header>
@@ -278,6 +280,8 @@ function ProfileMenu({ user }) {
             <i className="fa-solid fa-lock" aria-hidden="true" />
             Change Password
           </Link>
+          <div className="dm-menu-sub">Appearance</div>
+          <ThemeChoice />
           <a className="dm-menu-item danger" href="#" onClick={onLogout}>
             <i className="fa-solid fa-right-from-bracket" aria-hidden="true" />
             Logout

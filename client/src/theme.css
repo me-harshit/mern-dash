@@ -116,3 +116,13 @@ a:hover {
   border-color: var(--primary);
   color: var(--primary);
 }
+
+/* dark mode (<html data-theme="dark">, see src/lib/theme.js). Brand --blue/--pink stay: they are used as backgrounds. */
+:root[data-theme='dark'] {
+  --body-bg: #0e1519;
+  --text: #e3ebef;
+  --muted: #8a99a2;
+  --border: #263239;
+  --primary-soft: rgba(88, 158, 194, 0.16);
+  color-scheme: dark;
+}

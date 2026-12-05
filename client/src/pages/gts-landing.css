@@ -801,3 +801,40 @@
 
 /* new GTS Dash logo (client/public/brand) */
 .gts-landing .logo img { width: auto; height: 44px; }
+
+/* theme toggle in the header */
+.gts-landing .logo { margin-right: auto; }
+.gts-landing .l-theme {
+  width: 40px; height: 40px; margin-left: 10px; border-radius: 12px; flex-shrink: 0; display: grid; place-items: center;
+  border: 1px solid rgba(33, 93, 123, 0.18); background: transparent; color: var(--l-blue); font-size: 15px; cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.gts-landing .l-theme:hover { background: rgba(33, 93, 123, 0.08); }
+
+/* ═══════════ dark mode (<html data-theme="dark">) ═══════════
+   Light sections turn deep blue-black; the already-dark brand sections, hero and footer stay as they are. */
+:root[data-theme='dark'] .gts-landing { --l-page: #111b20; background: #0c1417; color: #c3cfd6; }
+:root[data-theme='dark'] .gts-landing a:not(.morebtn):not(.custom-link) { color: #c3cfd6; }
+:root[data-theme='dark'] .gts-landing h1, :root[data-theme='dark'] .gts-landing h2, :root[data-theme='dark'] .gts-landing h3,
+:root[data-theme='dark'] .gts-landing h4, :root[data-theme='dark'] .gts-landing h5, :root[data-theme='dark'] .gts-landing h6 { color: #e3ebef; }
+:root[data-theme='dark'] .gts-landing .leftsec h2 { color: #8cc0da; }
+:root[data-theme='dark'] .gts-landing .leftsec p small { background: rgba(125, 182, 211, 0.14); color: #8cc0da; }
+:root[data-theme='dark'] .gts-landing .topheader { background: rgba(12, 20, 23, 0.82); border-bottom-color: rgba(255, 255, 255, 0.06); }
+:root[data-theme='dark'] .gts-landing.is-scrolled .topheader { background: rgba(12, 20, 23, 0.95); box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.9); }
+:root[data-theme='dark'] .gts-landing .topmenu > ul > li > a { color: #e3ebef; }
+:root[data-theme='dark'] .gts-landing .topmenu ul li a:hover { background: rgba(125, 182, 211, 0.12); color: #8cc0da; }
+:root[data-theme='dark'] .gts-landing .dropdown-menu { background: #141d22; box-shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.9); }
+:root[data-theme='dark'] .gts-landing .dropdown-menu .dropdown-item { color: #c3cfd6; }
+:root[data-theme='dark'] .gts-landing .dropdown-menu .dropdown-item:not(:last-child) { border-bottom-color: #222e34; }
+:root[data-theme='dark'] .gts-landing .navicon span, :root[data-theme='dark'] .gts-landing .navicon span::before,
+:root[data-theme='dark'] .gts-landing .navicon span::after { background: #e3ebef; }
+:root[data-theme='dark'] .gts-landing .logo img { content: url('/brand/logo-white.svg'); }
+:root[data-theme='dark'] .gts-landing .l-theme { color: #f0c96a; border-color: rgba(255, 255, 255, 0.14); }
+:root[data-theme='dark'] .gts-landing .l-theme:hover { background: rgba(255, 255, 255, 0.06); }
+:root[data-theme='dark'] .gts-landing .wearebg { background-color: #0c1417; background-image: none; }
+:root[data-theme='dark'] .gts-landing .wearebg.flexible, :root[data-theme='dark'] .gts-landing .wearebg.appsec { background: var(--l-page); }
+:root[data-theme='dark'] .gts-landing .counting ul li { background: #141d22; box-shadow: 0 0 0 1px #233037, 0 18px 36px -26px rgba(0, 0, 0, 0.9); }
+:root[data-theme='dark'] .gts-landing .wbox { background: #141d22; border-color: #141d22; box-shadow: 0 0 0 1px #233037, 0 20px 40px -30px rgba(0, 0, 0, 0.9); }
+:root[data-theme='dark'] .gts-landing .wbox h5 { color: #8cc0da; }
+:root[data-theme='dark'] .gts-landing .footerbg { background: #0a1114; }
+:root[data-theme='dark'] .gts-landing .custom-link { background: rgba(255, 255, 255, 0.08); color: #e3ebef; }

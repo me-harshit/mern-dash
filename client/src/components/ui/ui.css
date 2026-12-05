@@ -57,7 +57,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #f5f9fc;
+  background: var(--dm-page, #f5f9fc);
 }
 .ui-page-loader img { width: 72px; height: 72px; }
 
@@ -79,7 +79,7 @@
 .ui-skeleton {
   display: block;
   border-radius: 6px;
-  background: linear-gradient(90deg, #edf1f6 0%, #f7f9fc 40%, #edf1f6 80%);
+  background: linear-gradient(90deg, var(--dm-line-soft, #edf1f6) 0%, var(--dm-surface-2, #f7f9fc) 40%, var(--dm-line-soft, #edf1f6) 80%);
   background-size: 800px 100%;
   animation: ui-shimmer 1.3s linear infinite;
 }
@@ -135,8 +135,8 @@
   right: 0;
   top: calc(100% + 4px);
   z-index: 30;
-  background: #fff;
-  border: 1px solid #ebecf1;
+  background: var(--dm-surface, #fff);
+  border: 1px solid var(--dm-line, #ebecf1);
   border-radius: 8px;
   box-shadow: 0 12px 28px rgba(30, 30, 45, 0.12);
   overflow: hidden;
@@ -144,7 +144,7 @@
 .ui-select-search {
   width: 100%;
   border: 0;
-  border-bottom: 1px solid #ebecf1;
+  border-bottom: 1px solid var(--dm-line, #ebecf1);
   padding: 9px 12px;
   font-size: 12px;
   outline: none;
@@ -160,19 +160,19 @@
 }
 .ui-select-option img { width: 18px; border-radius: 2px; }
 .ui-select-option.active,
-.ui-select-option:hover { background: #f2f8fb; color: var(--ui-blue); }
+.ui-select-option:hover { background: var(--dm-hover, #f2f8fb); color: var(--dm-accent, #215d7b); }
 .ui-select-option.selected { font-weight: 700; color: var(--ui-blue); }
 .ui-select-empty { padding: 8px 12px; font-size: 12px; color: var(--ui-muted); }
 
 /* multi select chips (legacy select2 chips) */
 .ui-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 24px; }
-.ui-multi { background-color: #f5f9fc; }
+.ui-multi { background-color: var(--dm-surface-2, #f5f9fc); }
 .ui-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #e8f1f6;
-  color: #215d7b;
+  background: var(--dm-blue-50, #e8f1f6);
+  color: var(--dm-accent, #215d7b);
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
@@ -191,7 +191,7 @@
   flex: 1;
   height: 4px;
   border-radius: 2px;
-  background: #e5e9f0;
+  background: var(--dm-line, #e5e9f0);
   transition: background 0.25s ease;
 }
 .ui-strength-label { font-size: 11px; margin-top: 4px; }
@@ -225,7 +225,7 @@
   font-size: 12px;
   animation: ui-fade-up 0.25s var(--ui-ease) both;
 }
-.ui-file-preview img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid #ebecf1; }
+.ui-file-preview img { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 2px solid var(--dm-line, #ebecf1); }
 
 /* ---------- empty state ---------- */
 .ui-empty { text-align: center; padding: 32px 16px; }
@@ -239,8 +239,8 @@
   align-items: center;
   justify-content: center;
   font-size: 28px;
-  color: var(--ui-blue);
-  background: #f2f8fb;
+  color: var(--dm-accent, #215d7b);
+  background: var(--dm-blue-50, #f2f8fb);
 }
 .ui-empty h5 { font-weight: 700; margin-bottom: 6px; }
 .ui-empty p { color: var(--ui-muted); font-size: 12px; margin: 0; }
@@ -372,22 +372,22 @@
 
 /* assessment test page (legacy evaluation/test: category list left, one question at a time right) */
 .ui-test-head { gap: 8px; }
-.ui-countdown { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: #215d7b; }
+.ui-countdown { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--dm-accent, #215d7b); }
 .ui-countdown-low { color: #ef4b4b; }
-.ui-test .no-gutters > .ui-test-cats { border-right: 1px solid #ebecf1; padding: 12px; }
-.ui-test-cat { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; background: #f5f9fc; border: 1px solid #ebecf1; border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; color: #1e1e2d; transition: background-color .15s, border-color .15s; }
+.ui-test .no-gutters > .ui-test-cats { border-right: 1px solid var(--dm-line, #ebecf1); padding: 12px; }
+.ui-test-cat { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: left; background: var(--dm-surface-2, #f5f9fc); border: 1px solid var(--dm-line, #ebecf1); border-radius: 8px; padding: 12px 14px; margin-bottom: 8px; color: var(--dm-ink, #1e1e2d); transition: background-color .15s, border-color .15s; }
 .ui-test-cat:hover { border-color: #215d7b; }
 .ui-test-cat.active { background: #215d7b; border-color: #215d7b; color: #fff; }
 .ui-test-cat.has-missing:not(.active) { border-color: #ef4b4b; }
 .ui-test-cat span { font-size: 12px; font-variant-numeric: tabular-nums; }
 .ui-test .no-gutters > .ui-test-main { padding: 24px 28px; min-height: 360px; }
-.ui-test-qnum { font-size: 12px; color: #728096; margin-bottom: 6px; }
-.ui-test-qtext { display: block; font-size: 16px; font-weight: 600; color: #1e1e2d; margin-bottom: 10px; }
+.ui-test-qnum { font-size: 12px; color: var(--dm-muted, #728096); margin-bottom: 6px; }
+.ui-test-qtext { display: block; font-size: 16px; font-weight: 600; color: var(--dm-ink, #1e1e2d); margin-bottom: 10px; }
 .ui-q-media { display: block; max-width: 100%; width: 420px; max-height: 260px; object-fit: contain; border-radius: 8px; margin: 6px 0; }
-@media (max-width: 991px) { .ui-test .no-gutters > .ui-test-cats { border-right: 0; border-bottom: 1px solid #ebecf1; } }
+@media (max-width: 991px) { .ui-test .no-gutters > .ui-test-cats { border-right: 0; border-bottom: 1px solid var(--dm-line, #ebecf1); } }
 
 /* ---------- copy field (CopyInput) ---------- */
-.ui-copy { display: flex; align-items: stretch; gap: 0; border-radius: 10px; background: #fff; border: 1px solid #d9e4ea; overflow: hidden; }
+.ui-copy { display: flex; align-items: stretch; gap: 0; border-radius: 10px; background: var(--dm-surface, #fff); border: 1px solid var(--dm-field-line, #d9e4ea); overflow: hidden; }
 .ui-copy .form-control { border: 0 !important; background: transparent !important; box-shadow: none !important; min-width: 0; flex: 1; font-weight: 500; font-size: 13px; color: #283237; }
 .ui-copy-btn { display: inline-flex; align-items: center; gap: 6px; border: 0; padding: 0 14px; background: #215d7b; color: #fff; font-weight: 600; font-size: 12.5px; cursor: pointer; transition: background 0.2s; }
 .ui-copy-btn:hover { background: #1b4d66; }

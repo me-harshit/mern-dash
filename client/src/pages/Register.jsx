@@ -7,6 +7,7 @@ import { PasswordStrength, apiErrorMessages, useToast } from '../components/ui/i
 import { GoogleButton } from './GoogleAuth.jsx';
 import './gts-auth.css';
 import { AuthLogo } from './AuthShell.jsx';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 
 const IMG = '/front/images';
 
@@ -67,6 +68,8 @@ export default function Register() {
           </div>
 
           <div className="logtext">
+
+            <ThemeToggle className="auth-theme" />
             <div className="bg-white">
               <AuthLogo variant="blue" />
               <h3>Create your <span className="blueclolor">account</span></h3>
