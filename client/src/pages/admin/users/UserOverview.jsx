@@ -95,7 +95,15 @@ function Countries({ data, first }) {
       actions={
         data && (
           <span className="fs-12 text-muted">
-            {n(rows.length)} countries{data.noCountry ? ` · ${n(data.noCountry)} users without a country` : ''}
+            {n(rows.length)} countries
+            {data.noCountry > 0 && (
+              <>
+                {' · '}
+                <Link to="/admin/accounts/list?country=unknown" title="No country set, or a Google sign-up (legacy saved those as Greenland)">
+                  {n(data.noCountry)} unknown
+                </Link>
+              </>
+            )}
           </span>
         )
       }

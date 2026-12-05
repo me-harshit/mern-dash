@@ -111,3 +111,22 @@ export function blockedMessage(status) {
   if (status === 'deactivated') return 'Your account was deactivated. Please contact administrator.';
   return null;
 }
+
+/**
+ * Legacy Google signups got country "Greenland" as a placeholder (SocialAuthController) — not a real answer.
+ * Admin views treat those users (Greenland + oauthId) as "Unknown country" until they set one (decided 2026-12-05).
+ */
+export const PLACEHOLDER_COUNTRY = 'Greenland';
+export const isPlaceholderCountry = (u) => u.country === PLACEHOLDER_COUNTRY && u.oauthId != null;
+/** Mongo filter for users whose country is unknown (missing / empty / Google placeholder). */
+export const UNKNOWN_COUNTRY_FILTER = {
+  $or: [{ country: null }, { country: '' }, { country: PLACEHOLDER_COUNTRY, oauthId: { $ne: null } }],
+};
+/** Aggregation expression: the country admins see ('' = unknown). */
+export const effectiveCountryExpr = {
+  $cond: [
+    { $and: [{ $eq: ['$country', PLACEHOLDER_COUNTRY] }, { $ne: [{ $ifNull: ['$oauthId', null] }, null] }] },
+    '',
+    { $ifNull: ['$country', ''] },
+  ],
+};

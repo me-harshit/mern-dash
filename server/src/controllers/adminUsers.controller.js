@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { User, USER_GROUPS, USER_STATUSES, blockedMessage } from '../models/User.js';
+import { User, USER_GROUPS, USER_STATUSES, blockedMessage, PLACEHOLDER_COUNTRY, isPlaceholderCountry, UNKNOWN_COUNTRY_FILTER, effectiveCountryExpr } from '../models/User.js';
 import { UserInformation } from '../models/UserInformation.js';
 import { UserActivity } from '../models/UserActivity.js';
 import { RefreshToken } from '../models/RefreshToken.js';
@@ -49,7 +49,7 @@ const listRow = (u) => ({
   group: u.group || (u.roles || [])[0] || null,
   roles: u.roles || [],
   status: u.status || null,
-  country: u.country || null,
+  country: isPlaceholderCountry(u) ? null : u.country || null, // Google placeholder → Unknown
   createdAt: u.createdAt,
   lastSeen: u.lastSeen || null,
 });
@@ -88,7 +88,7 @@ export const overview = asyncHandler(async (req, res) => {
     User.aggregate([{ $group: { _id: { $ifNull: ['$group', 'none'] }, n: { $sum: 1 } } }, { $sort: { n: -1 } }]),
     User.aggregate([{ $group: { _id: { $ifNull: ['$status', 'none'] }, n: { $sum: 1 } } }, { $sort: { n: -1 } }]),
     User.aggregate([
-      { $group: { _id: { $ifNull: ['$country', ''] }, n: { $sum: 1 } } },
+      { $group: { _id: effectiveCountryExpr, n: { $sum: 1 } } },
       { $sort: { n: -1, _id: 1 } },
     ]),
     User.aggregate([
@@ -123,7 +123,9 @@ export const list = asyncHandler(async (req, res) => {
   const filter = { ...t.search(['name', 'email']) };
   if (USER_GROUPS.includes(q.group)) filter.group = q.group;
   if (USER_STATUSES.includes(q.status)) filter.status = q.status;
-  if (typeof q.country === 'string' && q.country) filter.country = q.country.slice(0, 100);
+  if (q.country === 'unknown') filter.$and = [...(filter.$and || []), UNKNOWN_COUNTRY_FILTER];
+  else if (q.country === PLACEHOLDER_COUNTRY) filter.$and = [...(filter.$and || []), { country: PLACEHOLDER_COUNTRY, oauthId: null }];
+  else if (typeof q.country === 'string' && q.country) filter.country = q.country.slice(0, 100);
   if (typeof q.language === 'string' && /^\d{1,5}$/.test(q.language)) {
     // users.language is a JSON string like ["9","23"] (legacy) — match the quoted id
     filter.language = new RegExp(`"${q.language}"`);
@@ -153,7 +155,7 @@ export const list = asyncHandler(async (req, res) => {
 
   const [total, docs] = await Promise.all([
     User.countDocuments(filter),
-    User.find(filter, { name: 1, email: 1, profilePhotoPath: 1, group: 1, roles: 1, status: 1, country: 1, createdAt: 1, lastSeen: 1, legacyId: 1 })
+    User.find(filter, { name: 1, email: 1, profilePhotoPath: 1, group: 1, roles: 1, status: 1, country: 1, oauthId: 1, createdAt: 1, lastSeen: 1, legacyId: 1 })
       .sort(t.sort)
       .skip(t.skip)
       .limit(t.limit)

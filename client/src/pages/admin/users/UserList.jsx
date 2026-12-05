@@ -56,7 +56,7 @@ export default function UserList() {
   const applyFilters = table.tableProps.onQueryChange;
   const active = FILTER_KEYS.filter((k) => table.query[k]);
 
-  const countryOptions = useMemo(() => (options?.countries || []).map((c) => ({ value: c, label: c })), [options]);
+  const countryOptions = useMemo(() => [{ value: 'unknown', label: 'Unknown (not set / Google sign-up)' }, ...(options?.countries || []).map((c) => ({ value: c, label: c }))], [options]);
   const groupOptions = useMemo(() => (options?.groups || []).map((g) => ({ value: g, label: groupLabel(g) })), [options]);
   const statusOptions = useMemo(() => (options?.statuses || []).map((s) => ({ value: s, label: STATUS_LABELS[s] || s })), [options]);
 
@@ -138,7 +138,7 @@ export default function UserList() {
       ),
     },
     { key: 'group', label: 'Group', sortable: true, render: (u) => groupLabel(u.group) },
-    { key: 'country', label: 'Country', sortable: true, render: (u) => u.country || '—' },
+    { key: 'country', label: 'Country', sortable: true, render: (u) => u.country || <span className="text-muted">Unknown</span> },
     { key: 'status', label: 'Status', sortable: true, render: (u) => <StatusPill value={u.status}>{STATUS_LABELS[u.status] || u.status || '—'}</StatusPill> },
     { key: 'createdAt', label: 'Registered On', sortable: true, render: (u) => formatDateTime(u.createdAt, me?.timezone) },
     { key: 'lastSeen', label: 'Last Seen', sortable: true, render: (u) => (u.lastSeen ? formatDateTime(u.lastSeen, me?.timezone) : 'Never') },
