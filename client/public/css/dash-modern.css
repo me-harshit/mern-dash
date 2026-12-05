@@ -36,6 +36,7 @@
   --dm-tab-text: #5b6870;
   --dm-promo-text: #5c4352;
   --dm-accent: #215d7b;   /* brand blue as TEXT (lighter in dark mode) */
+  --dm-chart-1: #1b6fa0;  /* chart bars: brand-family blue, validated (chroma/contrast) for light */
   --dm-accent-2: #a6477f; /* brand pink as TEXT */
   --dm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dm-shadow-lg: 0 18px 40px -16px rgba(40, 50, 55, 0.35);
@@ -907,6 +908,40 @@ body.app .dm-terms p, body.app .dm-terms li, body.app .dm-terms span, body.app .
   .dm-project-grid { grid-template-columns: 1fr; }
 }
 
+/* ── Admin dashboard ── */
+.dm-kpi-note { font-size: 12px; color: var(--dm-muted); line-height: 1.4; margin-top: 2px; }
+.dm-chart-head { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+.dm-chart-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.dm-chart-year { width: 110px; }
+.dm-chart-body { transition: opacity 0.2s; }
+.dm-chart-body.is-loading { opacity: 0.45; pointer-events: none; }
+.dm-glance { display: grid; gap: 2px; margin: 6px 0 0; }
+.dm-glance > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--dm-line); }
+.dm-glance > div:last-child { border-bottom: 0; }
+.dm-glance dt { font-weight: 400; color: var(--dm-ink-2); font-size: 13.5px; }
+.dm-glance dd { margin: 0; font-weight: 600; font-size: 17px; color: var(--dm-ink); font-variant-numeric: tabular-nums; }
+.dm-feed-card .card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dm-feed-card .card-title { display: flex; align-items: center; gap: 10px; margin: 0; }
+.dm-feed-icon { color: var(--dm-accent); font-size: 15px; }
+.dm-feed-all { font-size: 12.5px; font-weight: 600; color: var(--dm-accent); white-space: nowrap; text-decoration: none; }
+.dm-feed-all i { font-size: 11px; transition: transform 0.2s var(--dm-ease); }
+.dm-feed-all:hover i { transform: translateX(3px); }
+.dm-feed { list-style: none; margin: 0 -22px; padding: 0; }
+.dm-feed li { display: flex; align-items: center; gap: 12px; padding: 11px 22px; border-top: 1px solid var(--dm-line); }
+.dm-feed li:first-child { border-top: 0; }
+.dm-feed-tile { width: 36px; height: 36px; font-size: 15px; flex: none; }
+.dm-feed-main { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.dm-feed-title { font-size: 13.5px; font-weight: 600; color: var(--dm-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-feed-muted { font-weight: 400; color: var(--dm-muted); }
+.dm-feed-sub { font-size: 12px; color: var(--dm-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dm-feed-side { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.dm-feed-pills { display: flex; gap: 6px; }
+.dm-feed-time { font-size: 11.5px; color: var(--dm-muted); white-space: nowrap; }
+@media (max-width: 480px) {
+  .dm-feed li { flex-wrap: wrap; }
+  .dm-feed-side { flex-direction: row; align-items: center; width: 100%; padding-left: 48px; justify-content: space-between; }
+}
+
 /* ═══════════════════════════ DARK MODE ═══════════════════════════
  * <html data-theme="dark"> (set by src/lib/theme.js + the inline script in index.html).
  * 1) the tokens above get dark values — every .dm-* rule follows automatically;
@@ -939,6 +974,7 @@ body.app .dm-terms p, body.app .dm-terms li, body.app .dm-terms span, body.app .
   --dm-tab-text: #a3b1b9;
   --dm-promo-text: #d9bccd;
   --dm-accent: #7db6d3;
+  --dm-chart-1: #3489bd;
   --dm-accent-2: #e29cc6;
   --dm-green: #63cf8c;
   --dm-green-50: rgba(56, 203, 137, 0.14);

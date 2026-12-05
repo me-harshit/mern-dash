@@ -47,7 +47,7 @@ export function CountUp({ value, format = (n) => Math.round(n).toLocaleString('e
  * "View →" when it links. Shows a skeleton while `loading`. `tone`: blue (default) | pink | green | amber
  * (`pink` kept for the legacy call sites). `col` = the Bootstrap column wrapper.
  */
-export function StatCard({ icon, pink = false, tone, value, format, title, to, loading = false, index = 0, col = 'col-lg-6 col-md-12 col-sm-12' }) {
+export function StatCard({ icon, pink = false, tone, value, format, title, note, to, loading = false, index = 0, col = 'col-lg-6 col-md-12 col-sm-12' }) {
   const t = tone || (pink ? 'pink' : 'blue');
   const inner = (
     <>
@@ -59,6 +59,7 @@ export function StatCard({ icon, pink = false, tone, value, format, title, to, l
       </span>
       <span className="dm-kpi-value">{loading ? <Skeleton width={72} height={28} /> : <CountUp value={value} format={format} />}</span>
       <span className="dm-kpi-label">{title}</span>
+      {note && <span className="dm-kpi-note">{loading ? <Skeleton width={120} height={12} /> : note}</span>}
     </>
   );
   const props = { className: 'dm-kpi dm-rise', style: { '--i': index } };

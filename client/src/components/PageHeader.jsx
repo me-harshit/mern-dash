@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 /**
  * Page header: breadcrumb above the title, actions on the right (2026 redesign of the legacy page-header).
@@ -7,12 +7,13 @@ import { Link } from 'react-router-dom';
  */
 // eslint-disable-next-line no-unused-vars
 export default function PageHeader({ title, crumbs = [], icon, actions }) {
+  const admin = useLocation().pathname.startsWith('/admin');
   return (
     <div className="dm-page-head">
       <div>
         <ol className="dm-crumbs" aria-label="Breadcrumb">
           <li>
-            <Link to="/account/dashboard">Account</Link>
+            <Link to={admin ? '/admin/dashboard' : '/account/dashboard'}>{admin ? 'Admin' : 'Account'}</Link>
           </li>
           {crumbs.map((c, i) => {
             const last = i === crumbs.length - 1;

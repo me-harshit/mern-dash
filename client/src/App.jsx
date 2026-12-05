@@ -36,6 +36,8 @@ import ProjectDetails from './pages/account/projects/ProjectDetails.jsx';
 import ProjectRegistration from './pages/account/projects/ProjectRegistration.jsx';
 import ProjectSteps from './pages/account/projects/ProjectSteps.jsx';
 import { ProjectApplied, ProjectWorkspace } from './pages/account/projects/ProjectByLegacyId.jsx';
+import AdminDashboard from './pages/admin/AdminDashboard.jsx';
+import { ADMIN_PLACEHOLDERS } from './layouts/sidebarMenu.js';
 import { captureReferral } from './lib/referral.js';
 
 // Sidebar pages not ported yet (legacy URLs kept so links match the live site).
@@ -103,6 +105,22 @@ export default function App() {
         <Route path="application-steps/:uniqueId" element={<ProjectSteps />} />
         <Route path="assign-project/:id" element={<ProjectWorkspace />} />
         {PENDING.map(([path, title, icon]) => (
+          <Route key={path} path={path} element={<ComingSoon title={title} icon={icon} />} />
+        ))}
+      </Route>
+
+      {/* Admin panel — legacy /admin/* (role:admin) */}
+      <Route
+        path="/admin"
+        element={
+          <ProtectedRoute roles={['admin']}>
+            <AppLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Navigate to="dashboard" replace />} />
+        <Route path="dashboard" element={<AdminDashboard />} />
+        {ADMIN_PLACEHOLDERS.map(({ path, title, icon }) => (
           <Route key={path} path={path} element={<ComingSoon title={title} icon={icon} />} />
         ))}
       </Route>

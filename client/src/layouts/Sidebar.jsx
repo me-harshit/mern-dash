@@ -17,7 +17,7 @@ export default function Sidebar({ user, nav, collapsed, onToggleCollapsed, onNav
   return (
     <aside className="dm-side" aria-label="Main navigation">
       <div className="dm-brand-row">
-        <Link className="dm-brand" to="/account/dashboard" onClick={onNavigate} aria-label="Dash GTS home">
+        <Link className="dm-brand" to={location.pathname.startsWith('/admin') ? '/admin/dashboard' : '/account/dashboard'} onClick={onNavigate} aria-label="Dash GTS home">
           <img className="dm-brand-logo" src="/brand/logo.svg" alt="GTS Dash" />
           <img className="dm-brand-icon" src="/brand/favicon-192.png" alt="" aria-hidden="true" />
         </Link>
@@ -117,7 +117,7 @@ function SubMenu({ item, open, collapsed, onToggle, onNavigate }) {
         <ul>
           {item.children.map((c) => (
             <li key={c.to}>
-              <NavLink to={c.to} className={({ isActive }) => `dm-sub-item${isActive ? ' active' : ''}`} onClick={onNavigate} tabIndex={open ? 0 : -1}>
+              <NavLink to={c.to} end className={({ isActive }) => `dm-sub-item${isActive ? ' active' : ''}`} onClick={onNavigate} tabIndex={open ? 0 : -1}>
                 {c.label}
               </NavLink>
             </li>

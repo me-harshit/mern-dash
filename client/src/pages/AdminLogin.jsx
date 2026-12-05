@@ -27,8 +27,7 @@ export default function AdminLogin() {
     try {
       // portal 'admin': the server refuses non-admin accounts (legacy adminStore)
       await login(email, password, 'admin');
-      // Admin panel isn't ported yet; admins also have the user dashboard in legacy.
-      navigate('/account/dashboard', { replace: true });
+      navigate('/admin/dashboard', { replace: true });
     } catch (err) {
       setError(err.response?.data?.error || 'Login failed. Please try again.');
     } finally {

@@ -9,8 +9,9 @@ const PROFILE_EDIT = '/account/dashboard/edit';
  *  - auth                    → /login
  *  - verified (email)        → /verify-email   (skip with allowUnverified)
  *  - CheckProfileCompletion  → /account/dashboard/edit with the legacy warning (role `user` only)
+ *  - role (optional)         → users without one of these roles go to /account/dashboard (legacy role:admin group)
  */
-export default function ProtectedRoute({ children, allowUnverified = false }) {
+export default function ProtectedRoute({ children, allowUnverified = false, roles }) {
   const { user, config, loading } = useAuth();
   const location = useLocation();
 
@@ -32,6 +33,10 @@ export default function ProtectedRoute({ children, allowUnverified = false }) {
         replace
       />
     );
+  }
+
+  if (roles && !(user.roles || []).some((r) => roles.includes(r))) {
+    return <Navigate to="/account/dashboard" replace />;
   }
 
   return children;

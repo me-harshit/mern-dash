@@ -7,11 +7,91 @@ export const hasRole = (user, ...roles) => (user?.roles || []).some((r) => roles
 
 const ucfirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 
+/**
+ * Admin panel menu (legacy nav-aside @role('admin') part; legacy URLs kept). `built: false` pages render the
+ * ComingSoon placeholder (App.jsx reads ADMIN_PLACEHOLDERS). Left out for now: Projects (on hold), Upwork,
+ * Mailing System, and legacy-installer pages (Activation, Upgrade Software, Database Backup, TTS studio settings).
+ */
+export const ADMIN_MENU = [
+  { key: 'admin-dashboard', to: '/admin/dashboard', icon: 'fa-regular fa-chart-tree-map', label: 'Admin Dashboard', built: true },
+  {
+    key: 'admin-users',
+    icon: 'fa-regular fa-users-gear',
+    label: 'User Management',
+    children: [
+      { to: '/admin/accounts/list', label: 'User List' },
+      { to: '/admin/accounts/activity', label: 'Activity Monitoring' },
+      { to: '/admin/user-projects-permission-request', label: 'Project Permissions' },
+    ],
+  },
+  {
+    key: 'admin-assessment',
+    icon: 'fa-regular fa-clipboard-check',
+    label: 'Assessment',
+    children: [
+      { to: '/admin/assessment', label: 'Assessment Dashboard' },
+      { to: '/admin/assessment/create', label: 'Create Assessment' },
+      { to: '/admin/assessment/result', label: 'Assessment Results' },
+      { to: '/admin/assessment/candidate', label: 'Assessment Candidates' },
+    ],
+  },
+  {
+    key: 'admin-finance',
+    icon: 'fa-regular fa-sack-dollar',
+    label: 'Finance',
+    children: [
+      { to: '/admin/referral/payouts', label: 'Referral Payouts' },
+      { to: '/admin/referral/settings', label: 'Referral System' },
+      { to: '/admin/invoices', label: 'Invoices' },
+    ],
+  },
+  { key: 'admin-support', to: '/admin/support', icon: 'fa-regular fa-headset', label: 'Support Requests' },
+  {
+    key: 'admin-notifications',
+    icon: 'fa-regular fa-bullhorn',
+    label: 'Notifications',
+    children: [
+      { to: '/admin/notifications', label: 'Mass Notifications' },
+      { to: '/admin/notifications/system', label: 'System Notifications' },
+    ],
+  },
+  {
+    key: 'admin-frontend',
+    icon: 'fa-regular fa-browser',
+    label: 'Frontend',
+    children: [
+      { to: '/admin/settings/blog', label: 'Blogs' },
+      { to: '/admin/settings/faq', label: 'FAQs' },
+      { to: '/admin/settings/terms', label: 'Pages' },
+    ],
+  },
+  {
+    key: 'admin-settings',
+    icon: 'fa-regular fa-sliders',
+    label: 'Settings',
+    children: [
+      { to: '/admin/settings/global', label: 'Global Settings' },
+      { to: '/admin/settings/registration', label: 'Registration Settings' },
+      { to: '/admin/settings/smtp', label: 'SMTP Settings' },
+    ],
+  },
+];
+
+/** Admin pages not built yet → { path (relative to /admin), title, icon } for ComingSoon routes. */
+export const ADMIN_PLACEHOLDERS = ADMIN_MENU.flatMap((m) =>
+  m.children ? m.children.map((c) => ({ path: c.to.slice('/admin/'.length), title: c.label, icon: m.icon })) : m.built ? [] : [{ path: m.to.slice('/admin/'.length), title: m.label, icon: m.icon }],
+);
+
 export function buildMenu(user, nav) {
   const items = [];
   const add = (cond, item) => cond && items.push(item);
 
-  add(hasRole(user, 'admin'), { key: 'cat-account', category: 'My Account' });
+  if (hasRole(user, 'admin')) {
+    items.push({ key: 'cat-admin', category: 'Admin Panel' });
+    // eslint-disable-next-line no-unused-vars
+    ADMIN_MENU.forEach(({ built, ...item }) => items.push(item));
+  }
+  add(hasRole(user, 'admin'), { key: 'cat-account', category: 'My Account', className: 'mt-4' });
   add(hasRole(user, 'user', 'subscriber') && !hasRole(user, 'admin'), {
     key: 'cat-account',
     category: 'My Account',
@@ -44,7 +124,7 @@ export function buildMenu(user, nav) {
     badge: nav?.unreadNotifications || 0,
   });
 
-  add(hasRole(user, 'user', 'admin'), { key: 'cat-projects', category: 'Projects Section' });
+  add(hasRole(user, 'user') || Boolean(nav?.hasProjectPermissions), { key: 'cat-projects', category: 'Projects Section' });
   add(isUser, {
     key: 'projects',
     id: 'projects',
