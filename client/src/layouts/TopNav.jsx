@@ -5,7 +5,7 @@ import { api } from '../lib/api.js';
 import { diffForHumans, ucfirst } from '../lib/user.js';
 import { Avatar, Dropdown, Skeleton, useToast } from '../components/ui/index.js';
 import { buildMenu, hasRole } from './sidebarMenu.js';
-import ThemeToggle, { ThemeChoice } from '../components/ThemeToggle.jsx';
+import { ThemeChoice } from '../components/ThemeToggle.jsx';
 
 /**
  * Top bar (2026 redesign of legacy nav-top.blade.php): phone menu toggle, "jump to page" search,
@@ -19,7 +19,6 @@ export default function TopNav({ user, nav, reloadNav, onOpenSidebar }) {
       </button>
       <JumpTo user={user} nav={nav} />
       <div className="dm-top-spacer" />
-      <ThemeToggle />
       <NotificationsMenu unread={nav?.unreadNotifications || 0} reloadNav={reloadNav} />
       <ProfileMenu user={user} />
     </header>
