@@ -12,6 +12,7 @@ export { Modal, ConfirmDialog, Dropdown, UnsavedChangesPrompt } from './Overlay.
 export { ToastProvider, useToast } from './Toast.jsx';
 export { SignaturePad } from './Signature.jsx';
 export { BarChart } from './Chart.jsx';
+export { WorldMap } from './WorldMap.jsx';
 export {
   FormField,
   Input,

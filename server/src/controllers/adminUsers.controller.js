@@ -90,7 +90,6 @@ export const overview = asyncHandler(async (req, res) => {
     User.aggregate([
       { $group: { _id: { $ifNull: ['$country', ''] }, n: { $sum: 1 } } },
       { $sort: { n: -1, _id: 1 } },
-      { $limit: 31 },
     ]),
     User.aggregate([
       { $match: { createdAt: { $gte: monthStart(year, 1, tz), $lt: monthStart(year + 1, 1, tz) } } },
@@ -106,7 +105,7 @@ export const overview = asyncHandler(async (req, res) => {
     totals: { total, subscribers, online, today, verified },
     groups: byGroup.map((g) => ({ key: g._id, count: g.n })),
     statuses: byStatus.map((s) => ({ key: s._id, count: s.n })),
-    countries: countries.filter((c) => c._id).slice(0, 30).map((c) => ({ country: c._id, count: c.n })),
+    countries: countries.filter((c) => c._id).map((c) => ({ country: c._id, count: c.n })), // all (map + top list)
     noCountry: countries.find((c) => !c._id)?.n || 0,
     monthly: Array.from({ length: 12 }, (_, i) => byMonth.find((r) => r._id === i + 1)?.n || 0),
   });

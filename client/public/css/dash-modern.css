@@ -37,6 +37,8 @@
   --dm-promo-text: #5c4352;
   --dm-accent: #215d7b;   /* brand blue as TEXT (lighter in dark mode) */
   --dm-chart-1: #1b6fa0;  /* chart bars: brand-family blue, validated (chroma/contrast) for light */
+  /* map (WorldMap): 0 = no users, 1…5 sequential light→dark (validated ordinal ramp vs #fff) */
+  --ui-map-0: #e4eaee; --ui-map-1: #86b9d9; --ui-map-2: #549ac7; --ui-map-3: #2b7bb0; --ui-map-4: #1b5f8c; --ui-map-5: #0e4466;
   --dm-accent-2: #a6477f; /* brand pink as TEXT */
   --dm-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --dm-shadow-lg: 0 18px 40px -16px rgba(40, 50, 55, 0.35);
@@ -1014,6 +1016,14 @@ button.dm-menu-item { width: 100%; border: 0; background: transparent; text-alig
 @keyframes dm-grow { from { transform: scaleX(0); } }
 @media (max-width: 640px) { .dm-filter { max-width: none; } }
 
+.dm-rank-value small { font-weight: 500; color: var(--dm-muted); }
+.dm-country-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.dm-country-head h4 { margin: 0; font-size: 13px; font-weight: 600; color: var(--dm-ink); }
+.dm-link-btn { border: 0; background: none; padding: 2px 0; font-size: 12px; font-weight: 600; color: var(--dm-accent); cursor: pointer; }
+.dm-link-btn:hover { text-decoration: underline; }
+.dm-country-list { max-height: 400px; overflow-y: auto; padding-right: 6px; overscroll-behavior: contain; }
+@media (max-width: 1199.98px) { .dm-country-list { max-height: 320px; } }
+
 /* ── "Login as user" banner (ImpersonationBanner.jsx) ── */
 .dm-imp { position: relative; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
   padding: 10px 24px; background: var(--dm-pink); color: #fff; font-size: 13px; line-height: 1.4; }
@@ -1059,6 +1069,8 @@ button.dm-menu-item { width: 100%; border: 0; background: transparent; text-alig
   --dm-promo-text: #d9bccd;
   --dm-accent: #7db6d3;
   --dm-chart-1: #3489bd;
+  /* dark: more users = brighter (validated vs #141d22) */
+  --ui-map-0: #25323a; --ui-map-1: #1d5478; --ui-map-2: #256f9e; --ui-map-3: #3489bd; --ui-map-4: #62a9d6; --ui-map-5: #9ccbea;
   --dm-accent-2: #e29cc6;
   --dm-green: #63cf8c;
   --dm-green-50: rgba(56, 203, 137, 0.14);
