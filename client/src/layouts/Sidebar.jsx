@@ -16,10 +16,12 @@ export default function Sidebar({ user, nav, collapsed, onToggleCollapsed, onNav
 
   return (
     <aside className="dm-side" aria-label="Main navigation">
-      <Link className="dm-brand" to="/account/dashboard" onClick={onNavigate} aria-label="Dash GTS home">
-        <img className="dm-brand-logo" src="/brand/logo.svg" alt="GTS Dash" />
-        <img className="dm-brand-icon" src="/brand/favicon-192.png" alt="" aria-hidden="true" />
-      </Link>
+      <div className="dm-brand-row">
+        <Link className="dm-brand" to="/account/dashboard" onClick={onNavigate} aria-label="Dash GTS home">
+          <img className="dm-brand-logo" src="/brand/logo.svg" alt="GTS Dash" />
+          <img className="dm-brand-icon" src="/brand/favicon-192.png" alt="" aria-hidden="true" />
+        </Link>
+      </div>
 
       <ul className="dm-nav">
         {menu.map((item) => {
@@ -57,15 +59,18 @@ export default function Sidebar({ user, nav, collapsed, onToggleCollapsed, onNav
                 title={collapsed ? item.label : undefined}
                 onClick={onNavigate}
               >
-                <i className={`dm-nav-icon ${item.icon}`} aria-hidden="true" />
-                <span className="dm-label">{item.label}</span>
-                {item.badge ? <span className="dm-badge">{item.badge > 99 ? '99+' : item.badge}</span> : null}
+                {({ isActive }) => (
+                  <>
+                    <NavIcon icon={item.icon} active={isActive} />
+                    <span className="dm-label">{item.label}</span>
+                    {item.badge ? <span className="dm-badge">{item.badge > 99 ? '99+' : item.badge}</span> : null}
+                  </>
+                )}
               </NavLink>
             </li>
           );
         })}
       </ul>
-
       <div className="dm-side-spacer" />
 
       {hasRole(user, 'user') && (
@@ -78,7 +83,13 @@ export default function Sidebar({ user, nav, collapsed, onToggleCollapsed, onNav
         </div>
       )}
 
-      <button type="button" className="dm-collapse" onClick={onToggleCollapsed} aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}>
+      <button
+        type="button"
+        className="dm-collapse"
+        onClick={onToggleCollapsed}
+        aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+        title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+      >
         <i className="fa-solid fa-angles-left" aria-hidden="true" />
         <span>Collapse</span>
       </button>
@@ -98,7 +109,7 @@ function SubMenu({ item, open, collapsed, onToggle, onNavigate }) {
         title={collapsed ? item.label : undefined}
         onClick={onToggle}
       >
-        <i className={`dm-nav-icon ${item.icon}`} aria-hidden="true" />
+        <NavIcon icon={item.icon} active={active} />
         <span className="dm-label">{item.label}</span>
         <i className="dm-chevron fa-solid fa-chevron-right" aria-hidden="true" />
       </button>
@@ -114,5 +125,14 @@ function SubMenu({ item, open, collapsed, onToggle, onNavigate }) {
         </ul>
       </div>
     </li>
+  );
+}
+
+/** Outline icon in a soft tile; filled (fa-solid) when the item is the current page. */
+function NavIcon({ icon, active }) {
+  return (
+    <span className="dm-nav-icon" aria-hidden="true">
+      <i className={active ? icon.replace('fa-regular', 'fa-solid') : icon} />
+    </span>
   );
 }
