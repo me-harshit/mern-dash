@@ -78,11 +78,16 @@ export default function ProjectShow() {
             <span>{m.typeLabel}</span>
             {m.uniqueId && <span>· ID {m.uniqueId}</span>}
             {m.legacyId != null && <span>· legacy #{m.legacyId}</span>}
-            {p.workType === 'collection' && m.folders > 0 && (
-              <Link to={`/admin/work/collection/${m.uniqueId || m.id}`} className="ml-auto">
-                <i className="fa-regular fa-list-check mr-1" /> Review uploads ({m.folders} folders)
+            <span className="ml-auto dm-head-links">
+              <Link to={`/admin/projects/${m.id}/report`}>
+                <i className="fa-regular fa-chart-column mr-1" /> Report
               </Link>
-            )}
+              {p.workType === 'collection' && m.folders > 0 && (
+                <Link to={`/admin/work/collection/${m.uniqueId || m.id}`}>
+                  <i className="fa-regular fa-list-check mr-1" /> Review uploads ({m.folders} folders)
+                </Link>
+              )}
+            </span>
           </p>
 
           <div className="row">

@@ -32,8 +32,10 @@ export const ADMIN_MENU = [
     icon: 'fa-regular fa-diagram-project',
     label: 'Projects',
     children: [
-      { to: '/admin/projects', label: 'All Projects', built: true, match: /^\/admin\/(projects\/?$|projects\/[a-f\d]{24}(\/|$)|project-instruction|project-report-data|work\/)/ },
+      { to: '/admin/projects', label: 'All Projects', built: true, match: /^\/admin\/(projects\/?$|projects\/[a-f\d]{24}(\/(?!report)|$)|project-instruction|work\/)/ },
       { to: '/admin/projects/new', label: 'Create Project', built: true },
+      // legacy "Projects Report Data"; a project's own report keeps it highlighted
+      { to: '/admin/projects/report', label: 'Project Report', built: true, match: /^\/admin\/(projects\/report|projects\/[a-f\d]{24}\/report|project-report-data)/ },
     ],
   },
   {

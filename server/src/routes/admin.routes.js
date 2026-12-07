@@ -10,6 +10,7 @@ import * as support from '../controllers/adminSupport.controller.js';
 import * as projects from '../controllers/adminProjects.controller.js';
 import * as finance from '../controllers/adminFinance.controller.js';
 import * as qcTeams from '../controllers/adminQcTeams.controller.js';
+import * as reports from '../controllers/adminReports.controller.js';
 import { qcTeamSchema } from '../validators/adminQc.validators.js';
 import { invoiceCsvUpload } from '../config/uploads.js';
 import { projectSchema } from '../validators/adminProjects.validators.js';
@@ -65,6 +66,11 @@ router.get('/projects/:id', projects.show);
 router.put('/projects/:id', validate(projectSchema), projects.update);
 router.post('/projects/:id/status', projects.setStatus);
 router.delete('/projects/:id', projects.remove);
+
+// Projects → Report (legacy Projects Report Data + folder report)
+router.get('/reports/projects', reports.projects);
+router.get('/reports/projects/:id', reports.project);
+router.get('/reports/projects/:id/:tab', reports.projectTab);
 
 // QC Management → QC Teams
 router.get('/qc-teams/options', qcTeams.options);

@@ -1638,3 +1638,32 @@ ul.dm-plain-list { list-style: none; padding-left: 0; }
 .dm-qc-bar-text strong { font-weight: 600; color: var(--dm-ink); }
 .dm-qc-bar-text small, .dm-qc-bar-act small { color: var(--dm-muted); font-size: 12.5px; }
 .dm-qc-bar-act { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* ===== Project report: review bar, applicant funnel ===== */
+:root { --dm-seg-ok: #2f9e5b; --dm-seg-bad: #d6455d; --dm-seg-off: #9aa3b5; --dm-seg-wait: #f0b23a; }
+:root[data-theme='dark'] { --dm-seg-ok: #3fb872; --dm-seg-bad: #e8687e; --dm-seg-off: #66708a; --dm-seg-wait: #e0a43a; }
+.dm-rbar { display: inline-flex; flex-direction: column; gap: 4px; min-width: 150px; width: 100%; max-width: 260px; }
+.dm-rbar-track { display: flex; height: 8px; border-radius: 6px; overflow: hidden; background: var(--dm-surface-2); }
+.dm-rbar-track > span { height: 100%; }
+.dm-rbar-track > span + span { box-shadow: inset 1px 0 0 var(--dm-surface); }
+.dm-rbar-accepted { background: var(--dm-seg-ok); }
+.dm-rbar-rejected { background: var(--dm-seg-bad); }
+.dm-rbar-discarded { background: var(--dm-seg-off); }
+.dm-rbar-review { background: var(--dm-seg-wait); }
+.dm-rbar small { color: var(--dm-muted); font-size: 11.5px; }
+.dm-rbar-compact { min-width: 120px; max-width: 180px; }
+.card > .card-body > .dm-rbar { max-width: none; }
+.card > .card-body > .dm-rbar .dm-rbar-track { height: 12px; }
+.dm-funnel { display: flex; flex-direction: column; gap: 1px; white-space: nowrap; font-size: 13px; color: var(--dm-ink-2); }
+.dm-funnel strong { color: var(--dm-ink); font-weight: 600; }
+.dm-funnel small { color: var(--dm-muted); font-size: 12px; }
+.dm-funnel-ok { color: var(--dm-green); font-weight: 600; }
+.dm-funnel-wait { color: var(--dm-amber); font-weight: 600; }
+.dm-head-links { display: inline-flex; gap: 16px; flex-wrap: wrap; }
+.dm-rbar-legend { display: inline-flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 6px; font-size: 12px; color: var(--dm-muted); }
+.dm-rbar-legend > span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dm-rbar-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; }
+.dm-funnel b.dm-funnel-ok { color: var(--dm-green); }
+.dm-funnel b.dm-funnel-wait { color: var(--dm-amber); }
+:root[data-theme='dark'] .dm-funnel b.dm-funnel-ok { color: var(--dm-seg-ok); }
+:root[data-theme='dark'] .dm-funnel b.dm-funnel-wait { color: var(--dm-seg-wait); }

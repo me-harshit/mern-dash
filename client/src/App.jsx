@@ -50,6 +50,8 @@ import AdminProjectList from './pages/admin/projects/ProjectList.jsx';
 import AdminProjectForm from './pages/admin/projects/ProjectForm.jsx';
 import AdminProjectShow from './pages/admin/projects/ProjectShow.jsx';
 import AdminQcTeamList from './pages/admin/qc/QcTeamList.jsx';
+import AdminProjectReport from './pages/admin/reports/ProjectReport.jsx';
+import AdminProjectReportDetail from './pages/admin/reports/ProjectReportDetail.jsx';
 import AdminQcTeamForm from './pages/admin/qc/QcTeamForm.jsx';
 import CollectionSubmissions from './pages/account/work/collection/CollectionSubmissions.jsx';
 import ReviewHome from './pages/review/collection/ReviewHome.jsx';
@@ -164,6 +166,8 @@ export default function App() {
         {/* Projects — legacy /admin/project-instruction + /admin/project-report-data, merged */}
         <Route path="projects" element={<AdminProjectList />} />
         <Route path="projects/new" element={<AdminProjectForm key="new" />} />
+        <Route path="projects/report" element={<AdminProjectReport />} />
+        <Route path="projects/:id/report" element={<AdminProjectReportDetail />} />
         <Route path="projects/:id/edit" element={<AdminProjectForm key="edit" />} />
         <Route path="projects/:id" element={<AdminProjectShow />} />
         {/* QC Management */}
@@ -171,7 +175,7 @@ export default function App() {
         <Route path="qc-teams/new" element={<AdminQcTeamForm key="new" />} />
         <Route path="qc-teams/:id/edit" element={<AdminQcTeamForm key="edit" />} />
         <Route path="project-instruction" element={<Navigate to="/admin/projects" replace />} />
-        <Route path="project-report-data" element={<Navigate to="/admin/projects" replace />} />
+        <Route path="project-report-data" element={<Navigate to="/admin/projects/report" replace />} />
         {/* Support Requests — legacy /admin/support */}
         <Route path="support" element={<AdminSupportList />} />
         <Route path="support/:ticketId/show" element={<AdminSupportShow />} />

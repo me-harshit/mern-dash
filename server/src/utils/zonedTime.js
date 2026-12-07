@@ -68,3 +68,13 @@ export async function registrationYears(User, tz) {
   for (let y = now.year; y >= Math.min(firstYear, now.year); y--) years.push(y);
   return years;
 }
+
+/** Midnight of 'YYYY-MM-DD' in `tz` (null when the text isn't a date); `plusDays` 1 = the next midnight (end of an inclusive range). */
+export function dayStart(text, tz, plusDays = 0) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text || ''));
+  if (!m) return null;
+  const guess = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]) + plusDays));
+  if (Number.isNaN(guess.getTime())) return null;
+  const first = new Date(guess.getTime() - tzOffset(guess, tz));
+  return new Date(guess.getTime() - tzOffset(first, tz));
+}

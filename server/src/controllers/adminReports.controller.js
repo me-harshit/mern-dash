@@ -1,0 +1,409 @@
+import mongoose from 'mongoose';
+import { Project, ProjectApplication } from '../models/Project.js';
+import { User } from '../models/User.js';
+import { Folder, STORE_LIST } from '../models/Collection.js';
+import { ApiError, asyncHandler } from '../utils/ApiError.js';
+import { plainText } from '../utils/html.js';
+import { PER_PAGE, MAX_ALL } from '../utils/tableQuery.js';
+import { tzOf, dayStart } from '../utils/zonedTime.js';
+import { workTypeFilter, workTypeOf, workTypeLabel } from '../data/workTypes.js';
+import { FOLDER_STATUS_LABEL } from './collectionWork.controller.js';
+
+/**
+ * Admin → Projects → Report (/admin/projects/report) — replaces legacy "Projects Report Data" (Admin\ProjectReportData: active +
+ * test projects with users applied / approved, date inputs that were never applied) and the folder report (Admin\ReportController
+ * project(): every folder with worker, QC, images, accepted, rejected and a "QA %" that was really the share still in review,
+ * images only).
+ *
+ *   GET /api/admin/reports/projects            totals + one row per project (applicant funnel, files, review progress)
+ *   GET /api/admin/reports/projects/:id        one project: the same figures
+ *   GET /api/admin/reports/projects/:id/:tab   workers | qc | folders tables
+ * Every list takes ?from&to (YYYY-MM-DD, admin's timezone; applications by apply date, files by upload date), the DataTable
+ * params (page, perPage, q, sort, dir) and ?format=csv for a download of every row.
+ * Upload / review figures exist for Collection projects (the only work module built); other work types show applicants only.
+ */
+const { ObjectId } = mongoose.Types;
+const FILE_KEY = { Pending: 'review', active: 'accepted', inactive: 'rejected', discard: 'discarded' };
+const DONE_FOLDER = ['complete', 'paid'];
+const emptyFiles = () => ({ files: 0, review: 0, accepted: 0, rejected: 0, discarded: 0 });
+const rate = (a, r) => (a + r ? Math.round((a / (a + r)) * 1000) / 10 : null); // % accepted of decided (discarded left out)
+const pct = (n, d) => (d ? Math.round((n / d) * 1000) / 10 : null);
+
+function rangeOf(req) {
+  const tz = tzOf(req.user);
+  const from = dayStart(req.query.from, tz);
+  const to = dayStart(req.query.to, tz, 1);
+  if (from && to && from >= to) throw new ApiError(422, 'The start date must be before the end date.', { from: ['The start date must be before the end date.'] });
+  const createdAt = {};
+  if (from) createdAt.$gte = from;
+  if (to) createdAt.$lt = to;
+  return Object.keys(createdAt).length ? { createdAt } : {};
+}
+
+/** Sort / search / page rows built in memory, same contract as utils/tableQuery.js (+ CSV). */
+function sendTable(req, res, rows, { sortable, defaultSort, defaultDir = 'desc', search, csv }, extra = {}) {
+  const q = req.query;
+  const text = typeof q.q === 'string' ? q.q.trim().toLowerCase().slice(0, 100) : '';
+  let out = text ? rows.filter((r) => search(r).toLowerCase().includes(text)) : rows;
+  const key = sortable.includes(q.sort) ? q.sort : defaultSort;
+  const dir = q.dir === 'asc' ? 1 : q.dir === 'desc' ? -1 : defaultDir === 'asc' ? 1 : -1;
+  const val = (r) => (r[key] == null ? -Infinity : r[key] instanceof Date ? r[key].getTime() : r[key]);
+  out = [...out].sort((a, b) => {
+    const x = val(a);
+    const y = val(b);
+    if (typeof x === 'string' || typeof y === 'string') return String(x).localeCompare(String(y)) * dir;
+    return (x - y) * dir;
+  });
+  if (q.format === 'csv') {
+    const cell = (v) => {
+      let s = v == null ? '' : v instanceof Date ? v.toISOString() : String(v);
+      if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = `'${s}`; // no spreadsheet formulas from user text
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const lines = [csv.map((c) => cell(c[0])).join(','), ...out.map((r) => csv.map((c) => cell(c[1](r))).join(','))];
+    res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${csv.filename || 'report'}.csv"` });
+    return res.send(`﻿${lines.join('\r\n')}`);
+  }
+  const all = q.perPage === 'all';
+  const perPage = all ? MAX_ALL : PER_PAGE.includes(Number(q.perPage)) ? Number(q.perPage) : PER_PAGE[0];
+  const page = Math.max(1, parseInt(q.page, 10) || 1);
+  res.json({ ...extra, rows: out.slice((page - 1) * perPage, page * perPage), total: out.length, page, perPage: all ? 'all' : perPage, pages: Math.max(1, Math.ceil(out.length / perPage)) });
+}
+
+/** { "<folderId>": { files, review, accepted, rejected, discarded, last } } for files uploaded in the range. */
+async function filesByFolder(folderIds, range) {
+  const out = {};
+  if (!folderIds.length) return out;
+  const rows = await Promise.all(
+    STORE_LIST.map(({ model }) =>
+      model.aggregate([{ $match: { folderId: { $in: folderIds }, ...range } }, { $group: { _id: { f: '$folderId', s: '$status' }, n: { $sum: 1 }, last: { $max: '$createdAt' } } }])
+    )
+  );
+  for (const r of rows.flat()) {
+    const c = (out[String(r._id.f)] ??= { ...emptyFiles(), last: null });
+    c.files += r.n;
+    if (FILE_KEY[r._id.s]) c[FILE_KEY[r._id.s]] += r.n;
+    if (!c.last || r.last > c.last) c.last = r.last;
+  }
+  return out;
+}
+
+/** Applicant funnel per project: { "<projectId>": { applied, approved, rejected, waiting } } (applied in the range). */
+async function applicantsBy(projectIds, range) {
+  const rows = await ProjectApplication.aggregate([
+    { $match: { projectId: { $in: projectIds }, ...range } },
+    { $project: { projectId: 1, s: { $toLower: { $ifNull: ['$status', ''] } } } },
+    {
+      $group: {
+        _id: '$projectId',
+        applied: { $sum: 1 },
+        approved: { $sum: { $cond: [{ $eq: ['$s', 'approved'] }, 1, 0] } },
+        rejected: { $sum: { $cond: [{ $eq: ['$s', 'failed'] }, 1, 0] } },
+        waiting: { $sum: { $cond: [{ $in: ['$s', ['pending', 'applied']] }, 1, 0] } },
+      },
+    },
+  ]);
+  return Object.fromEntries(rows.map((r) => [String(r._id), r]));
+}
+
+/** Folder + file figures for collection projects: { "<projectId>": { folders, foldersDone, foldersPaid, workers, ...files } } */
+async function workBy(projectIds, range) {
+  const folders = await Folder.find({ projectId: { $in: projectIds }, deletedAt: null }, { projectId: 1, userId: 1, status: 1 }).lean();
+  const files = await filesByFolder(folders.map((f) => f._id), range);
+  const out = {};
+  const workers = {};
+  for (const f of folders) {
+    const p = String(f.projectId);
+    const c = (out[p] ??= { folders: 0, foldersDone: 0, foldersPaid: 0, workers: 0, ...emptyFiles() });
+    c.folders++;
+    if (DONE_FOLDER.includes(f.status)) c.foldersDone++;
+    if (f.status === 'paid') c.foldersPaid++;
+    const x = files[String(f._id)];
+    if (x) {
+      for (const k of Object.keys(emptyFiles())) c[k] += x[k];
+      (workers[p] ??= new Set()).add(String(f.userId));
+    }
+  }
+  for (const [p, s] of Object.entries(workers)) out[p].workers = s.size;
+  return out;
+}
+
+function projectRow(p, apps = {}, work) {
+  const wt = workTypeOf(p);
+  const hasWork = wt.workType === 'collection';
+  const w = work || { folders: 0, foldersDone: 0, foldersPaid: 0, workers: 0, ...emptyFiles() };
+  return {
+    id: String(p._id),
+    uniqueId: p.uniqueId || null,
+    name: plainText(p.name || ''),
+    status: p.status,
+    workType: wt.workType,
+    typeLabel: workTypeLabel(p),
+    createdAt: p.createdAt,
+    applied: apps.applied || 0,
+    approved: apps.approved || 0,
+    rejected: apps.rejected || 0,
+    waiting: apps.waiting || 0,
+    approvalRate: pct(apps.approved || 0, (apps.approved || 0) + (apps.rejected || 0)),
+    hasWork,
+    ...(hasWork
+      ? {
+          workers: w.workers,
+          files: w.files,
+          review: w.review,
+          accepted: w.accepted,
+          rejectedFiles: w.rejected,
+          discarded: w.discarded,
+          acceptance: rate(w.accepted, w.rejected),
+          reviewed: pct(w.files - w.review, w.files),
+          folders: w.folders,
+          foldersDone: w.foldersDone,
+          foldersPaid: w.foldersPaid,
+        }
+      : { workers: null, files: null, review: null, accepted: null, rejectedFiles: null, discarded: null, acceptance: null, reviewed: null, folders: null, foldersDone: null, foldersPaid: null }),
+  };
+}
+
+const sum = (rows, k) => rows.reduce((n, r) => n + (r[k] || 0), 0);
+const PROJECT_SORT = ['name', 'status', 'createdAt', 'applied', 'approved', 'waiting', 'approvalRate', 'workers', 'files', 'review', 'accepted', 'acceptance', 'reviewed'];
+const STATUS_FILTER = { live: ['active', 'test'], active: ['active'], test: ['test'], inactive: ['inactive'] };
+
+// GET /api/admin/reports/projects?from&to&status=live|active|test|inactive|''&workType&…
+export const projects = asyncHandler(async (req, res) => {
+  const range = rangeOf(req);
+  const status = req.query.status ?? 'live';
+  const filter = {
+    ...(STATUS_FILTER[status] ? { status: { $in: STATUS_FILTER[status] } } : {}),
+    ...(req.query.workType ? workTypeFilter(String(req.query.workType)) : {}),
+  };
+  const list = await Project.find(filter).lean();
+  const ids = list.map((p) => p._id);
+  const collectionIds = list.filter((p) => workTypeOf(p).workType === 'collection').map((p) => p._id);
+  const [apps, work] = await Promise.all([applicantsBy(ids, range), workBy(collectionIds, range)]);
+  const rows = list.map((p) => projectRow(p, apps[String(p._id)], work[String(p._id)]));
+  const decided = sum(rows, 'accepted') + sum(rows, 'rejectedFiles');
+  const totals = {
+    projects: rows.length,
+    applied: sum(rows, 'applied'),
+    approved: sum(rows, 'approved'),
+    rejected: sum(rows, 'rejected'),
+    waiting: sum(rows, 'waiting'),
+    workers: sum(rows, 'workers'),
+    files: sum(rows, 'files'),
+    review: sum(rows, 'review'),
+    accepted: sum(rows, 'accepted'),
+    rejectedFiles: sum(rows, 'rejectedFiles'),
+    acceptance: decided ? rate(sum(rows, 'accepted'), sum(rows, 'rejectedFiles')) : null,
+    folders: sum(rows, 'folders'),
+    foldersDone: sum(rows, 'foldersDone'),
+    foldersPaid: sum(rows, 'foldersPaid'),
+  };
+  sendTable(req, res, rows, {
+    sortable: PROJECT_SORT,
+    defaultSort: 'applied',
+    search: (r) => `${r.name} ${r.uniqueId || ''} ${r.typeLabel}`,
+    csv: Object.assign(
+      [
+        ['Project', (r) => r.name],
+        ['Unique ID', (r) => r.uniqueId],
+        ['Work type', (r) => r.typeLabel],
+        ['Status', (r) => r.status],
+        ['Applied', (r) => r.applied],
+        ['Approved', (r) => r.approved],
+        ['Rejected', (r) => r.rejected],
+        ['Waiting', (r) => r.waiting],
+        ['Approval rate %', (r) => r.approvalRate],
+        ['Workers uploading', (r) => r.workers],
+        ['Files', (r) => r.files],
+        ['In review', (r) => r.review],
+        ['Accepted', (r) => r.accepted],
+        ['Rejected files', (r) => r.rejectedFiles],
+        ['Discarded', (r) => r.discarded],
+        ['Acceptance %', (r) => r.acceptance],
+        ['Reviewed %', (r) => r.reviewed],
+        ['Folders', (r) => r.folders],
+        ['Folders complete', (r) => r.foldersDone],
+        ['Folders paid', (r) => r.foldersPaid],
+        ['Created', (r) => r.createdAt],
+      ],
+      { filename: 'project-report' }
+    ),
+  }, { totals });
+});
+
+async function loadProject(id) {
+  if (!mongoose.isValidObjectId(id)) throw new ApiError(404, 'Project not found');
+  const p = await Project.findById(id).lean();
+  if (!p) throw new ApiError(404, 'Project not found');
+  return p;
+}
+
+// GET /api/admin/reports/projects/:id?from&to — one project's figures
+export const project = asyncHandler(async (req, res) => {
+  const range = rangeOf(req);
+  const p = await loadProject(req.params.id);
+  const isCollection = workTypeOf(p).workType === 'collection';
+  const [apps, work] = await Promise.all([applicantsBy([p._id], range), isCollection ? workBy([p._id], range) : {}]);
+  res.json({ project: projectRow(p, apps[String(p._id)], work[String(p._id)]) });
+});
+
+const userBits = (u) => (u ? { id: String(u._id), name: plainText(u.name || ''), email: u.email, profilePhotoPath: u.profilePhotoPath || null } : null);
+
+// GET /api/admin/reports/projects/:id/:tab (workers | qc | folders)
+export const projectTab = asyncHandler(async (req, res) => {
+  const range = rangeOf(req);
+  const p = await loadProject(req.params.id);
+  const tab = req.params.tab;
+  if (!['workers', 'qc', 'folders'].includes(tab)) throw new ApiError(404, 'Not found');
+  if (workTypeOf(p).workType !== 'collection') return sendTable(req, res, [], { sortable: [], search: () => '', csv: [] });
+  const folders = await Folder.find({ projectId: p._id, deletedAt: null }, { name: 1, userId: 1, qualityAssuranceId: 1, status: 1, isFrozen: 1, updatedAt: 1, completedAt: 1 }).lean();
+  const files = await filesByFolder(folders.map((f) => f._id), range);
+  const userIds = [...new Set(folders.flatMap((f) => [f.userId, f.qualityAssuranceId]).filter(Boolean).map(String))].map((x) => new ObjectId(x));
+  const users = new Map((await User.find({ _id: { $in: userIds } }, { name: 1, email: 1, profilePhotoPath: 1 }).lean()).map((u) => [String(u._id), u]));
+  const name = (id) => plainText(users.get(String(id))?.name || '');
+  const email = (id) => users.get(String(id))?.email || '';
+  const slug = String(p.uniqueId || p._id);
+
+  if (tab === 'folders') {
+    const rows = folders.map((f) => {
+      const c = files[String(f._id)] || { ...emptyFiles(), last: null };
+      return {
+        id: String(f._id),
+        name: plainText(f.name || ''),
+        worker: userBits(users.get(String(f.userId))),
+        workerName: name(f.userId),
+        qc: f.qualityAssuranceId ? userBits(users.get(String(f.qualityAssuranceId))) : null,
+        qcName: f.qualityAssuranceId ? name(f.qualityAssuranceId) : '',
+        status: Number(f.isFrozen) === 1 ? 'frozen' : f.status || 'in_progress',
+        statusLabel: Number(f.isFrozen) === 1 ? 'Frozen' : FOLDER_STATUS_LABEL[f.status] || f.status || 'In progress',
+        ...c,
+        acceptance: rate(c.accepted, c.rejected),
+        reviewed: pct(c.files - c.review, c.files),
+        updatedAt: f.updatedAt,
+      };
+    });
+    return sendTable(req, res, rows, {
+      sortable: ['name', 'workerName', 'qcName', 'status', 'files', 'review', 'accepted', 'rejected', 'acceptance', 'reviewed', 'last', 'updatedAt'],
+      defaultSort: 'review',
+      search: (r) => `${r.name} ${r.workerName} ${r.worker?.email || ''} ${r.qcName} ${r.statusLabel}`,
+      csv: Object.assign(
+        [
+          ['Folder', (r) => r.name],
+          ['Worker', (r) => r.workerName],
+          ['Worker email', (r) => r.worker?.email],
+          ['QC', (r) => r.qcName],
+          ['Status', (r) => r.statusLabel],
+          ['Files', (r) => r.files],
+          ['In review', (r) => r.review],
+          ['Accepted', (r) => r.accepted],
+          ['Rejected', (r) => r.rejected],
+          ['Discarded', (r) => r.discarded],
+          ['Acceptance %', (r) => r.acceptance],
+          ['Reviewed %', (r) => r.reviewed],
+          ['Last upload', (r) => r.last],
+        ],
+        { filename: `${slug}-folders` }
+      ),
+    });
+  }
+
+  if (tab === 'workers') {
+    const by = {};
+    for (const f of folders) {
+      const c = (by[String(f.userId)] ??= { folders: 0, foldersDone: 0, ...emptyFiles(), last: null });
+      c.folders++;
+      if (DONE_FOLDER.includes(f.status)) c.foldersDone++;
+      const x = files[String(f._id)];
+      if (!x) continue;
+      for (const k of Object.keys(emptyFiles())) c[k] += x[k];
+      if (!c.last || x.last > c.last) c.last = x.last;
+    }
+    const rows = Object.entries(by)
+      .filter(([, c]) => c.files > 0 || !range.createdAt)
+      .map(([uid, c]) => ({ id: uid, user: userBits(users.get(uid)), name: name(uid), email: email(uid), ...c, acceptance: rate(c.accepted, c.rejected) }));
+    return sendTable(req, res, rows, {
+      sortable: ['name', 'folders', 'files', 'review', 'accepted', 'rejected', 'acceptance', 'last'],
+      defaultSort: 'files',
+      search: (r) => `${r.name} ${r.email}`,
+      csv: Object.assign(
+        [
+          ['Worker', (r) => r.name],
+          ['Email', (r) => r.email],
+          ['Folders', (r) => r.folders],
+          ['Folders complete', (r) => r.foldersDone],
+          ['Files', (r) => r.files],
+          ['In review', (r) => r.review],
+          ['Accepted', (r) => r.accepted],
+          ['Rejected', (r) => r.rejected],
+          ['Discarded', (r) => r.discarded],
+          ['Acceptance %', (r) => r.acceptance],
+          ['Last upload', (r) => r.last],
+        ],
+        { filename: `${slug}-workers` }
+      ),
+    });
+  }
+
+  // qc: folders per reviewer + review speed (new-app files carry reviewedBy / reviewedAt)
+  const byQc = {};
+  for (const f of folders) {
+    if (!f.qualityAssuranceId) continue;
+    const c = (byQc[String(f.qualityAssuranceId)] ??= { folders: 0, foldersDone: 0, ...emptyFiles() });
+    c.folders++;
+    if (DONE_FOLDER.includes(f.status)) c.foldersDone++;
+    const x = files[String(f._id)];
+    if (x) for (const k of Object.keys(emptyFiles())) c[k] += x[k];
+  }
+  const speed = await Promise.all(
+    STORE_LIST.map(({ model }) =>
+      model.aggregate([
+        { $match: { folderId: { $in: folders.map((f) => f._id) }, reviewedBy: { $ne: null }, reviewedAt: { $ne: null }, ...range } },
+        { $group: { _id: '$reviewedBy', n: { $sum: 1 }, ms: { $sum: { $subtract: ['$reviewedAt', '$createdAt'] } }, last: { $max: '$reviewedAt' } } },
+      ])
+    )
+  );
+  const sp = {};
+  for (const r of speed.flat()) {
+    const s = (sp[String(r._id)] ??= { n: 0, ms: 0, last: null });
+    s.n += r.n;
+    s.ms += r.ms;
+    if (!s.last || r.last > s.last) s.last = r.last;
+  }
+  const extra = Object.keys(sp).filter((id) => !byQc[id] && !users.has(id));
+  if (extra.length) for (const u of await User.find({ _id: { $in: extra } }, { name: 1, email: 1, profilePhotoPath: 1 }).lean()) users.set(String(u._id), u);
+  for (const id of Object.keys(sp)) byQc[id] ??= { folders: 0, foldersDone: 0, ...emptyFiles() };
+  const rows = Object.entries(byQc).map(([uid, c]) => ({
+    id: uid,
+    user: userBits(users.get(uid)),
+    name: name(uid),
+    email: email(uid),
+    ...c,
+    decided: c.accepted + c.rejected + c.discarded,
+    acceptance: rate(c.accepted, c.rejected),
+    reviewedHere: sp[uid]?.n || 0,
+    avgHours: sp[uid]?.n ? Math.round((sp[uid].ms / sp[uid].n / 36e5) * 10) / 10 : null,
+    lastReview: sp[uid]?.last || null,
+  }));
+  return sendTable(req, res, rows, {
+    sortable: ['name', 'folders', 'foldersDone', 'files', 'review', 'decided', 'acceptance', 'avgHours', 'lastReview'],
+    defaultSort: 'review',
+    search: (r) => `${r.name} ${r.email}`,
+    csv: Object.assign(
+      [
+        ['QC user', (r) => r.name],
+        ['Email', (r) => r.email],
+        ['Folders', (r) => r.folders],
+        ['Folders complete', (r) => r.foldersDone],
+        ['Files', (r) => r.files],
+        ['In review', (r) => r.review],
+        ['Decided', (r) => r.decided],
+        ['Accepted', (r) => r.accepted],
+        ['Rejected', (r) => r.rejected],
+        ['Acceptance %', (r) => r.acceptance],
+        ['Avg hours to review', (r) => r.avgHours],
+        ['Last review', (r) => r.lastReview],
+      ],
+      { filename: `${slug}-qc` }
+    ),
+  });
+});
