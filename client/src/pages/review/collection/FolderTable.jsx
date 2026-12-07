@@ -5,6 +5,7 @@ import { Avatar, Button, DataTable, FormField, Modal, Select, StatusPill, apiErr
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { FOLDER_TONE } from '../../account/work/collection/collectionUtils.js';
 import { apiUrl, contributorUrl, reviewFolderUrl } from './reviewUtils.js';
+import DownloadDialog from './DownloadDialog.jsx';
 
 /**
  * Folders of a Collection project for reviewers (legacy admin user-folder list / qa coco-folders): status, files by
@@ -26,6 +27,7 @@ export default function FolderTable({ area, projectId, rows, qcUsers = [], showU
   const [selected, setSelected] = useState([]);
   const [assign, setAssign] = useState(null); // { ids, qcId }
   const [busy, setBusy] = useState(false);
+  const [download, setDownload] = useState(null);
 
   const view = useMemo(() => {
     const q = query.q.trim().toLowerCase();
@@ -147,12 +149,17 @@ export default function FolderTable({ area, projectId, rows, qcUsers = [], showU
                 <Button size="sm" variant="light" disabled={busy} onClick={() => run(anyFrozen ? 'unfreeze' : 'freeze', selected)}>
                   {anyFrozen ? 'Unfreeze' : 'Freeze'}
                 </Button>
+                <Button size="sm" variant="light" icon="fa-regular fa-download" disabled={busy} onClick={() => setDownload({ folderIds: selected })}>
+                  Download
+                </Button>
               </>
             )}
           </>
         }
         empty={{ icon: 'fa-regular fa-folder-open', text: query.q ? 'No folders match your search' : 'No folders yet' }}
       />
+
+      <DownloadDialog area={area} projectId={projectId} selection={download} what={`${download?.folderIds.length} folder${download?.folderIds.length === 1 ? '' : 's'}`} onClose={() => setDownload(null)} />
 
       <Modal
         open={Boolean(assign)}

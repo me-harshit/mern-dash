@@ -9,10 +9,17 @@ import { env } from '../config/env.js';
 const secret = () => env.fileLinkSecret || crypto.createHash('sha256').update(`file-links:${env.jwt.accessSecret}`).digest();
 const mac = (data) => crypto.createHmac('sha256', secret()).update(data).digest('base64url');
 
-export function signFileLink(payload, ttlSeconds = 2 * 60 * 60) {
+/** Signed, expiring token (`data.hmac`) — file links and zip downloads. */
+export function signToken(payload, ttlSeconds) {
   const data = Buffer.from(JSON.stringify({ ...payload, exp: Math.floor(Date.now() / 1000) + ttlSeconds })).toString('base64url');
-  return `/api/files/${data}.${mac(data)}`;
+  return `${data}.${mac(data)}`;
 }
+
+export function signFileLink(payload, ttlSeconds = 2 * 60 * 60) {
+  return `/api/files/${signToken(payload, ttlSeconds)}`;
+}
+
+export const verifyToken = (token) => verifyFileLink(token);
 
 export function verifyFileLink(token) {
   const [data, sig] = String(token || '').split('.');

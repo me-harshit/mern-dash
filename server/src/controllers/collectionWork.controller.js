@@ -13,7 +13,7 @@ import { isGranted } from '../utils/projectPermissions.js';
 import { sniffFile, ACCEPT } from '../utils/fileSniff.js';
 import { tableQuery } from '../utils/tableQuery.js';
 import { signFileLink, verifyFileLink } from '../utils/signedLinks.js';
-import { collectionKey, store, remove, locate, TMP_ROOT } from '../services/collectionStorage.js';
+import { collectionKey, store, remove, locate, legacyFileUrl, TMP_ROOT } from '../services/collectionStorage.js';
 import { findProject, myApplication, fillTerms, signedContract, hasConsent } from './projects.controller.js';
 import { autoAssignFolder } from '../services/qcAssign.js';
 
@@ -293,7 +293,8 @@ export const deleteFolder = asyncHandler(async (req, res) => {
 export function fileView(doc, store, folder, remarks) {
   const media = doc.media || (store.media === 'document' && (doc.type === 'audio' || /^audio\//.test(doc.mime || '')) ? 'audio' : store.media);
   const st = FILE_STATUS[doc.status] || { key: 'review', label: 'In review' };
-  const legacyUrl = doc[store.urlField];
+  const rawUrl = doc[store.urlField];
+  const legacyUrl = legacyFileUrl(rawUrl); // old bucket → current bucket (same keys)
   const src = doc.storage?.key ? signFileLink({ c: store.collection, id: String(doc._id) }) : legacyUrl || null;
   const download = doc.storage?.key ? signFileLink({ c: store.collection, id: String(doc._id), d: 1 }) : legacyUrl || null;
   let meta = doc.meta;
@@ -305,7 +306,7 @@ export function fileView(doc, store, folder, remarks) {
     }
   }
   const feedback = [remarks.get(String(doc.remarkId)), plainText(doc.comment || '')].filter(Boolean).join(' — ');
-  const name = plainText(doc.name && doc.name !== 'imageName' ? doc.name : decodeURIComponent(String(legacyUrl || '').split('/').pop() || '') || 'File');
+  const name = plainText(doc.name && doc.name !== 'imageName' ? doc.name : decodeURIComponent(String(rawUrl || '').split('/').pop() || '') || 'File');
   return {
     id: String(doc._id),
     media,

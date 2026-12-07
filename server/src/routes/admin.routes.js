@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import * as review from '../controllers/collectionReview.controller.js';
+import * as zipDownload from '../controllers/collectionDownload.controller.js';
 import rateLimit from 'express-rate-limit';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
@@ -105,6 +106,7 @@ router.post('/finance/invoices/import', invoiceCsvUpload, finance.importInvoices
 const cr = '/work/collection/:projectId';
 router.get(cr, review.scope('admin'), review.overview);
 router.post(`${cr}/share-out`, review.scope('admin'), review.shareOut);
+router.post(`${cr}/download`, review.scope('admin'), zipDownload.prepare);
 router.get(`${cr}/contributors`, review.scope('admin'), review.contributors);
 router.get(`${cr}/contributors/:userId`, review.scope('admin'), review.contributor);
 router.get(`${cr}/folders`, review.scope('admin'), review.folderList);

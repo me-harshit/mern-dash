@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
-import { Avatar, Card, EmptyState, Skeleton, apiErrorMessages } from '../../../components/ui/index.js';
+import { Avatar, Button, Card, EmptyState, Skeleton, apiErrorMessages } from '../../../components/ui/index.js';
 import FolderTable from './FolderTable.jsx';
+import DownloadDialog from './DownloadDialog.jsx';
 import { apiUrl, projectUrl } from './reviewUtils.js';
 
 /** One worker's folders in a Collection project (legacy admin user-folder/{project}/{user}, qa coco-folders?user_id=). */
@@ -13,6 +14,7 @@ export default function ReviewContributor({ area }) {
   const [qcUsers, setQcUsers] = useState([]);
   const [error, setError] = useState(null);
   const [version, setVersion] = useState(0);
+  const [download, setDownload] = useState(null);
 
   useEffect(() => {
     let alive = true;
@@ -35,7 +37,19 @@ export default function ReviewContributor({ area }) {
 
   return (
     <>
-      <PageHeader title={u?.name || 'Worker'} icon="fa-regular fa-user" crumbs={[area.home, { label: p?.name || '…', to: projectUrl(area, projectId) }, { label: u?.name || 'Worker' }]} />
+      <PageHeader
+        title={u?.name || 'Worker'}
+        icon="fa-regular fa-user"
+        crumbs={[area.home, { label: p?.name || '…', to: projectUrl(area, projectId) }, { label: u?.name || 'Worker' }]}
+        actions={
+          area.admin && u && counts.total > 0 ? (
+            <Button variant="light" icon="fa-regular fa-download" onClick={() => setDownload({ userIds: [userId] })}>
+              Download all
+            </Button>
+          ) : null
+        }
+      />
+      <DownloadDialog area={area} projectId={projectId} selection={download} what={`${u?.name || 'this worker'}’s uploads`} onClose={() => setDownload(null)} />
       {error ? (
         <Card>
           <EmptyState icon="fa-regular fa-user-xmark" title="Not available" text={error} />

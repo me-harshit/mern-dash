@@ -1670,3 +1670,8 @@ ul.dm-plain-list { list-style: none; padding-left: 0; }
 .dm-worker-cell { display: inline-flex; align-items: center; gap: 6px; }
 .dm-worker-cell .dm-act { opacity: 0.55; }
 .dm-worker-cell:hover .dm-act, .dm-worker-cell .dm-act:focus-visible { opacity: 1; }
+.dm-download-done { display: flex; gap: 14px; align-items: flex-start; }
+.dm-download-done > i { font-size: 28px; color: var(--dm-green); margin-top: 2px; }
+.dm-download-done strong { display: block; color: var(--dm-ink); margin-bottom: 4px; }
+.dm-download-file { font-size: 13px; color: var(--dm-ink-2); word-break: break-all; }
+.dm-download-file i { margin-right: 6px; color: var(--dm-muted); }

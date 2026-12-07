@@ -26,7 +26,7 @@ const PAGE = 60;
 const DECISIONS = { accept: 'active', reject: 'inactive', discard: 'discard', reset: 'Pending' };
 const userCard = (u) => (u ? { id: String(u._id), name: plainText(u.name || ''), email: u.email, profilePhotoPath: u.profilePhotoPath || null, country: u.country || null } : null);
 
-async function loadProject(req) {
+export async function loadProject(req) {
   const raw = String(req.params.projectId || '');
   const p = await Project.findOne(/^[a-f\d]{24}$/i.test(raw) ? { $or: [{ _id: raw }, { uniqueId: raw }] } : { uniqueId: raw }).lean();
   if (!p) throw new ApiError(404, 'Project not found');

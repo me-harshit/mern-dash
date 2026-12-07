@@ -5,6 +5,7 @@ import { api } from '../../../lib/api.js';
 import { Avatar, Button, Card, DataTable, EmptyState, Skeleton, StatCard, apiErrorMessages, formatDateTime, useServerTable, useToast } from '../../../components/ui/index.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import FolderTable from './FolderTable.jsx';
+import DownloadDialog from './DownloadDialog.jsx';
 import { apiUrl, contributorUrl } from './reviewUtils.js';
 
 /**
@@ -183,6 +184,8 @@ function Contributors({ area, projectId }) {
   const fetcher = useCallback((params) => api.get(apiUrl(area, projectId, '/contributors'), { params }).then((r) => r.data), [area, projectId]);
   const table = useServerTable(fetcher, { sort: 'review', dir: 'desc', needs: 'review' });
   const needs = table.query.needs === 'review';
+  const [selected, setSelected] = useState([]);
+  const [download, setDownload] = useState(null);
   const columns = [
     {
       key: 'name',
@@ -206,9 +209,22 @@ function Contributors({ area, projectId }) {
     { key: 'last', label: 'Last upload', sortable: true, render: (u) => (u.last ? formatDateTime(u.last, me?.timezone) : '—') },
   ];
   return (
+    <>
     <DataTable
       {...table.tableProps}
       columns={columns}
+      {...(area.admin
+        ? {
+            selectable: true,
+            selected,
+            onSelectedChange: setSelected,
+            bulkActions: (
+              <Button size="sm" icon="fa-regular fa-download" onClick={() => setDownload({ userIds: selected })}>
+                Download
+              </Button>
+            ),
+          }
+        : {})}
       toolbar={
         <div className="dm-quick" role="tablist" aria-label="Show">
           {[
@@ -223,5 +239,7 @@ function Contributors({ area, projectId }) {
       }
       empty={{ icon: 'fa-regular fa-user-check', text: needs ? 'Nothing left to review' : table.query.q ? 'No workers match your search' : 'No uploads yet' }}
     />
+    <DownloadDialog area={area} projectId={projectId} selection={download} what={`${download?.userIds.length} worker${download?.userIds.length === 1 ? '' : 's'}`} onClose={() => setDownload(null)} />
+    </>
   );
 }

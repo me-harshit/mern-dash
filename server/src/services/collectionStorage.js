@@ -98,3 +98,44 @@ export async function locate(storage, { download = false, filename, mime } = {})
   }
   return { file: localPath(storage.key) };
 }
+
+/**
+ * Legacy file URLs: files once on `gtsdashbucket` (eu-west-1) were moved to the current bucket with the same keys, and the old
+ * bucket now answers 404 (legacy's own download already rewrote the host to the configured bucket). Old URLs are pointed at
+ * LEGACY_FILE_BASE (default the current public bucket); other URLs are returned unchanged.
+ */
+const MOVED_HOSTS = ['gtsdashbucket.s3.eu-west-1.amazonaws.com', 'gtsdashbucket.s3.amazonaws.com'];
+const LEGACY_BASE = (process.env.LEGACY_FILE_BASE || 'https://gts-dash.s3.ap-south-1.amazonaws.com').replace(/\/+$/, '');
+export function legacyFileUrl(url) {
+  if (!url || typeof url !== 'string') return url || null;
+  try {
+    const u = new URL(url);
+    return MOVED_HOSTS.includes(u.host) ? `${LEGACY_BASE}${u.pathname}${u.search}` : url;
+  } catch {
+    return url;
+  }
+}
+
+/** Readable stream of a stored file (zip downloads). */
+export async function openStored(storage) {
+  if (storage.driver === 's3') {
+    const out = await client().send(new GetObjectCommand({ Bucket: env.s3.bucket, Key: storage.key }));
+    return out.Body;
+  }
+  const file = localPath(storage.key);
+  await fs.promises.access(file);
+  return fs.createReadStream(file);
+}
+
+/** Readable stream of a legacy public file URL — S3 hosts only (the URL comes from the DB, but never fetch arbitrary hosts). */
+export async function openLegacyUrl(url, { signal } = {}) {
+  const u = new URL(legacyFileUrl(url));
+  if (u.protocol !== 'https:' || !/(^|\.)amazonaws\.com$/i.test(u.hostname)) throw new Error('Not a storage URL');
+  const res = await fetch(u, { signal, redirect: 'error' });
+  if (!res.ok || !res.body) {
+    res.body?.cancel().catch(() => {});
+    throw new Error(`HTTP ${res.status}`);
+  }
+  const { Readable } = await import('node:stream');
+  return Readable.fromWeb(res.body);
+}

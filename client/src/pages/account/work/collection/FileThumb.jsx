@@ -8,7 +8,7 @@ export default function FileThumb({ file }) {
     return (
       <span className="dm-file-icon">
         <i className={`fa-regular ${MEDIA_ICON[file.media] || 'fa-file'}`} aria-hidden="true" />
-        {file.media === 'image' && <small>No preview</small>}
+        {broken ? <small>File no longer available</small> : file.media === 'image' && <small>No preview</small>}
       </span>
     );
   }

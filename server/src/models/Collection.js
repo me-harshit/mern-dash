@@ -64,6 +64,22 @@ const fileSchema = (collection) => {
 };
 
 export const Folder = mongoose.model('Folder', folderSchema);
+
+/** A prepared zip download (admin review): what to pack; the signed link points here. Removed by Mongo 1 day after expiry. */
+const downloadSchema = new mongoose.Schema(
+  {
+    projectId: { type: mongoose.Schema.Types.ObjectId, required: true },
+    folderIds: [{ type: mongoose.Schema.Types.ObjectId }],
+    statuses: [String],
+    files: Number,
+    filename: String,
+    createdBy: { type: mongoose.Schema.Types.ObjectId, required: true },
+    expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 24 * 60 * 60 } },
+    startedAt: Date,
+  },
+  { collection: 'collectionDownloads', timestamps: true }
+);
+export const CollectionDownload = mongoose.model('CollectionDownload', downloadSchema);
 export const CollectionImage = mongoose.model('CollectionImage', fileSchema('images'));
 export const CollectionVideo = mongoose.model('CollectionVideo', fileSchema('videos'));
 export const CollectionDocument = mongoose.model('CollectionDocument', fileSchema('documents'));
