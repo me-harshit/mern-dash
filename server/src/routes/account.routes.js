@@ -26,6 +26,7 @@ import rateLimit from 'express-rate-limit';
 import * as referral from '../controllers/referral.controller.js';
 import * as evaluation from '../controllers/evaluation.controller.js';
 import * as projects from '../controllers/projects.controller.js';
+import * as collection from '../controllers/collectionWork.controller.js';
 import { inviteSchema, gatewaySchema } from '../validators/referral.validators.js';
 
 // new support tickets: 10 per 15 minutes per user (legacy had no limit)
@@ -125,5 +126,17 @@ router.post('/projects/:uniqueId/registration', requireProfileComplete, projects
 router.get('/projects/:uniqueId/steps', requireProfileComplete, projects.steps);
 router.post('/projects/:uniqueId/sign', requireProfileComplete, applyLimiter, projects.sign);
 router.get('/projects/:uniqueId/contract', requireProfileComplete, projects.contract);
+
+// Collection work area (legacy /folder/{project}, /videos-folder/{project}, /document/folder/{project}, image/video uploads)
+const cw = '/work/collection/:projectId';
+router.get(cw, requireProfileComplete, collection.home);
+router.get(`${cw}/consent`, requireProfileComplete, collection.consentForm);
+router.post(`${cw}/consent`, requireProfileComplete, applyLimiter, collection.signConsent);
+router.post(`${cw}/folders`, requireProfileComplete, collection.createFolder);
+router.get(`${cw}/folders/:folderId`, requireProfileComplete, collection.showFolder);
+router.patch(`${cw}/folders/:folderId`, requireProfileComplete, collection.renameFolder);
+router.delete(`${cw}/folders/:folderId`, requireProfileComplete, collection.deleteFolder);
+router.post(`${cw}/folders/:folderId/files`, requireProfileComplete, collection.uploadFile);
+router.delete(`${cw}/files/:fileId`, requireProfileComplete, collection.deleteFile);
 
 export default router;

@@ -88,7 +88,7 @@ async function statsFor(ids) {
         },
       },
     ]),
-    folders().aggregate([{ $match: { projectId: { $in: ids } } }, { $group: { _id: '$projectId', n: { $sum: 1 } } }]).toArray(),
+    folders().aggregate([{ $match: { projectId: { $in: ids }, deletedAt: null } }, { $group: { _id: '$projectId', n: { $sum: 1 } } }]).toArray(),
   ]);
   const map = new Map(apps.map((a) => [String(a._id), { applied: a.applied, approved: a.approved, pending: a.pending }]));
   for (const f of dirs) map.set(String(f._id), { ...(map.get(String(f._id)) || {}), folders: f.n });
@@ -153,7 +153,7 @@ export const setStatus = asyncHandler(async (req, res) => {
 // DELETE /api/admin/projects/:id — legacy delete(), refused while work is attached
 export const remove = asyncHandler(async (req, res) => {
   const p = await findProject(req.params.id);
-  const [apps, dirs] = await Promise.all([ProjectApplication.countDocuments({ projectId: p._id }), folders().countDocuments({ projectId: p._id })]);
+  const [apps, dirs] = await Promise.all([ProjectApplication.countDocuments({ projectId: p._id }), folders().countDocuments({ projectId: p._id, deletedAt: null })]);
   if (apps || dirs) {
     const parts = [apps && `${apps} application${apps === 1 ? '' : 's'}`, dirs && `${dirs} folder${dirs === 1 ? '' : 's'}`].filter(Boolean).join(' and ');
     throw new ApiError(409, `This project has ${parts}, so it can't be deleted. Deactivate it instead.`);

@@ -87,3 +87,17 @@ export function toneOf(value) {
   const v = String(value ?? '').toLowerCase();
   return Object.keys(TONES).find((t) => TONES[t].includes(v)) || 'blue';
 }
+
+/** 1536 → "1.5 KB" */
+export function formatBytes(n) {
+  if (!Number.isFinite(n) || n < 0) return '';
+  if (n < 1024) return `${n} B`;
+  const units = ['KB', 'MB', 'GB'];
+  let v = n / 1024;
+  let i = 0;
+  while (v >= 1024 && i < units.length - 1) {
+    v /= 1024;
+    i += 1;
+  }
+  return `${v >= 10 ? Math.round(v) : v.toFixed(1)} ${units[i]}`;
+}

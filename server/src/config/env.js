@@ -58,6 +58,11 @@ export const env = {
     secret: process.env.AWS_SECRET_ACCESS_KEY || '',
   },
   answerStorage: process.env.ANSWER_STORAGE || (process.env.AWS_BUCKET ? 's3' : 'local'),
+  // Collection uploads (worker files: faces, IDs…) — PRIVATE, served through signed links. local = server/storage/collection
+  // (default; tests must use local), s3 = AWS_BUCKET without public ACL (legacy key layout <project>/<user>/<file>).
+  collectionStorage: process.env.COLLECTION_STORAGE || 'local',
+  // signed file links (img/video src can't send the access token); separate secret, falls back to a derivation of the access secret
+  fileLinkSecret: process.env.FILE_LINK_SECRET || '',
   // legacy REFERRAL_USER_PAYMENT_COMMISSION / REFERRAL_USER_PAYMENT_THRESHOLD (live values: 20% / 5)
   referral: {
     commission: Number(process.env.REFERRAL_COMMISSION ?? 20),

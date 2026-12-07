@@ -27,6 +27,9 @@ const folder = z.object({
   maxFiles: int(1, COLLECTION_LIMITS.maxFiles, 'Maximum files'),
   maxSizeMb: int(1, COLLECTION_LIMITS.maxSizeMb, 'File size limit'),
   instructions: z.string().trim().max(2000, 'Instructions may not be greater than 2000 characters.').optional().default(''),
+  // workers add their own copies of this folder (legacy COCO: one folder per person / set); 0 copies = no limit
+  repeatable: z.boolean().optional().default(false),
+  maxCopies: int(0, 1000, 'Copies per worker').optional().default(0),
 });
 
 export const projectSchema = z

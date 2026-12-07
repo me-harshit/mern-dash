@@ -36,6 +36,8 @@ import ProjectDetails from './pages/account/projects/ProjectDetails.jsx';
 import ProjectRegistration from './pages/account/projects/ProjectRegistration.jsx';
 import ProjectSteps from './pages/account/projects/ProjectSteps.jsx';
 import { ProjectApplied, ProjectWorkspace } from './pages/account/projects/ProjectByLegacyId.jsx';
+import CollectionWork from './pages/account/work/collection/CollectionWork.jsx';
+import CollectionFolder from './pages/account/work/collection/CollectionFolder.jsx';
 import AdminDashboard from './pages/admin/AdminDashboard.jsx';
 import UserOverview from './pages/admin/users/UserOverview.jsx';
 import UserList from './pages/admin/users/UserList.jsx';
@@ -118,6 +120,8 @@ export default function App() {
         <Route path="project-registration/:uniqueId" element={<ProjectRegistration />} />
         <Route path="application-steps/:uniqueId" element={<ProjectSteps />} />
         <Route path="assign-project/:id" element={<ProjectWorkspace />} />
+        <Route path="work/collection/:projectId" element={<CollectionWork />} />
+        <Route path="work/collection/:projectId/folders/:folderId" element={<CollectionFolder />} />
         {PENDING.map(([path, title, icon]) => (
           <Route key={path} path={path} element={<ComingSoon title={title} icon={icon} />} />
         ))}

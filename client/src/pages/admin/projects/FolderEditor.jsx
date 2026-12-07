@@ -1,4 +1,4 @@
-import { Button, FormField, Input, Textarea } from '../../../components/ui/index.js';
+import { Button, FormField, Input, Switch, Textarea } from '../../../components/ui/index.js';
 
 /**
  * Collection folders, defined by the admin per project (decision 2026-12-05: no folder names in code; legacy hard-coded
@@ -13,6 +13,8 @@ const newFolder = (media, limits) => ({
   maxFiles: 10,
   maxSizeMb: limits?.defaultSizeMb?.[media[0]] || 20,
   instructions: '',
+  repeatable: false,
+  maxCopies: 0,
 });
 
 export default function FolderEditor({ folders, onChange, media, mediaOptions, limits, errors }) {
@@ -84,6 +86,18 @@ export default function FolderEditor({ folders, onChange, media, mediaOptions, l
             <FormField col="col-sm-4" label="Size limit per file" hint="MB" error={err(i, 'maxSizeMb')}>
               <Input type="number" min="1" max={limits.maxSizeMb} value={f.maxSizeMb} invalid={Boolean(err(i, 'maxSizeMb'))} onChange={(e) => update(i, { maxSizeMb: e.target.value })} />
             </FormField>
+            <div className="col-md-12 dm-folder-repeat">
+              <Switch
+                checked={f.repeatable}
+                onChange={(v) => update(i, { repeatable: v })}
+                label="Workers add their own copies of this folder (e.g. one folder per person photographed)"
+              />
+              {f.repeatable && (
+                <FormField label="Copies per worker" hint="0 = no limit" error={err(i, 'maxCopies')}>
+                  <Input type="number" min="0" max="1000" value={f.maxCopies ?? 0} invalid={Boolean(err(i, 'maxCopies'))} onChange={(e) => update(i, { maxCopies: e.target.value })} />
+                </FormField>
+              )}
+            </div>
             <FormField col="col-md-12" label="Instructions for the worker" error={err(i, 'instructions')}>
               <Textarea
                 rows={2}

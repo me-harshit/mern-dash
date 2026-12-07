@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { workTypeOf } from '../data/workTypes.js';
 import path from 'node:path';
 import mongoose from 'mongoose';
 import { User } from '../models/User.js';
@@ -202,7 +203,7 @@ export const nav = asyncHandler(async (req, res) => {
     Notification.countDocuments({ notifiableId: user._id, type: GENERAL_NOTIFICATION, readAt: null }),
     granted
       ? db().collection('projects')
-          .find({ ...granted, status: { $in: ['active', 'test'] } }, { projection: { legacyId: 1, name: 1 } })
+          .find({ ...granted, status: { $in: ['active', 'test'] } }, { projection: { legacyId: 1, name: 1, uniqueId: 1, type: 1, workType: 1 } })
           .sort({ createdAt: -1 })
           .toArray()
       : [],
@@ -211,7 +212,7 @@ export const nav = asyncHandler(async (req, res) => {
   res.json({
     hasProjectPermissions: Object.keys(perms).length > 0,
     unreadNotifications,
-    myProjects: myProjects.map((p) => ({ id: projectKey(p), name: p.name })),
+    myProjects: myProjects.map((p) => ({ id: projectKey(p), name: p.name, uniqueId: p.uniqueId, workType: workTypeOf(p).workType })),
   });
 });
 

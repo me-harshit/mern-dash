@@ -52,6 +52,8 @@ export function ProjectWorkspace() {
   const { id } = useParams();
   const { loading, data, error } = useLegacyProject(id);
   const p = data?.project;
+  // modules already ported open their own work area (generic routes keyed by work type, plan "Dash project routes")
+  if (p && data.permitted && p.workType === 'collection') return <Navigate to={`/account/work/collection/${p.uniqueId}`} replace />;
   return (
     <Shell title={p?.name || 'My Projects'}>
       {loading && <SkeletonText lines={4} />}

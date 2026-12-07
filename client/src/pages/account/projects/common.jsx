@@ -58,9 +58,21 @@ export function ProjectGrid({ children }) {
 
 /**
  * Terms & conditions + drawn signature + "I accept" (legacy termAndConditionModal).
- * mode 'apply' posts to /apply, 'sign' to /sign (the "Sign e-docs" step). onDone(responseData).
+ * mode 'apply' posts to /apply, 'sign' to /sign (the "Sign e-docs" step), 'consent' to the work area's consent form.
+ * onDone(responseData).
  */
+const MODES = {
+  apply: { title: 'Terms and Conditions', submit: 'Sign and apply', accept: 'I accept the terms and conditions.', read: 'agreement' },
+  sign: { title: 'Sign e-docs', submit: 'Sign documents', accept: 'I accept the terms and conditions.', read: 'agreement' },
+  consent: { title: 'Consent form', submit: 'Sign consent form', accept: 'I have read and agree to the consent form.', read: 'consent form' },
+};
+const docUrl = (mode, uniqueId) =>
+  mode === 'consent' ? `/account/work/collection/${encodeURIComponent(uniqueId)}/consent` : `/account/projects/${encodeURIComponent(uniqueId)}/terms`;
+const postUrl = (mode, uniqueId) =>
+  mode === 'consent' ? `/account/work/collection/${encodeURIComponent(uniqueId)}/consent` : `/account/projects/${encodeURIComponent(uniqueId)}/${mode === 'sign' ? 'sign' : 'apply'}`;
+
 export function SignTermsDialog({ open, project, mode = 'apply', onClose, onDone }) {
+  const text = MODES[mode] || MODES.apply;
   const [terms, setTerms] = useState({ id: null, html: '', error: '' });
   const [signature, setSignature] = useState(null);
   const [accept, setAccept] = useState(false);
@@ -72,25 +84,25 @@ export function SignTermsDialog({ open, project, mode = 'apply', onClose, onDone
     if (!open || !uniqueId) return undefined;
     let alive = true;
     api
-      .get(`/account/projects/${encodeURIComponent(uniqueId)}/terms`)
+      .get(docUrl(mode, uniqueId))
       .then((r) => alive && setTerms({ id: uniqueId, html: r.data.html, error: '' }))
       .catch((err) => alive && setTerms({ id: uniqueId, html: '', error: apiErrorMessages(err)[0] }));
     return () => {
       alive = false;
     };
-  }, [open, uniqueId]);
+  }, [open, uniqueId, mode]);
 
   const loaded = terms.id === uniqueId;
 
   const submit = async () => {
     const e = {};
     if (!signature) e.signature = 'Please sign in the box.';
-    if (!accept) e.accept = 'Please accept the terms and conditions.';
+    if (!accept) e.accept = mode === 'consent' ? 'Please accept the consent form.' : 'Please accept the terms and conditions.';
     setErrors(e);
     if (Object.keys(e).length) return;
     setBusy(true);
     try {
-      const { data } = await api.post(`/account/projects/${encodeURIComponent(uniqueId)}/${mode === 'sign' ? 'sign' : 'apply'}`, { accept, signature });
+      const { data } = await api.post(postUrl(mode, uniqueId), { accept, signature });
       onDone?.(data);
     } catch (err) {
       const fields = err.response?.data?.errors || {};
@@ -105,7 +117,7 @@ export function SignTermsDialog({ open, project, mode = 'apply', onClose, onDone
     <Modal
       open={open}
       onClose={busy ? () => {} : onClose}
-      title={mode === 'sign' ? 'Sign e-docs' : 'Terms and Conditions'}
+      title={text.title}
       size="lg"
       closeOnBackdrop={false}
       footer={
@@ -114,15 +126,15 @@ export function SignTermsDialog({ open, project, mode = 'apply', onClose, onDone
             Close
           </Button>
           <Button onClick={submit} loading={busy} loadingText="Submitting…" icon="fa-solid fa-signature" disabled={!loaded || Boolean(terms.error)}>
-            {mode === 'sign' ? 'Sign documents' : 'Sign and apply'}
+            {text.submit}
           </Button>
         </>
       }
     >
       <p className="dm-muted mb-3">
-        Read the agreement for <strong>{project?.name}</strong>, draw your signature and accept the terms.
+        Read the {text.read} for <strong>{project?.name}</strong>, draw your signature and accept it.
       </p>
-      <div className="dm-terms" tabIndex={0} aria-label="Terms and conditions">
+      <div className="dm-terms" tabIndex={0} aria-label={text.title}>
         {!loaded ? <SkeletonText lines={8} /> : terms.error ? <p className="text-danger mb-0">{terms.error}</p> : <div className="ui-admin-html" dangerouslySetInnerHTML={{ __html: terms.html }} />}
       </div>
       <div className="mt-4">
@@ -130,7 +142,7 @@ export function SignTermsDialog({ open, project, mode = 'apply', onClose, onDone
         {errors.signature && <div className="invalid-feedback d-block">{errors.signature}</div>}
       </div>
       <div className="mt-3">
-        <Check id="accept-terms" checked={accept} onChange={setAccept} label="I accept the terms and conditions." />
+        <Check id="accept-terms" checked={accept} onChange={setAccept} label={text.accept} />
         {errors.accept && <div className="invalid-feedback d-block">{errors.accept}</div>}
       </div>
       {errors.form && <div className="alert alert-danger mt-3 mb-0">{errors.form}</div>}

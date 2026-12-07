@@ -150,7 +150,12 @@ export function buildMenu(user, nav) {
     key: 'my-projects',
     icon: 'fa-regular fa-folder-open',
     label: 'My Projects',
-    children: (nav?.myProjects || []).map((p) => ({ to: `/account/assign-project/${p.id}`, label: ucfirst(p.name) })),
+    // ported work types open their module's work area; the rest still go through the legacy /assign-project link
+    children: (nav?.myProjects || []).map((p) =>
+      p.workType === 'collection' && p.uniqueId
+        ? { to: `/account/work/collection/${p.uniqueId}`, label: ucfirst(p.name), match: new RegExp(`^/account/work/collection/${p.uniqueId.replace(/[^A-Za-z0-9]/g, '')}(/|$)`) }
+        : { to: `/account/assign-project/${p.id}`, label: ucfirst(p.name) }
+    ),
   });
 
   return items;

@@ -16,6 +16,7 @@ import { User } from '../models/User.js';
 import { Notification, GENERAL_NOTIFICATION } from '../models/Notification.js';
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { plainText, safeHtml, projectHtml } from '../utils/html.js';
+import { workTypeOf } from '../data/workTypes.js';
 import { grantedProjectsFilter, isGranted, projectKey, withGrant } from '../utils/projectPermissions.js';
 
 /**
@@ -80,19 +81,20 @@ const card = (p) => ({
   status: p.status,
   hasAssessment: Boolean(p.assessmentId),
   hasTerms: hasTerms(p),
+  workType: workTypeOf(p).workType,
 });
 
 async function appliedProjectIds(userId) {
   return ProjectApplication.distinct('projectId', { userId });
 }
 
-async function findProject(uniqueId) {
+export async function findProject(uniqueId) {
   const p = await Project.findOne({ uniqueId: String(uniqueId) }).lean();
   if (!p) throw new ApiError(404, 'Project not found');
   return p;
 }
 
-const myApplication = (userId, projectId) => ProjectApplication.findOne({ userId, projectId }).sort({ createdAt: -1 }).lean();
+export const myApplication = (userId, projectId) => ProjectApplication.findOne({ userId, projectId }).sort({ createdAt: -1 }).lean();
 
 // GET /api/account/projects — legacy index(): the three tabs (Live Projects categories, My Applications, My Projects)
 export const overview = asyncHandler(async (req, res) => {
@@ -179,10 +181,10 @@ export const details = asyncHandler(async (req, res) => {
   });
 });
 
-/** Legacy JS filled these placeholders (first occurrence each) before showing the contract. */
-function fillTerms(p, user, date = new Date()) {
+/** Legacy JS filled these placeholders (first occurrence each) before showing the contract (also the consent form). */
+export function fillTerms(p, user, date = new Date(), source = p.termAndCondition) {
   const today = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
-  let html = projectHtml(p.termAndCondition);
+  let html = projectHtml(source);
   const esc = (s) => sanitizeHtml(String(s || ''), { allowedTags: [], allowedAttributes: {} });
   for (const [token, value] of [
     ['participant_name', user.name],
@@ -206,10 +208,10 @@ export const terms = asyncHandler(async (req, res) => {
 const PNG = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/;
 const MAX_SIGNATURE = 300 * 1024;
 
-/** Validates the drawn signature (PNG data URL from the signature pad) and returns the signed contract HTML. */
-function signedContract(p, user, body) {
+/** Validates the drawn signature (PNG data URL from the signature pad) and returns the signed contract (or consent) HTML. */
+export function signedContract(p, user, body, source = p.termAndCondition) {
   const errors = {};
-  if (body?.accept !== true) errors.accept = ['Please accept the terms and conditions.'];
+  if (body?.accept !== true) errors.accept = [source === p.termAndCondition ? 'Please accept the terms and conditions.' : 'Please accept the consent form.'];
   const m = PNG.exec(String(body?.signature || ''));
   const bytes = m ? Buffer.from(m[1], 'base64') : null;
   if (!bytes || bytes.length < 100) errors.signature = ['Please sign in the box.'];
@@ -219,7 +221,7 @@ function signedContract(p, user, body) {
 
   const now = new Date();
   const img = `<img src="data:image/png;base64,${m[1]}" alt="Signature" style="max-height:90px">`;
-  let html = fillTerms(p, user, now);
+  let html = fillTerms(p, user, now, source);
   const at = html.search(/Signature:\s*(&nbsp;)?/i);
   if (at >= 0) {
     const end = at + html.slice(at).match(/Signature:\s*(&nbsp;)?/i)[0].length;
@@ -236,7 +238,8 @@ export async function approve(p, user, applicationId) {
   const fresh = await User.findById(user._id, { projectPermission: 1 }).lean();
   await User.updateOne({ _id: user._id }, { $set: { projectPermission: withGrant(fresh?.projectPermission, p) } });
   await ProjectApplication.updateOne({ _id: applicationId }, { $set: { status: 'Approved', readAt: new Date() } });
-  // TODO(work area): legacy also created four starter folders for video_image projects here.
+  // Work folders are not made here (legacy: four hard-coded folders for video_image): the Collection work area creates
+  // the project's folders the first time the worker opens it (collectionWork.controller.js ensureFolders).
   const subject = `Your Project Permission ${plainText(p.name)} is Approved Please check`;
   await Notification.create({
     type: GENERAL_NOTIFICATION,
