@@ -42,7 +42,7 @@ export default function ReviewContributor({ area }) {
         icon="fa-regular fa-user"
         crumbs={[area.home, { label: p?.name || '…', to: projectUrl(area, projectId) }, { label: u?.name || 'Worker' }]}
         actions={
-          area.admin && u && counts.total > 0 ? (
+          u && counts.total > 0 ? (
             <Button variant="light" icon="fa-regular fa-download" onClick={() => setDownload({ userIds: [userId] })}>
               Download all
             </Button>

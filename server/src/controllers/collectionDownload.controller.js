@@ -10,11 +10,12 @@ import { plainText } from '../utils/html.js';
 import { signToken, verifyToken } from '../utils/signedLinks.js';
 import { openStored, openLegacyUrl, slug } from '../services/collectionStorage.js';
 import { templatesOf, folderView } from './collectionWork.controller.js';
-import { loadProject } from './collectionReview.controller.js';
+import { loadProject, folderScope } from './collectionReview.controller.js';
 
 /**
- * Zip download of uploaded files (legacy COCOController downloadMultipleFolders / userImageDownload), admin only.
- * POST …/work/collection/:projectId/download { userIds | folderIds, status: accepted | all } checks the selection and returns a
+ * Zip download of uploaded files (legacy COCOController downloadMultipleFolders / userImageDownload). Admins: any folder of the
+ * project; QC users: only folders assigned to them (same folderScope as the review pages).
+ * POST …/work/collection/:projectId/download (admin) or /api/qc/collection/:projectId/download (QC) { userIds | folderIds, status: accepted | all } checks the selection and returns a
  * 15-minute signed link; GET /api/downloads/:token streams the zip (a link, so the browser's own download manager handles
  * multi-GB files — the access token can't ride along on a plain link, like /api/files).
  * Zip layout: <project>/<worker (email)>/<folder>/<file> + manifest.csv (every file, its status and path) — files that can't be
@@ -43,7 +44,7 @@ export const prepare = asyncHandler(async (req, res) => {
   const or = [];
   if (userIds.length) or.push({ userId: { $in: userIds } });
   if (folderIds.length) or.push({ _id: { $in: folderIds } });
-  const folders = await Folder.find({ projectId: p._id, deletedAt: null, $or: or }, { _id: 1, userId: 1 }).lean();
+  const folders = await Folder.find({ ...folderScope(req, p), $or: or }, { _id: 1, userId: 1 }).lean();
   if (!folders.length) throw new ApiError(404, 'Those folders weren’t found in this project.');
   const statuses = DOWNLOAD_STATUSES[status].map((k) => STATUS_OF_KEY[k]);
   const ids = folders.map((f) => f._id);

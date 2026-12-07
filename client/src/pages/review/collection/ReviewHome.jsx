@@ -213,18 +213,14 @@ function Contributors({ area, projectId }) {
     <DataTable
       {...table.tableProps}
       columns={columns}
-      {...(area.admin
-        ? {
-            selectable: true,
-            selected,
-            onSelectedChange: setSelected,
-            bulkActions: (
-              <Button size="sm" icon="fa-regular fa-download" onClick={() => setDownload({ userIds: selected })}>
-                Download
-              </Button>
-            ),
-          }
-        : {})}
+      selectable
+      selected={selected}
+      onSelectedChange={setSelected}
+      bulkActions={
+        <Button size="sm" icon="fa-regular fa-download" onClick={() => setDownload({ userIds: selected })}>
+          Download
+        </Button>
+      }
       toolbar={
         <div className="dm-quick" role="tablist" aria-label="Show">
           {[

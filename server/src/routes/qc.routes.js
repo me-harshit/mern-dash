@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import * as zipDownload from '../controllers/collectionDownload.controller.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import * as review from '../controllers/collectionReview.controller.js';
 
@@ -12,6 +13,7 @@ router.get(cr, review.overview);
 router.get(`${cr}/contributors`, review.contributors);
 router.get(`${cr}/contributors/:userId`, review.contributor);
 router.get(`${cr}/folders`, review.folderList);
+router.post(`${cr}/download`, zipDownload.prepare);
 router.post(`${cr}/folders/bulk`, review.bulkFolderAction);
 router.get(`${cr}/folders/:folderId/files`, review.folderFiles);
 router.post(`${cr}/folders/:folderId/review-all`, review.reviewAll);

@@ -36,7 +36,7 @@ export async function loadProject(req) {
 }
 
 /** Folders this reviewer may see: every folder of the project for admins, the assigned ones for QC. */
-const folderScope = (req, p) => ({ projectId: p._id, deletedAt: null, ...(req.scope === 'qc' ? { qualityAssuranceId: req.user._id } : {}) });
+export const folderScope = (req, p) => ({ projectId: p._id, deletedAt: null, ...(req.scope === 'qc' ? { qualityAssuranceId: req.user._id } : {}) });
 
 async function scopedFolder(req, p) {
   const id = req.params.folderId;

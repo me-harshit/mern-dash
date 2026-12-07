@@ -141,6 +141,9 @@ export default function FolderTable({ area, projectId, rows, qcUsers = [], showU
             <Button size="sm" disabled={busy} onClick={() => run('complete', selected)}>
               Mark complete
             </Button>
+            <Button size="sm" variant="light" icon="fa-regular fa-download" disabled={busy} onClick={() => setDownload({ folderIds: selected })}>
+              Download
+            </Button>
             {area.admin && (
               <>
                 <Button size="sm" variant="light" disabled={busy} onClick={() => run('reopen', selected)}>
@@ -148,9 +151,6 @@ export default function FolderTable({ area, projectId, rows, qcUsers = [], showU
                 </Button>
                 <Button size="sm" variant="light" disabled={busy} onClick={() => run(anyFrozen ? 'unfreeze' : 'freeze', selected)}>
                   {anyFrozen ? 'Unfreeze' : 'Freeze'}
-                </Button>
-                <Button size="sm" variant="light" icon="fa-regular fa-download" disabled={busy} onClick={() => setDownload({ folderIds: selected })}>
-                  Download
                 </Button>
               </>
             )}
