@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../../../lib/api.js';
-import { Avatar, Button, EmptyState, FormField, Modal, SkeletonText, StatusPill, Textarea, apiErrorMessages, formatDateTime, useToast } from '../../../components/ui/index.js';
+import { apiErrorMessages, Avatar, Button, EmptyState, formatDateTime, FormField, Modal, SegmentedControl, SkeletonText, StatusPill, Textarea, useToast } from '../../../components/ui/index.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 
 /**
@@ -150,14 +150,7 @@ export default function ApplicationReview({ id, onClose, onDecided, startReject 
             </div>
           ) : (
             <>
-              <div className="dm-quick dm-quick-scroll mt-4 mb-3" role="tablist" aria-label="Submitted">
-                {tabs.map(([k, label, note]) => (
-                  <button key={k} type="button" role="tab" aria-selected={tab === k} className={`dm-quick-btn${tab === k ? ' active' : ''}`} onClick={() => setTab(k)}>
-                    {label}
-                    {note && <span className="dm-quick-count muted">{note}</span>}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl label="Submitted" scroll className="mt-4 mb-3" value={tab} onChange={setTab} options={tabs.map(([value, label, note]) => ({ value, label, count: note || 0 }))} />
               {tab === 'answers' &&
                 (a.answers.length ? (
                   <dl className="dm-app-answers">

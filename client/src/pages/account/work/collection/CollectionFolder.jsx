@@ -3,16 +3,17 @@ import { Link, useParams } from 'react-router-dom';
 import PageHeader from '../../../../components/PageHeader.jsx';
 import { api } from '../../../../lib/api.js';
 import {
+  apiErrorMessages,
   Button,
   ConfirmDialog,
   EmptyState,
+  formatBytes,
+  formatDateTime,
   Modal,
+  SegmentedControl,
   Skeleton,
   StatusPill,
   UploadDropzone,
-  apiErrorMessages,
-  formatBytes,
-  formatDateTime,
   useToast,
 } from '../../../../components/ui/index.js';
 import { useAuth } from '../../../../context/AuthContext.jsx';
@@ -298,17 +299,12 @@ export default function CollectionFolder() {
           )}
 
           <div className="dm-work-head">
-            <div className="dm-quick" role="tablist" aria-label="Filter files">
-              {FILTERS.map(([value, label]) => {
-                const n = value === 'all' ? f.counts.total : f.counts[value];
-                return (
-                  <button key={value} type="button" role="tab" aria-selected={filter === value} className={`dm-quick-btn${filter === value ? ' active' : ''}`} onClick={() => setFilter(value)}>
-                    {label}
-                    {n > 0 && <span className="dm-quick-count muted">{n}</span>}
-                  </button>
-                );
-              })}
-            </div>
+            <SegmentedControl
+              label="Filter files"
+              value={filter}
+              onChange={setFilter}
+              options={FILTERS.map(([value, label]) => ({ value, label, count: value === 'all' ? f.counts.total : f.counts[value] }))}
+            />
           </div>
 
           {state.files.length === 0 ? (

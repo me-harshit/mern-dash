@@ -3,19 +3,20 @@ import { Link, useParams } from 'react-router-dom';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
 import {
+  apiErrorMessages,
   Avatar,
   Button,
   Card,
   ConfirmDialog,
   EmptyState,
+  formatBytes,
+  formatDateTime,
   FormField,
   Modal,
+  SegmentedControl,
   Skeleton,
   StatusPill,
   Textarea,
-  apiErrorMessages,
-  formatBytes,
-  formatDateTime,
   useToast,
 } from '../../../components/ui/index.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
@@ -271,17 +272,14 @@ export default function ReviewFolder({ area }) {
           </Card>
 
           <Card>
-            <div className="dm-quick dm-quick-scroll mb-3" role="tablist" aria-label="Files">
-              {FILTERS.map(([k, label]) => {
-                const n = k === 'all' ? c.total : c[k];
-                return (
-                  <button key={k} type="button" role="tab" aria-selected={filter === k} className={`dm-quick-btn${filter === k ? ' active' : ''}`} onClick={() => setFilter(k)}>
-                    {label}
-                    {n > 0 && <span className={`dm-quick-count${k === 'review' ? '' : ' muted'}`}>{n}</span>}
-                  </button>
-                );
-              })}
-            </div>
+            <SegmentedControl
+              label="Files"
+              scroll
+              className="mb-3"
+              value={filter}
+              onChange={setFilter}
+              options={FILTERS.map(([k, label]) => ({ value: k, label, count: k === 'all' ? c.total : c[k], tone: k === 'review' ? 'amber' : 'muted' }))}
+            />
             {loading ? (
               <Skeleton height={240} />
             ) : !files.length ? (

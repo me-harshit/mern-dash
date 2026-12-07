@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
-import { Avatar, Card, DataTable, EmptyState, Skeleton, StatCard, StatusPill, apiErrorMessages, formatDateTime, useServerTable } from '../../../components/ui/index.js';
+import { apiErrorMessages, Avatar, Card, DataTable, EmptyState, formatDateTime, SegmentedControl, Skeleton, StatCard, StatusPill, useServerTable } from '../../../components/ui/index.js';
 import ProjectActions from './ProjectActions.jsx';
 import ApplicationReview from '../users/ApplicationReview.jsx';
 
@@ -278,13 +278,7 @@ function Applicants({ projectId, onDecided }) {
         {...table.tableProps}
         columns={columns}
         toolbar={
-          <div className="dm-quick" role="tablist" aria-label="Status">
-            {APP_FILTERS.map(([v, label]) => (
-              <button key={label} type="button" role="tab" aria-selected={status === v} className={`dm-quick-btn${status === v ? ' active' : ''}`} onClick={() => table.tableProps.onQueryChange({ status: v })}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl label="Status" value={status} onChange={(v) => table.tableProps.onQueryChange({ status: v })} options={APP_FILTERS} />
         }
         empty={{ icon: 'fa-regular fa-user-plus', text: status || table.query.q ? 'No applicants match' : 'Nobody has applied yet' }}
       />

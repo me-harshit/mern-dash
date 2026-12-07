@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useRef } from 'react';
 import { normalizeOptions } from './utils.js';
 
 /**
@@ -126,28 +126,64 @@ export function Switch({ checked, onChange, label }) {
   );
 }
 
-/** Legacy "Bootstrap btn-check" segmented choice (e.g. Contributor Type). */
-export function SegmentedControl({ value, onChange, options, label }) {
-  const uid = useId();
+/**
+ * Segmented control — one look for every filter / view switch / short choice (quick filters, tabs, "By month | This month",
+ * response status…): a pill track with spaced options, the chosen one raised.
+ *   <SegmentedControl label="Status" value={status} onChange={setStatus}
+ *     options={[{ value: '', label: 'All' }, { value: 'review', label: 'To review', count: 5, tone: 'amber' }]} />
+ * options: [value, label] pairs or { value, label, count?, tone?: 'amber' | 'muted' (default), icon?, disabled? }.
+ * A count shows when > 0 (or a non-empty text, e.g. "Signed"). Arrow keys move the choice (radio group). `scroll` keeps one row and scrolls on phones;
+ * `block` stretches it to the full width.
+ */
+export function SegmentedControl({ value, onChange, options, label, scroll = false, block = false, size, className = '' }) {
   const opts = useMemo(() => normalizeOptions(options), [options]);
+  const refs = useRef([]);
+  const current = opts.findIndex((o) => String(o.value ?? '') === String(value ?? ''));
+  const pick = (i) => {
+    const o = opts[i];
+    if (!o || o.disabled) return;
+    if (String(o.value ?? '') !== String(value ?? '')) onChange(o.value);
+  };
+  const onKey = (e, i) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!step && e.key !== 'Home' && e.key !== 'End') return;
+    e.preventDefault();
+    const enabled = opts.map((o, n) => (o.disabled ? -1 : n)).filter((n) => n >= 0);
+    if (!enabled.length) return;
+    const pos = Math.max(0, enabled.indexOf(i));
+    const next = e.key === 'Home' ? enabled[0] : e.key === 'End' ? enabled[enabled.length - 1] : enabled[(pos + step + enabled.length) % enabled.length];
+    pick(next);
+    refs.current[next]?.focus();
+  };
   return (
-    <div className="btn-group" role="group" aria-label={label}>
-      {opts.map((o, i) => (
-        <span key={o.value} style={{ display: 'contents' }}>
-          <input
-            type="radio"
-            className="btn-check"
-            name={uid}
-            id={`${uid}-${i}`}
-            autoComplete="off"
-            checked={value === o.value}
-            onChange={() => onChange(o.value)}
-          />
-          <label className="btn btn-outline-primary" htmlFor={`${uid}-${i}`}>
+    <div
+      className={`dm-quick${scroll ? ' dm-quick-scroll' : ''}${block ? ' dm-quick-block' : ''}${size === 'sm' ? ' dm-quick-sm' : ''} ${className}`.trim()}
+      role="radiogroup"
+      aria-label={label}
+    >
+      {opts.map((o, i) => {
+        const on = i === current;
+        return (
+          <button
+            key={String(o.value ?? i)}
+            ref={(el) => (refs.current[i] = el)}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            tabIndex={on || (current < 0 && i === 0) ? 0 : -1}
+            disabled={o.disabled}
+            className={`dm-quick-btn${on ? ' active' : ''}`}
+            onClick={() => pick(i)}
+            onKeyDown={(e) => onKey(e, i)}
+          >
+            {o.icon && <i className={o.icon} aria-hidden="true" />}
             {o.label}
-          </label>
-        </span>
-      ))}
+            {(typeof o.count === 'string' ? o.count : o.count > 0) && (
+              <span className={`dm-quick-count${o.tone === 'amber' ? '' : ' muted'}`}>{typeof o.count === 'number' ? o.count.toLocaleString() : o.count}</span>
+            )}
+          </button>
+        );
+      })}
     </div>
   );
 }

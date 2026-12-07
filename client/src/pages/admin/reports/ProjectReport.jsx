@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
-import { Button, Card, DataTable, Select, StatCard, StatusPill, useServerTable } from '../../../components/ui/index.js';
+import { Button, Card, DataTable, SegmentedControl, Select, StatCard, StatusPill, useServerTable } from '../../../components/ui/index.js';
 import { DateRange, ExportButton, Funnel, ReviewBar, ReviewLegend } from './ReportParts.jsx';
 import { fmtNum, fmtPct } from './reportUtils.js';
 
@@ -87,13 +87,7 @@ export default function ProjectReport() {
 
       <Card className="dm-report-filters" bodyClassName="pt-3">
         <div className="dm-filter-row" role="group" aria-label="Filters">
-          <div className="dm-quick" role="tablist" aria-label="Status">
-            {QUICK.map(([value, label]) => (
-              <button key={label} type="button" role="tab" aria-selected={(q.status || '') === value} className={`dm-quick-btn${(q.status || '') === value ? ' active' : ''}`} onClick={() => filter({ status: value })}>
-                {label}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl label="Status" value={q.status || ''} onChange={(v) => filter({ status: v })} options={QUICK} />
           <div className="dm-filter dm-filter-wide">
             <label htmlFor="rep-worktype">Work type</label>
             <Select id="rep-worktype" value={q.workType || ''} onChange={(v) => filter({ workType: v })} options={workTypes.map((w) => ({ value: w.value, label: w.label }))} placeholder="Any work type" />

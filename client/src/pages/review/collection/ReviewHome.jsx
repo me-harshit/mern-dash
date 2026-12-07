@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
-import { Avatar, Button, Card, DataTable, EmptyState, Skeleton, StatCard, apiErrorMessages, formatDateTime, useServerTable, useToast } from '../../../components/ui/index.js';
+import { apiErrorMessages, Avatar, Button, Card, DataTable, EmptyState, formatDateTime, SegmentedControl, Skeleton, StatCard, useServerTable, useToast } from '../../../components/ui/index.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import FolderTable from './FolderTable.jsx';
 import DownloadDialog from './DownloadDialog.jsx';
@@ -95,13 +95,7 @@ export default function ReviewHome({ area }) {
       </div>
 
       <Card>
-        <div className="dm-quick dm-quick-scroll mb-3" role="tablist" aria-label="View">
-          {TABS.map(([key, label]) => (
-            <button key={key} type="button" role="tab" aria-selected={tab === key} className={`dm-quick-btn${tab === key ? ' active' : ''}`} onClick={() => setParams(key === 'contributors' ? {} : { tab: key }, { replace: true })}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl label="View" scroll className="mb-3" value={tab} onChange={(key) => setParams(key === 'contributors' ? {} : { tab: key }, { replace: true })} options={TABS} />
         {tab === 'contributors' ? (
           <Contributors area={area} projectId={projectId} />
         ) : folders ? (
@@ -222,16 +216,15 @@ function Contributors({ area, projectId }) {
         </Button>
       }
       toolbar={
-        <div className="dm-quick" role="tablist" aria-label="Show">
-          {[
-            [true, 'Needs review'],
-            [false, 'Everyone'],
-          ].map(([v, label]) => (
-            <button key={label} type="button" role="tab" aria-selected={needs === v} className={`dm-quick-btn${needs === v ? ' active' : ''}`} onClick={() => table.tableProps.onQueryChange({ needs: v ? 'review' : '' })}>
-              {label}
-            </button>
-          ))}
-        </div>
+        <SegmentedControl
+          label="Show"
+          value={needs ? 'review' : ''}
+          onChange={(v) => table.tableProps.onQueryChange({ needs: v })}
+          options={[
+            ['review', 'Needs review'],
+            ['', 'Everyone'],
+          ]}
+        />
       }
       empty={{ icon: 'fa-regular fa-user-check', text: needs ? 'Nothing left to review' : table.query.q ? 'No workers match your search' : 'No uploads yet' }}
     />

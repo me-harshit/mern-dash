@@ -4,7 +4,7 @@ import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import UserCell from '../UserCell.jsx';
-import { Avatar, Button, Card, DataTable, EmptyState, StatCard, StatusPill, apiErrorMessages, formatDateTime, useServerTable } from '../../../components/ui/index.js';
+import { apiErrorMessages, Avatar, Button, Card, DataTable, EmptyState, formatDateTime, SegmentedControl, StatCard, StatusPill, useServerTable } from '../../../components/ui/index.js';
 import { AREAS, contributorUrl } from '../../review/collection/reviewUtils.js';
 import { DateRange, ExportButton, ReviewBar, ReviewLegend } from './ReportParts.jsx';
 import { cleanParams, fmtHours, fmtNum, fmtPct } from './reportUtils.js';
@@ -107,12 +107,8 @@ export default function ProjectReportDetail() {
         <Card>
           {p && <ReviewBar accepted={p.accepted} rejected={p.rejectedFiles} discarded={p.discarded} review={p.review} />}
           <ReviewLegend />
-          <div className="dm-quick dm-quick-scroll my-3" role="tablist" aria-label="Report">
-            {TABS.map(([key, label]) => (
-              <button key={key} type="button" role="tab" aria-selected={tab === key} className={`dm-quick-btn${tab === key ? ' active' : ''}`} onClick={() => setQuery({ tab: key === 'workers' ? '' : key })}>
-                {label}
-              </button>
-            ))}
+          <div className="dm-report-tabs">
+            <SegmentedControl label="Report" scroll value={tab} onChange={(key) => setQuery({ tab: key === 'workers' ? '' : key })} options={TABS} />
           </div>
           <TabTable key={`${tab}|${rangeKey}`} id={id} tab={tab} range={range} projectId={p?.uniqueId || id} />
         </Card>

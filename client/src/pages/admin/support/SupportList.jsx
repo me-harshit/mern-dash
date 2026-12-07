@@ -4,14 +4,15 @@ import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import {
+  apiErrorMessages,
   Button,
   Card,
   ConfirmDialog,
   DataTable,
+  formatDateTime,
+  SegmentedControl,
   Select,
   StatusPill,
-  apiErrorMessages,
-  formatDateTime,
   useServerTable,
   useToast,
 } from '../../../components/ui/index.js';
@@ -101,22 +102,17 @@ export default function SupportList() {
       <PageHeader title="Support Requests" icon="fa-solid fa-headset" crumbs={[{ label: 'Support Requests' }]} />
       <Card className="overflow-hidden" bodyClassName="pt-3">
         <div className="dm-filter-row" role="group" aria-label="Filters">
-          <div className="dm-quick" role="tablist" aria-label="Status">
-            {QUICK.map((o) => (
-              <button
-                key={o.value || 'all'}
-                type="button"
-                role="tab"
-                aria-selected={(q.status || '') === o.value}
-                className={`dm-quick-btn${(q.status || '') === o.value ? ' active' : ''}`}
-                onClick={() => filter({ status: o.value })}
-              >
-                {o.label}
-                {o.value === 'active' && open > 0 && <span className="dm-quick-count">{open}</span>}
-                {(o.value === 'Resolved' || o.value === 'Declined') && counts[o.value] > 0 && <span className="dm-quick-count muted">{counts[o.value]}</span>}
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            label="Status"
+            value={q.status || ''}
+            onChange={(v) => filter({ status: v })}
+            options={QUICK.map((o) => ({
+              value: o.value,
+              label: o.label,
+              count: o.value === 'active' ? open : o.value === 'Resolved' || o.value === 'Declined' ? counts[o.value] : 0,
+              tone: o.value === 'active' ? 'amber' : 'muted',
+            }))}
+          />
           <div className="dm-filter">
             <label htmlFor="sup-priority">Priority</label>
             <Select id="sup-priority" value={q.priority || ''} onChange={(v) => filter({ priority: v })} options={options?.priorities || []} placeholder="Any priority" />

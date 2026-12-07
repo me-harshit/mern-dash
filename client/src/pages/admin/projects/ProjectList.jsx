@@ -7,9 +7,10 @@ import {
   Button,
   Card,
   DataTable,
+  formatDateTime,
+  SegmentedControl,
   Select,
   StatusPill,
-  formatDateTime,
   useServerTable,
 } from '../../../components/ui/index.js';
 import ProjectActions from './ProjectActions.jsx';
@@ -147,18 +148,16 @@ export default function ProjectList() {
       />
       <Card className="overflow-hidden" bodyClassName="pt-3">
         <div className="dm-filter-row" role="group" aria-label="Filters">
-          <div className="dm-quick" role="tablist" aria-label="Status">
-            {QUICK.map((o) => {
-              const n = o.of ? o.of.reduce((s, k) => s + (counts[k] || 0), 0) : Object.values(counts).reduce((s, c) => s + c, 0);
-              const on = (q.status || '') === o.value;
-              return (
-                <button key={o.value || 'all'} type="button" role="tab" aria-selected={on} className={`dm-quick-btn${on ? ' active' : ''}`} onClick={() => filter({ status: o.value })}>
-                  {o.label}
-                  {n > 0 && <span className="dm-quick-count muted">{n}</span>}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            label="Status"
+            value={q.status || ''}
+            onChange={(v) => filter({ status: v })}
+            options={QUICK.map((o) => ({
+              value: o.value,
+              label: o.label,
+              count: o.of ? o.of.reduce((s, k) => s + (counts[k] || 0), 0) : Object.values(counts).reduce((s, c) => s + c, 0),
+            }))}
+          />
           <div className="dm-filter dm-filter-wide">
             <label htmlFor="prj-worktype">Work type</label>
             <Select
