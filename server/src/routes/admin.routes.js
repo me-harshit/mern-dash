@@ -9,6 +9,7 @@ import * as support from '../controllers/adminSupport.controller.js';
 import * as projects from '../controllers/adminProjects.controller.js';
 import * as finance from '../controllers/adminFinance.controller.js';
 import { invoiceCsvUpload } from '../config/uploads.js';
+import { projectSchema } from '../validators/adminProjects.validators.js';
 import { supportResponseSchema, supportDeleteSchema, payoutUpdateSchema, referralSettingsSchema } from '../validators/adminFinance.validators.js';
 import {
   createUserSchema,
@@ -52,7 +53,12 @@ router.get('/project-permissions/:id/document/:kind', permissions.document);
 
 // Projects (legacy /admin/project-instruction + /admin/project-report-data)
 router.get('/projects/options', projects.options);
+router.get('/projects/form-options', projects.formOptions);
+router.get('/projects/users', projects.searchUsers);
 router.get('/projects', projects.list);
+router.post('/projects', validate(projectSchema), projects.create);
+router.get('/projects/:id', projects.show);
+router.put('/projects/:id', validate(projectSchema), projects.update);
 router.post('/projects/:id/status', projects.setStatus);
 router.delete('/projects/:id', projects.remove);
 

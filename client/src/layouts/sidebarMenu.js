@@ -32,8 +32,8 @@ export const ADMIN_MENU = [
     icon: 'fa-regular fa-diagram-project',
     label: 'Projects',
     children: [
-      { to: '/admin/projects', label: 'All Projects', built: true, match: /^\/admin\/(projects\/?$|project-instruction|project-report-data)/ },
-      { to: '/admin/projects/new', label: 'Create Project' },
+      { to: '/admin/projects', label: 'All Projects', built: true, match: /^\/admin\/(projects\/?$|projects\/[a-f\d]{24}\/|project-instruction|project-report-data)/ },
+      { to: '/admin/projects/new', label: 'Create Project', built: true },
     ],
   },
   {

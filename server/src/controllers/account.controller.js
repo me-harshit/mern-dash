@@ -8,7 +8,7 @@ import { Notification, GENERAL_NOTIFICATION } from '../models/Notification.js';
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { COUNTRIES } from '../data/countries.js';
 import { env } from '../config/env.js';
-import { parsePermissions, grantedProjectIds } from '../utils/projectPermissions.js';
+import { parsePermissions, grantedProjectsFilter, projectKey } from '../utils/projectPermissions.js';
 
 const db = () => mongoose.connection.db;
 
@@ -36,9 +36,9 @@ export const dashboard = asyncHandler(async (req, res) => {
   const { start, end } = currentMonthRange();
 
   // "On going Project": permissions set to true for projects that aren't inactive
-  const grantedIds = grantedProjectIds(user.projectPermission);
-  const ongoingProjects = grantedIds.length
-    ? await db().collection('projects').countDocuments({ legacyId: { $in: grantedIds }, status: { $ne: 'inactive' } })
+  const granted = grantedProjectsFilter(user.projectPermission);
+  const ongoingProjects = granted
+    ? await db().collection('projects').countDocuments({ ...granted, status: { $ne: 'inactive' } })
     : 0;
 
   const [referrals, earningAgg, tasksCompleted, info] = await Promise.all([
@@ -196,13 +196,13 @@ export const deactivate = asyncHandler(async (req, res) => {
 export const nav = asyncHandler(async (req, res) => {
   const user = req.user;
   const perms = parsePermissions(user.projectPermission);
-  const grantedIds = grantedProjectIds(perms);
+  const granted = grantedProjectsFilter(perms);
 
   const [unreadNotifications, myProjects] = await Promise.all([
     Notification.countDocuments({ notifiableId: user._id, type: GENERAL_NOTIFICATION, readAt: null }),
-    grantedIds.length
+    granted
       ? db().collection('projects')
-          .find({ legacyId: { $in: grantedIds }, status: { $in: ['active', 'test'] } }, { projection: { legacyId: 1, name: 1 } })
+          .find({ ...granted, status: { $in: ['active', 'test'] } }, { projection: { legacyId: 1, name: 1 } })
           .sort({ createdAt: -1 })
           .toArray()
       : [],
@@ -211,7 +211,7 @@ export const nav = asyncHandler(async (req, res) => {
   res.json({
     hasProjectPermissions: Object.keys(perms).length > 0,
     unreadNotifications,
-    myProjects: myProjects.map((p) => ({ id: p.legacyId, name: p.name })),
+    myProjects: myProjects.map((p) => ({ id: projectKey(p), name: p.name })),
   });
 });
 

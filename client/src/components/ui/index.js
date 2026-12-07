@@ -27,6 +27,8 @@ export {
 export { DataTable } from './DataTable.jsx';
 export { DetailView, StatusPill } from './Detail.jsx';
 export { MediaRecorderField } from './Recorder.jsx';
+export { RichTextEditor } from './RichText.jsx';
+export { embedUrl, VIDEO_HOSTS } from './richTextUtils.js';
 export { RadioGroup, ChoiceCards, CheckboxGroup, Check, Switch, SegmentedControl, StepTabs } from './Choice.jsx';
 export { default as PhoneInput } from './PhoneInput.jsx';
 export { photoPath, initials, PASSWORD_RULES, isPlausiblePhone, apiErrorMessages, normalizeOptions, formatDateTime, ucfirst, toneOf } from './utils.js';

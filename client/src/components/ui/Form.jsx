@@ -219,7 +219,11 @@ export function Select({ id, value, onChange, options, placeholder = 'Select', i
 }
 
 /** Multi select with removable chips (legacy select2 "Known languages" look). value: array of option values. */
-export function MultiSelect({ id, value = [], onChange, options, placeholder = 'Select', invalid }) {
+/**
+ * Chips multi-select. For long server-side lists pass `onQueryChange` (called with the typed text) and feed the
+ * matches back through `options` (keep the selected ones in it so their chips keep a label).
+ */
+export function MultiSelect({ id, value = [], onChange, options, placeholder = 'Select', invalid, onQueryChange, emptyText = 'No results found' }) {
   const opts = useMemo(() => normalize(options), [options]);
   const byValue = useMemo(() => Object.fromEntries(opts.map((o) => [String(o.value), o])), [opts]);
   const [open, setOpen, ref] = useDisclosure();
@@ -233,6 +237,7 @@ export function MultiSelect({ id, value = [], onChange, options, placeholder = '
   const add = (o) => {
     onChange([...value, o.value]);
     setQuery('');
+    onQueryChange?.('');
     inputRef.current?.focus();
   };
   const remove = (v) => onChange(value.filter((x) => String(x) !== String(v)));
@@ -274,6 +279,7 @@ export function MultiSelect({ id, value = [], onChange, options, placeholder = '
             onFocus={() => setOpen(true)}
             onChange={(e) => {
               setQuery(e.target.value);
+              onQueryChange?.(e.target.value);
               setActive(0);
               setOpen(true);
             }}
@@ -287,7 +293,7 @@ export function MultiSelect({ id, value = [], onChange, options, placeholder = '
       {open && (
         <div className="ui-select-menu ui-menu-enter">
           <ul className="ui-select-options" role="listbox">
-            {remaining.length === 0 && <li className="ui-select-empty">No results found</li>}
+            {remaining.length === 0 && <li className="ui-select-empty">{emptyText}</li>}
             {remaining.map((o, i) => (
               <li
                 key={o.value}

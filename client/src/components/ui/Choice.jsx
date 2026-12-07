@@ -36,7 +36,7 @@ export function RadioGroup({ name, value, onChange, options, inline = false, inv
 }
 
 /**
- * Radio choice shown as selectable cards (payment method, plan …). `meta` maps a value to { icon, text }.
+ * Radio choice shown as selectable cards (payment method, plan …). `meta` maps a value to { icon, text, disabled }.
  *   <ChoiceCards name="method" value={v} onChange={setV} options={[['PayPal','PayPal']]} meta={{ PayPal: { icon: 'fa-brands fa-paypal' } }} />
  */
 export function ChoiceCards({ name, value, onChange, options, meta = {}, invalid, label }) {
@@ -48,8 +48,8 @@ export function ChoiceCards({ name, value, onChange, options, meta = {}, invalid
         const m = meta[o.value] || {};
         const checked = String(value) === String(o.value);
         return (
-          <label className={`dm-choice-card${checked ? ' dm-checked' : ''}`} key={o.value}>
-            <input type="radio" name={name || uid} value={o.value} checked={checked} onChange={() => onChange(o.value)} />
+          <label className={`dm-choice-card${checked ? ' dm-checked' : ''}${m.disabled ? ' dm-disabled' : ''}`} key={o.value}>
+            <input type="radio" name={name || uid} value={o.value} checked={checked} disabled={m.disabled} onChange={() => onChange(o.value)} />
             {m.icon && (
               <span className="dm-tile" aria-hidden="true">
                 <i className={m.icon} />

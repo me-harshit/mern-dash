@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { NEW_COLLECTION_TYPES } from '../data/workTypes.js';
 
 /**
  * Projects — legacy `projects`, `project_applications`, `project_questions`, `project_registration_answers`,
@@ -10,7 +11,8 @@ import mongoose from 'mongoose';
  *   project.testUsers   comma list of LEGACY user ids ("256,604")
  *   project.country     comma list of country names from config/countries.php ("all,Afganistan,…"); empty = everyone
  *   project.data        PHP serialize() of { audioKHZ, auto_approve_project, video_size }
- *   user.projectPermission  JSON string { "<legacy project id>": true|false } — true = may work on the project
+ *   user.projectPermission  JSON string { "<legacy project id | new project ObjectId>": true|false } — true = may work on the project
+ *   project.testUsers   new app also writes ObjectIds for test users without a legacy id
  *   application.status  'pending' | 'Approved' (also 'approved', 'Applied', 'Failed' in old rows)
  */
 const { ObjectId, Mixed } = mongoose.Schema.Types;
@@ -32,6 +34,11 @@ const projectSchema = new mongoose.Schema(
     assessmentId: ObjectId,
     phoneVerification: Number,
     data: Mixed,
+    consentForm: String,
+    // new app (data/workTypes.js); converted projects derive these from `type` (workTypeOf)
+    workType: String,
+    media: { type: [String], default: undefined },
+    options: Mixed,
   },
   { collection: 'projects', timestamps: true, strict: false }
 );
@@ -98,6 +105,8 @@ export const PROJECT_CATEGORIES = [
   { value: 'podcast', name: 'Podcast Collection', description: 'Collection of audio of text according to the project details', icon: 'fa-podcast', types: ['podcast'] },
   { value: 'video_image', name: 'Image/Video', description: 'Collection of image/video according to the project details', icon: 'fa-photo-film', types: ['video_image'] },
   { value: 'document', name: 'Documents', description: 'Collection of documents according to the project details', icon: 'fa-file-lines', types: ['document'] },
+  // new app: Collection projects with no legacy type (audio, image + document, …) — data/workTypes.js legacyTypeFor()
+  { value: 'collection', name: 'Data Collection', description: 'Collection of files according to the project details', icon: 'fa-folder-arrow-up', types: NEW_COLLECTION_TYPES },
 ];
 // legacy URL alias: /account/videos/projects
 export const CATEGORY_ALIASES = { videos: 'video' };

@@ -15,8 +15,8 @@ import { Assessment, AssessmentResult } from '../models/Assessment.js';
 import { User } from '../models/User.js';
 import { Notification, GENERAL_NOTIFICATION } from '../models/Notification.js';
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
-import { plainText, safeHtml } from '../utils/html.js';
-import { grantedProjectIds, withGrant } from '../utils/projectPermissions.js';
+import { plainText, safeHtml, projectHtml } from '../utils/html.js';
+import { grantedProjectsFilter, isGranted, projectKey, withGrant } from '../utils/projectPermissions.js';
 
 /**
  * User project pages — port of legacy User\ProjectController + ProjectService + CategoryService
@@ -56,7 +56,8 @@ const autoApproves = (p) => String(phpData(p.data).auto_approve_project) === '1'
 /** Legacy getFilteredProjects(): test projects only for their test users, live ones by country. */
 function visibleTo(p, user) {
   if (!LIVE_STATUSES.includes(p.status)) return false;
-  if (p.status === 'test') return user.legacyId != null && csv(p.testUsers).includes(String(user.legacyId));
+  // test users: legacy ids, or ObjectIds for users created in the new app (see adminProjects testUserKey)
+  if (p.status === 'test') return csv(p.testUsers).some((k) => k === String(user._id) || (user.legacyId != null && k === String(user.legacyId)));
   const countries = csv(p.country).map((c) => c.toLowerCase());
   if (!countries.length || countries.includes('all') || !user.country) return true;
   return countries.includes(String(user.country).toLowerCase());
@@ -97,12 +98,12 @@ const myApplication = (userId, projectId) => ProjectApplication.findOne({ userId
 export const overview = asyncHandler(async (req, res) => {
   const user = req.user;
   const applied = await appliedProjectIds(user._id);
-  const granted = grantedProjectIds(user.projectPermission);
+  const granted = grantedProjectsFilter(user.projectPermission);
 
   const [live, pending, mine] = await Promise.all([
     Project.find({ status: { $in: LIVE_STATUSES }, _id: { $nin: applied } }, { type: 1, status: 1, country: 1, testUsers: 1 }).lean(),
     ProjectApplication.find({ userId: user._id, status: 'pending' }).sort({ createdAt: -1 }).lean(),
-    granted.length ? Project.find({ legacyId: { $in: granted }, status: { $in: LIVE_STATUSES } }).sort({ createdAt: -1 }).lean() : [],
+    granted ? Project.find({ ...granted, status: { $in: LIVE_STATUSES } }).sort({ createdAt: -1 }).lean() : [],
   ]);
 
   const visible = live.filter((p) => visibleTo(p, user));
@@ -133,13 +134,17 @@ export const categoryProjects = asyncHandler(async (req, res) => {
   res.json({ category: meta, projects: projects.filter((p) => visibleTo(p, req.user)).map(card) });
 });
 
-// GET /api/account/projects/legacy/:id — old numeric links (/project-applied/{id}, /assign-project/{id})
+// GET /api/account/projects/legacy/:id — old numeric links (/project-applied/{id}, /assign-project/{id}); projects created in
+// the new app have no legacy id and use their ObjectId here (same key as users.projectPermission)
 export const byLegacyId = asyncHandler(async (req, res) => {
-  const id = Number(req.params.id);
-  if (!Number.isInteger(id)) throw new ApiError(404, 'Project not found');
-  const p = await Project.findOne({ legacyId: id }).lean();
+  const raw = String(req.params.id);
+  const p = /^\d{1,9}$/.test(raw)
+    ? await Project.findOne({ legacyId: Number(raw) }).lean()
+    : /^[a-f\d]{24}$/i.test(raw)
+      ? await Project.findOne({ _id: raw, legacyId: { $in: [null] } }).lean()
+      : null;
   if (!p) throw new ApiError(404, 'Project not found');
-  const permitted = grantedProjectIds(req.user.projectPermission).includes(id);
+  const permitted = isGranted(req.user.projectPermission, p);
   res.json({ project: card(p), permitted });
 });
 
@@ -166,7 +171,7 @@ export const details = asyncHandler(async (req, res) => {
     assessmentState(p, req.user),
   ]);
   res.json({
-    project: { ...card(p), description: safeHtml(p.description) },
+    project: { ...card(p), description: projectHtml(p.description) },
     remarks: remarks.map((r) => plainText(r.remark)).filter(Boolean),
     assessment: assessment && { name: assessment.name, description: assessment.description },
     application: application ? { status: application.status, approved: isApproved(application.status) } : null,
@@ -177,7 +182,7 @@ export const details = asyncHandler(async (req, res) => {
 /** Legacy JS filled these placeholders (first occurrence each) before showing the contract. */
 function fillTerms(p, user, date = new Date()) {
   const today = new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).format(date);
-  let html = safeHtml(p.termAndCondition);
+  let html = projectHtml(p.termAndCondition);
   const esc = (s) => sanitizeHtml(String(s || ''), { allowedTags: [], allowedAttributes: {} });
   for (const [token, value] of [
     ['participant_name', user.name],
@@ -228,10 +233,8 @@ function signedContract(p, user, body) {
 
 /** Legacy autoApproveProject(): grant the permission, approve the application, notify the user. */
 export async function approve(p, user, applicationId) {
-  if (p.legacyId != null) {
-    const fresh = await User.findById(user._id, { projectPermission: 1 }).lean();
-    await User.updateOne({ _id: user._id }, { $set: { projectPermission: withGrant(fresh?.projectPermission, p.legacyId) } });
-  }
+  const fresh = await User.findById(user._id, { projectPermission: 1 }).lean();
+  await User.updateOne({ _id: user._id }, { $set: { projectPermission: withGrant(fresh?.projectPermission, p) } });
   await ProjectApplication.updateOne({ _id: applicationId }, { $set: { status: 'Approved', readAt: new Date() } });
   // TODO(work area): legacy also created four starter folders for video_image projects here.
   const subject = `Your Project Permission ${plainText(p.name)} is Approved Please check`;
@@ -378,7 +381,7 @@ export const steps = asyncHandler(async (req, res) => {
     project: card(p),
     application: { status: application.status, approved, appliedAt: application.createdAt, signed: Boolean(application.contractForm) },
     steps: list,
-    startUrl: approved && p.legacyId != null ? `/account/assign-project/${p.legacyId}` : null,
+    startUrl: approved ? `/account/assign-project/${projectKey(p)}` : null,
   });
 });
 

@@ -101,7 +101,7 @@ export default function ProjectList() {
       render: (p) => {
         const wt = workTypes.get(p.workType);
         return (
-          <span className="dm-project-cell">
+          <Link to={`/admin/projects/${p.id}/edit`} className="dm-project-cell">
             <span className="dm-project-icon" aria-hidden="true">
               <i className={`fa-regular ${wt?.icon || 'fa-folder'}`} />
             </span>
@@ -112,7 +112,7 @@ export default function ProjectList() {
                 {p.legacyId ? ` · #${p.legacyId}` : ''}
               </small>
             </span>
-          </span>
+          </Link>
         );
       },
     },
@@ -162,6 +162,9 @@ export default function ProjectList() {
         >
           {({ close }) => (
             <>
+              <Link className="dm-menu-item" to={`/admin/projects/${p.id}/edit`} onClick={close}>
+                <i className="fa-solid fa-pen" aria-hidden="true" /> Edit project
+              </Link>
               {p.uniqueId && (
                 <button type="button" className="dm-menu-item" onClick={() => (close(), copyLink(p))}>
                   <i className="fa-solid fa-link" aria-hidden="true" /> Copy project link

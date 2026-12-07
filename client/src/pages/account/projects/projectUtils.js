@@ -12,6 +12,7 @@ const CATEGORY_ICONS = {
   podcast: 'fa-podcast',
   video_image: 'fa-photo-film',
   document: 'fa-file-lines',
+  collection: 'fa-folder-arrow-up',
 };
 export const categoryIcon = (category) => `fa-regular ${CATEGORY_ICONS[category] || 'fa-folder-open'}`;
 

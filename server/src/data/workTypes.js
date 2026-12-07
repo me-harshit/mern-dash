@@ -41,6 +41,24 @@ export const LEGACY_TYPES = {
   annotation: { workType: 'annotation', media: ['text'], options: { format: 'buckets' } }, // skipped module, no project uses it
 };
 
+/**
+ * `projects.type` for a new project, so the user pages (categories keyed by type) keep working: the legacy value when one
+ * exists (image, video, video_image, document), otherwise `collection_<media…>` (e.g. collection_audio), listed in the
+ * "Data Collection" user category. Only Collection can be created so far (its module is the first one built).
+ */
+export function legacyTypeFor(workType, media) {
+  const key = [...media].sort().join('+');
+  const hit = Object.entries(LEGACY_TYPES).find(([, l]) => l.workType === workType && [...l.media].sort().join('+') === key && !l.options);
+  return hit ? hit[0] : `${workType.replace(/-/g, '_')}_${[...media].sort().join('_')}`;
+}
+
+/** Every collection_<media> type that has no legacy value (user category "Data Collection"). */
+export const NEW_COLLECTION_TYPES = (() => {
+  const m = WORK_TYPES[0].media;
+  const sets = [...m.map((a) => [a]), ...m.flatMap((a, i) => m.slice(i + 1).map((b) => [a, b]))];
+  return [...new Set(sets.map((s) => legacyTypeFor('collection', s)))].filter((t) => !LEGACY_TYPES[t]);
+})();
+
 export const WORK_TYPE_VALUES = WORK_TYPES.map((w) => w.value);
 export const MEDIA_VALUES = MEDIA.map((m) => m.value);
 const byValue = (list, v) => list.find((x) => x.value === v);
@@ -73,5 +91,12 @@ export function workTypeFilter(workType, media) {
   return { $or: [modern, { workType: { $in: [null] }, type: { $in: legacy } }] };
 }
 
+/**
+ * Collection options: the admin defines the project's folders (no folder names in code). Each folder says which of the
+ * project's media it takes, how many files, the size limit per file and instructions. Folders are created for a user
+ * from this list when the user starts work (Collection module).
+ */
+export const COLLECTION_LIMITS = { maxFolders: 50, maxFiles: 10000, maxSizeMb: 2048, defaultSizeMb: { image: 20, audio: 100, video: 500, document: 25 } };
+
 /** For the client (served by /api/admin/projects/options). */
-export const workTypeOptions = () => ({ workTypes: WORK_TYPES, media: MEDIA });
+export const workTypeOptions = () => ({ workTypes: WORK_TYPES, media: MEDIA, collectionLimits: COLLECTION_LIMITS });

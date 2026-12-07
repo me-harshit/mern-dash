@@ -4,7 +4,7 @@ import { User } from '../models/User.js';
 import { Project, ProjectApplication, typeLabel } from '../models/Project.js';
 import { Notification, GENERAL_NOTIFICATION } from '../models/Notification.js';
 import { approve, CONTRACT_HTML } from './projects.controller.js';
-import { parsePermissions } from '../utils/projectPermissions.js';
+import { withRevoke } from '../utils/projectPermissions.js';
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { tableQuery } from '../utils/tableQuery.js';
 import { plainText } from '../utils/html.js';
@@ -12,7 +12,7 @@ import { sendMail, notificationMail } from '../utils/mailer.js';
 
 /**
  * Admin → User Management → Project Permissions — legacy AdminUserController projectPermission* (route
- * admin.user.permission.request). Approve = grant users.projectPermission[legacyId] + "Approved" + email + notification;
+ * admin.user.permission.request). Approve = grant users.projectPermission[legacyId or ObjectId] + "Approved" + email + notification;
  * Disagree = revoke + "Failed" + notification. The signed contract / consent form are shown as HTML (legacy: dompdf PDF).
  * Not ported: legacy video_image starter folders (folders are defined per project in the new work modules) and the
  * studio.gts.ai sign-up call for the bucket `annotation` type (skipped type).
@@ -129,13 +129,8 @@ export const approveRequest = asyncHandler(async (req, res) => {
 export const rejectRequest = asyncHandler(async (req, res) => {
   const { a, user, project } = await decisionContext(req.params.id);
   if (/^failed$/i.test(a.status)) return res.json({ message: 'This request was already declined.', status: 'Failed' });
-  if (project.legacyId != null) {
-    const perms = parsePermissions(user.projectPermission);
-    if (Object.hasOwn(perms, String(project.legacyId))) {
-      perms[String(project.legacyId)] = false;
-      await User.updateOne({ _id: user._id }, { $set: { projectPermission: JSON.stringify(perms) } });
-    }
-  }
+  const revoked = withRevoke(user.projectPermission, project);
+  if (revoked) await User.updateOne({ _id: user._id }, { $set: { projectPermission: revoked } });
   await ProjectApplication.updateOne({ _id: a._id }, { $set: { status: 'Failed', readAt: new Date() } });
   await Notification.create({
     type: GENERAL_NOTIFICATION,
