@@ -12,6 +12,7 @@ import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { plainText, projectHtml } from '../utils/html.js';
 import { isGranted } from '../utils/projectPermissions.js';
 import { sniffFile, ACCEPT } from '../utils/fileSniff.js';
+import { tableQuery } from '../utils/tableQuery.js';
 import { signFileLink, verifyFileLink } from '../utils/signedLinks.js';
 import { collectionKey, store, remove, locate, TMP_ROOT } from '../services/collectionStorage.js';
 import { findProject, myApplication, fillTerms, signedContract } from './projects.controller.js';
@@ -37,7 +38,7 @@ const ownTemplateKey = '_own';
 // legacy Dropzone limits: images 30 MB, videos 4 GB (capped to the new app's per-file maximum)
 const LEGACY_SIZE_MB = { image: 30, video: COLLECTION_LIMITS.maxSizeMb, audio: 100, document: 25 };
 
-const mediaLabel = (m) => MEDIA.find((x) => x.value === m)?.label || m;
+export const mediaLabel = (m) => MEDIA.find((x) => x.value === m)?.label || m;
 
 /** The project, checked: a Collection project the worker is approved for. */
 async function access(req) {
@@ -50,7 +51,7 @@ async function access(req) {
 }
 
 /** Admin-defined folders, or the legacy "make your own folders" for projects that have none. */
-function templatesOf(p) {
+export function templatesOf(p) {
   const defined = Array.isArray(p.options?.folders) ? p.options.folders.filter((f) => f?.key) : [];
   if (defined.length) return defined;
   return [
@@ -70,7 +71,7 @@ function templatesOf(p) {
 }
 
 /** Upload rules of a worker folder: its project folder's, or the legacy ones for folders made before folders were defined. */
-function rulesOf(folder, templates, p) {
+export function rulesOf(folder, templates, p) {
   const t = templates.find((x) => x.key === folder.templateKey);
   if (t) return t;
   return { key: null, name: folder.name, media: p.media, minFiles: 0, maxFiles: COLLECTION_LIMITS.maxFiles, maxSizeMb: Math.max(...p.media.map((m) => LEGACY_SIZE_MB[m] || 25)), instructions: '', repeatable: true, maxCopies: 0 };
@@ -100,7 +101,7 @@ async function ensureFolders(p, templates, user) {
 }
 
 /** { "<folderId>": { total, review, accepted, rejected, discarded } } over images, videos and documents. */
-async function countFiles(folderIds) {
+export async function countFiles(folderIds) {
   const out = {};
   if (!folderIds.length) return out;
   const rows = await Promise.all(
@@ -115,9 +116,9 @@ async function countFiles(folderIds) {
   return out;
 }
 
-const FOLDER_STATUS_LABEL = { in_progress: 'In progress', 'In QC': 'In review', complete: 'Complete', paid: 'Paid', active: 'Active' };
+export const FOLDER_STATUS_LABEL = { in_progress: 'In progress', 'In QC': 'In review', complete: 'Complete', paid: 'Paid', active: 'Active' };
 
-function folderView(f, templates, p, counts) {
+export function folderView(f, templates, p, counts) {
   const rules = rulesOf(f, templates, p);
   const c = counts[String(f._id)] || { total: 0, review: 0, accepted: 0, rejected: 0, discarded: 0 };
   const locked = isLockedFolder(f);
@@ -288,7 +289,7 @@ export const deleteFolder = asyncHandler(async (req, res) => {
   res.json({ message: 'Folder deleted.' });
 });
 
-function fileView(doc, store, folder, remarks) {
+export function fileView(doc, store, folder, remarks) {
   const media = doc.media || (store.media === 'document' && (doc.type === 'audio' || /^audio\//.test(doc.mime || '')) ? 'audio' : store.media);
   const st = FILE_STATUS[doc.status] || { key: 'review', label: 'In review' };
   const legacyUrl = doc[store.urlField];
@@ -321,6 +322,9 @@ function fileView(doc, store, folder, remarks) {
     download,
     canDelete: !isLockedFolder(folder) && ['Pending', 'inactive'].includes(doc.status),
     canReplace: !isLockedFolder(folder) && doc.status === 'inactive',
+    reviewedAt: doc.reviewedAt || null,
+    remarkId: doc.remarkId ? String(doc.remarkId) : null,
+    comment: plainText(doc.comment || '') || null,
     createdAt: doc.createdAt,
   };
 }
@@ -352,6 +356,26 @@ export const showFolder = asyncHandler(async (req, res) => {
     page,
     hasMore: rows.length > PAGE,
   });
+});
+
+// GET …/submissions?status&q&page&perPage — everything the worker sent in this project, with status and feedback
+export const submissions = asyncHandler(async (req, res) => {
+  const { p, templates } = await access(req);
+  const t = tableQuery(req.query, { sortable: { createdAt: 'createdAt', name: 'name', status: 'status' }, defaultSort: 'createdAt' });
+  const folders = await Folder.find({ userId: req.user._id, projectId: p._id, deletedAt: null }).lean();
+  const byId = new Map(folders.map((f) => [String(f._id), f]));
+  const status = STATUS_OF_KEY[req.query.status] || null;
+  const match = { folderId: { $in: folders.map((f) => f._id) }, userId: req.user._id, ...(status ? { status } : {}), ...t.search(['name']) };
+  const [first, ...rest] = STORE_LIST;
+  const union = [{ $match: match }, { $addFields: { _store: first.collection } }, ...rest.map((s) => ({ $unionWith: { coll: s.collection, pipeline: [{ $match: match }, { $addFields: { _store: s.collection } }] } }))];
+  const [out] = await first.model.aggregate([...union, { $facet: { rows: [{ $sort: t.sort }, { $skip: t.skip }, { $limit: t.limit }], total: [{ $count: 'n' }] } }]);
+  const remarkIds = out.rows.map((r) => r.remarkId).filter(Boolean);
+  const remarks = new Map((remarkIds.length ? await ProjectRemark.find({ _id: { $in: remarkIds } }, { remark: 1 }).lean() : []).map((r) => [String(r._id), plainText(r.remark)]));
+  const rows = out.rows.map((r) => {
+    const folder = byId.get(String(r.folderId));
+    return { ...fileView(r, STORE_LIST.find((s) => s.collection === r._store), folder, remarks), folder: { id: String(folder._id), name: folderView(folder, templates, p, {}).name } };
+  });
+  res.json(t.result(rows, out.total[0]?.n || 0));
 });
 
 /** Runs multer for one file with this folder's size limit (written to server/storage/tmp). */

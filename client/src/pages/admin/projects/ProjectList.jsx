@@ -145,7 +145,19 @@ export default function ProjectList() {
           <span className="text-muted">None yet</span>
         ),
     },
-    { key: 'folders', label: 'Folders', className: 'dm-num', render: (p) => p.folders || <span className="text-muted">0</span> },
+    {
+      key: 'folders',
+      label: 'Folders',
+      className: 'dm-num',
+      render: (p) =>
+        p.folders && p.workType === 'collection' ? (
+          <Link to={`/admin/work/collection/${p.uniqueId || p.id}`} title="Review uploads">
+            {p.folders}
+          </Link>
+        ) : (
+          p.folders || <span className="text-muted">0</span>
+        ),
+    },
     { key: 'createdAt', label: 'Created On', sortable: true, render: (p) => formatDateTime(p.createdAt, me?.timezone) },
     {
       key: 'actions',
@@ -165,6 +177,11 @@ export default function ProjectList() {
               <Link className="dm-menu-item" to={`/admin/projects/${p.id}/edit`} onClick={close}>
                 <i className="fa-solid fa-pen" aria-hidden="true" /> Edit project
               </Link>
+              {p.workType === 'collection' && p.folders > 0 && (
+                <Link className="dm-menu-item" to={`/admin/work/collection/${p.uniqueId || p.id}`} onClick={close}>
+                  <i className="fa-solid fa-list-check" aria-hidden="true" /> Review uploads
+                </Link>
+              )}
               {p.uniqueId && (
                 <button type="button" className="dm-menu-item" onClick={() => (close(), copyLink(p))}>
                   <i className="fa-solid fa-link" aria-hidden="true" /> Copy project link

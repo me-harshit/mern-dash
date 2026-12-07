@@ -48,6 +48,12 @@ import PermissionRequests from './pages/admin/users/PermissionRequests.jsx';
 import AdminSupportList from './pages/admin/support/SupportList.jsx';
 import AdminProjectList from './pages/admin/projects/ProjectList.jsx';
 import AdminProjectForm from './pages/admin/projects/ProjectForm.jsx';
+import CollectionSubmissions from './pages/account/work/collection/CollectionSubmissions.jsx';
+import ReviewHome from './pages/review/collection/ReviewHome.jsx';
+import ReviewContributor from './pages/review/collection/ReviewContributor.jsx';
+import ReviewFolder from './pages/review/collection/ReviewFolder.jsx';
+import QcHome from './pages/review/collection/QcHome.jsx';
+import { AREAS } from './pages/review/collection/reviewUtils.js';
 import AdminSupportShow from './pages/admin/support/SupportShow.jsx';
 import AdminPayouts from './pages/admin/finance/Payouts.jsx';
 import AdminPayoutShow from './pages/admin/finance/PayoutShow.jsx';
@@ -122,6 +128,7 @@ export default function App() {
         <Route path="assign-project/:id" element={<ProjectWorkspace />} />
         <Route path="work/collection/:projectId" element={<CollectionWork />} />
         <Route path="work/collection/:projectId/folders/:folderId" element={<CollectionFolder />} />
+        <Route path="work/collection/:projectId/submissions" element={<CollectionSubmissions />} />
         {PENDING.map(([path, title, icon]) => (
           <Route key={path} path={path} element={<ComingSoon title={title} icon={icon} />} />
         ))}
@@ -138,6 +145,9 @@ export default function App() {
       >
         <Route index element={<Navigate to="dashboard" replace />} />
         <Route path="dashboard" element={<AdminDashboard />} />
+        <Route path="work/collection/:projectId" element={<ReviewHome key="admin" area={AREAS.admin} />} />
+        <Route path="work/collection/:projectId/contributors/:userId" element={<ReviewContributor area={AREAS.admin} />} />
+        <Route path="work/collection/:projectId/folders/:folderId" element={<ReviewFolder area={AREAS.admin} />} />
         {/* User Management — legacy /admin/accounts/* */}
         <Route path="accounts" element={<Navigate to="list" replace />} />
         <Route path="accounts/dashboard" element={<UserOverview />} />
@@ -165,6 +175,22 @@ export default function App() {
         {ADMIN_PLACEHOLDERS.map(({ path, title, icon }) => (
           <Route key={path} path={path} element={<ComingSoon title={title} icon={icon} />} />
         ))}
+      </Route>
+
+      {/* Quality check — legacy /quality-assurance/* (role:quality_assurance|admin) */}
+      <Route
+        path="/quality-assurance"
+        element={
+          <ProtectedRoute roles={['quality_assurance', 'admin']}>
+            <AppLayout />
+          </ProtectedRoute>
+        }
+      >
+        <Route index element={<Navigate to="collection" replace />} />
+        <Route path="collection" element={<QcHome />} />
+        <Route path="collection/:projectId" element={<ReviewHome key="qc" area={AREAS.qc} />} />
+        <Route path="collection/:projectId/contributors/:userId" element={<ReviewContributor area={AREAS.qc} />} />
+        <Route path="collection/:projectId/folders/:folderId" element={<ReviewFolder area={AREAS.qc} />} />
       </Route>
 
       <Route path="/dashboard" element={<Navigate to="/account/dashboard" replace />} />

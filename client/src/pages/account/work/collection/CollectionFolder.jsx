@@ -17,6 +17,7 @@ import {
 } from '../../../../components/ui/index.js';
 import { useAuth } from '../../../../context/AuthContext.jsx';
 import { FILE_TONE, FOLDER_TONE, MEDIA_ICON, folderProgress, liveCount, rulesLine, workUrl } from './collectionUtils.js';
+import FileThumb from './FileThumb.jsx';
 
 /**
  * /account/work/collection/:projectId/folders/:folderId — one folder: rules + instructions, drag-and-drop upload queue
@@ -325,7 +326,7 @@ export default function CollectionFolder() {
               {state.files.map((x, i) => (
                 <li key={x.id} className={`dm-file-card is-${x.status}`} style={{ '--i': i % 24 }}>
                   <button type="button" className="dm-file-thumb" onClick={() => setPreview(x)} aria-label={`Preview ${x.name}`}>
-                    <Thumb file={x} />
+                    <FileThumb file={x} />
                   </button>
                   <div className="dm-file-body">
                     <span className="dm-file-name" title={x.name}>
@@ -487,27 +488,4 @@ export default function CollectionFolder() {
       )}
     </>
   );
-}
-
-function Thumb({ file }) {
-  const [broken, setBroken] = useState(false);
-  if (broken || !file.src || file.media === 'document' || file.media === 'audio') {
-    return (
-      <span className="dm-file-icon">
-        <i className={`fa-regular ${MEDIA_ICON[file.media] || 'fa-file'}`} aria-hidden="true" />
-        {file.media === 'image' && <small>No preview</small>}
-      </span>
-    );
-  }
-  if (file.media === 'video') {
-    return (
-      <>
-        <video src={`${file.src}#t=0.5`} preload="metadata" muted playsInline onError={() => setBroken(true)} />
-        <span className="dm-file-play" aria-hidden="true">
-          <i className="fa-solid fa-play" />
-        </span>
-      </>
-    );
-  }
-  return <img src={file.src} alt="" loading="lazy" onError={() => setBroken(true)} />;
 }

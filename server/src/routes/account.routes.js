@@ -131,6 +131,7 @@ router.get('/projects/:uniqueId/contract', requireProfileComplete, projects.cont
 const cw = '/work/collection/:projectId';
 router.get(cw, requireProfileComplete, collection.home);
 router.get(`${cw}/consent`, requireProfileComplete, collection.consentForm);
+router.get(`${cw}/submissions`, requireProfileComplete, collection.submissions);
 router.post(`${cw}/consent`, requireProfileComplete, applyLimiter, collection.signConsent);
 router.post(`${cw}/folders`, requireProfileComplete, collection.createFolder);
 router.get(`${cw}/folders/:folderId`, requireProfileComplete, collection.showFolder);

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import * as review from '../controllers/collectionReview.controller.js';
 import rateLimit from 'express-rate-limit';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
@@ -81,5 +82,18 @@ router.get('/finance/referrals', finance.listReferrals);
 router.get('/finance/invoices', finance.listInvoices);
 router.post('/finance/invoices/preview', invoiceCsvUpload, finance.previewInvoices);
 router.post('/finance/invoices/import', invoiceCsvUpload, finance.importInvoices);
+
+
+// Collection review (legacy admin /coco, /user/{name}, /user-folder/{project}/{user}, save-feedback, assign-quality-assurance)
+const cr = '/work/collection/:projectId';
+router.get(cr, review.scope('admin'), review.overview);
+router.get(`${cr}/contributors`, review.scope('admin'), review.contributors);
+router.get(`${cr}/contributors/:userId`, review.scope('admin'), review.contributor);
+router.get(`${cr}/folders`, review.scope('admin'), review.folderList);
+router.post(`${cr}/folders/bulk`, review.scope('admin'), review.bulkFolderAction);
+router.get(`${cr}/folders/:folderId/files`, review.scope('admin'), review.folderFiles);
+router.post(`${cr}/folders/:folderId/review-all`, review.scope('admin'), review.reviewAll);
+router.post(`${cr}/folders/:folderId/action`, review.scope('admin'), review.folderAction);
+router.post(`${cr}/files/:fileId/review`, review.scope('admin'), review.reviewFile);
 
 export default router;

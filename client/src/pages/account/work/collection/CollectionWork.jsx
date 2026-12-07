@@ -16,7 +16,7 @@ import {
   useToast,
 } from '../../../../components/ui/index.js';
 import { SignTermsDialog } from '../../projects/common.jsx';
-import { FOLDER_TONE, MEDIA_ICON, folderProgress, folderUrl, rulesLine } from './collectionUtils.js';
+import { FOLDER_TONE, MEDIA_ICON, folderProgress, folderUrl, rulesLine, workUrl } from './collectionUtils.js';
 
 /**
  * /account/work/collection/:projectId — the Collection work area (legacy /folder/{project}, /videos-folder/{project},
@@ -129,9 +129,14 @@ export default function CollectionWork() {
         crumbs={[{ label: 'Projects', to: '/account/projects?tab=mine' }, { label: title }]}
         actions={
           p && (
-            <Button variant="light" icon="fa-regular fa-circle-info" to={`/account/project-details/${p.uniqueId}`}>
-              Project details
-            </Button>
+            <>
+              <Button variant="light" icon="fa-regular fa-circle-info" to={`/account/project-details/${p.uniqueId}`}>
+                Project details
+              </Button>
+              <Button variant="light" icon="fa-regular fa-inbox-out" to={`${workUrl(p.uniqueId)}/submissions`}>
+                My submissions
+              </Button>
+            </>
           )
         }
       />

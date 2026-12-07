@@ -27,11 +27,15 @@ const folderSchema = new mongoose.Schema(
     isFrozen: { type: Number, default: 0 },
     templateKey: String,
     slot: String,
+    qualityAssuranceId: ObjectId, // legacy: the QC user the admin assigned the folder to (status becomes 'In QC')
+    completedAt: Date,
+    completedBy: ObjectId,
     deletedAt: Date,
   },
   opts('folders')
 );
 folderSchema.index({ projectId: 1, userId: 1 });
+folderSchema.index({ qualityAssuranceId: 1, projectId: 1 });
 folderSchema.index({ userId: 1, projectId: 1, slot: 1 }, { unique: true, partialFilterExpression: { slot: { $type: 'string' } } });
 
 const fileFields = {
@@ -47,6 +51,8 @@ const fileFields = {
   mime: String,
   size: Number,
   storage: { driver: String, key: String },
+  reviewedBy: ObjectId, // new app: who accepted / rejected it, and when
+  reviewedAt: Date,
   meta: mongoose.Schema.Types.Mixed, // legacy JSON string, new app object (EXIF: width, height, clicked_at, make, model)
 };
 const fileSchema = (collection) => {

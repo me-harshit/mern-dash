@@ -32,7 +32,7 @@ export const ADMIN_MENU = [
     icon: 'fa-regular fa-diagram-project',
     label: 'Projects',
     children: [
-      { to: '/admin/projects', label: 'All Projects', built: true, match: /^\/admin\/(projects\/?$|projects\/[a-f\d]{24}\/|project-instruction|project-report-data)/ },
+      { to: '/admin/projects', label: 'All Projects', built: true, match: /^\/admin\/(projects\/?$|projects\/[a-f\d]{24}\/|project-instruction|project-report-data|work\/)/ },
       { to: '/admin/projects/new', label: 'Create Project', built: true },
     ],
   },
@@ -156,6 +156,17 @@ export function buildMenu(user, nav) {
         ? { to: `/account/work/collection/${p.uniqueId}`, label: ucfirst(p.name), match: new RegExp(`^/account/work/collection/${p.uniqueId.replace(/[^A-Za-z0-9]/g, '')}(/|$)`) }
         : { to: `/account/assign-project/${p.id}`, label: ucfirst(p.name) }
     ),
+  });
+
+  // quality check (legacy QA sidebar): folders an admin assigned to this QC user
+  add(hasRole(user, 'quality_assurance'), { key: 'cat-qc', category: 'Quality Check', className: 'mt-4' });
+  add(hasRole(user, 'quality_assurance'), {
+    key: 'qc-queue',
+    id: 'qc-queue',
+    to: '/quality-assurance/collection',
+    icon: 'fa-regular fa-list-check',
+    label: 'Review queue',
+    match: /^\/quality-assurance\//,
   });
 
   return items;
