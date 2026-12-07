@@ -6,6 +6,7 @@ import { dashboard } from '../controllers/adminDashboard.controller.js';
 import * as users from '../controllers/adminUsers.controller.js';
 import * as permissions from '../controllers/adminPermissions.controller.js';
 import * as support from '../controllers/adminSupport.controller.js';
+import * as projects from '../controllers/adminProjects.controller.js';
 import * as finance from '../controllers/adminFinance.controller.js';
 import { invoiceCsvUpload } from '../config/uploads.js';
 import { supportResponseSchema, supportDeleteSchema, payoutUpdateSchema, referralSettingsSchema } from '../validators/adminFinance.validators.js';
@@ -48,6 +49,12 @@ router.get('/project-permissions', permissions.list);
 router.post('/project-permissions/:id/approve', permissions.approveRequest);
 router.post('/project-permissions/:id/reject', permissions.rejectRequest);
 router.get('/project-permissions/:id/document/:kind', permissions.document);
+
+// Projects (legacy /admin/project-instruction + /admin/project-report-data)
+router.get('/projects/options', projects.options);
+router.get('/projects', projects.list);
+router.post('/projects/:id/status', projects.setStatus);
+router.delete('/projects/:id', projects.remove);
 
 // Support Requests (legacy /admin/support)
 router.get('/support/options', support.options);

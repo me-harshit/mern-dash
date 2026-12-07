@@ -426,7 +426,8 @@ a.dm-kpi:hover .dm-kpi-link { transform: translateX(3px); }
 .dm-table th.dm-sorted .dm-sort { opacity: 1; color: var(--dm-accent); }
 .dm-table td { padding: 14px; border-bottom: 1px solid var(--dm-line-soft); vertical-align: middle; }
 .dm-table tbody tr { transition: background 0.15s; }
-.dm-table tbody tr.dm-row { animation: dm-rise 0.4s var(--dm-ease) both; animation-delay: calc(var(--i, 0) * 35ms); }
+/* `backwards`, not `both`: a kept end transform makes every row a stacking context and later rows cover an open row menu */
+.dm-table tbody tr.dm-row { animation: dm-rise 0.4s var(--dm-ease) backwards; animation-delay: calc(var(--i, 0) * 35ms); }
 .dm-table tbody tr:hover { background: var(--dm-hover); }
 .dm-table tbody tr.dm-selected { background: var(--dm-blue-50); }
 .dm-table tbody tr.dm-selected .cell-box, .dm-table tbody tr.dm-selected .dm-pill { background: var(--dm-surface); }
@@ -1272,9 +1273,21 @@ body.app .btn.dm-btn-danger-soft:hover { background: var(--dm-red-50) !important
   .dm-payout-amount { font-size: 28px; }
   .dm-pdf { height: 420px; }
   .dm-filter-total { margin-left: 0; }
+  .dm-table td.dm-num { text-align: left; } /* card rows: keep the label column aligned */
   .dm-quick { width: 100%; }
   .dm-quick-btn { flex: 1 1 auto; justify-content: center; }
 }
 /* legacy .text-required is position:absolute (drifts to the nearest .col / card, or mid-word when a label wraps) */
 body.app .form-label .text-required { position: static; margin-left: 3px; vertical-align: top; }
 body.app .modal-body code { background: var(--dm-surface-2); color: var(--dm-accent-2); border: 1px solid var(--dm-line); border-radius: 5px; padding: 0 4px; }
+
+/* ───────── Admin Projects (2026-12-07) — tokens only ───────── */
+.dm-project-cell { display: inline-flex; align-items: center; gap: 12px; min-width: 0; max-width: 380px; }
+.dm-project-icon { width: 36px; height: 36px; flex: 0 0 auto; border-radius: 10px; display: grid; place-items: center; background: var(--dm-blue-50); color: var(--dm-accent); font-size: 14px; }
+.dm-project-cell > span { display: flex; flex-direction: column; min-width: 0; }
+.dm-project-cell strong { font-weight: 600; font-size: 13.5px; color: var(--dm-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-project-cell small { color: var(--dm-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-apps { display: flex; flex-direction: column; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--dm-ink); text-decoration: none !important; }
+.dm-apps small { color: var(--dm-muted); font-size: 12px; }
+.dm-apps small b { color: var(--dm-amber); font-weight: 700; }
+a.dm-apps:hover strong { color: var(--dm-accent); }

@@ -1,0 +1,77 @@
+/**
+ * Project work types × media — the single registry every project page asks (plan: claude.ai artifact "Dash project routes").
+ * A project is one WORK TYPE (what the worker does) on one or two MEDIA (what data). Each work type is its own module
+ * with its own admin / user / QC pages; media only changes the viewer or uploader inside a page.
+ *
+ * Legacy projects only have `type` (14 values). They are NOT rewritten (convert:legacy would overwrite a backfill on
+ * re-sync): `workTypeOf()` derives work type + media from `type` whenever `workType` is missing. New projects store
+ * `workType` + `media` and keep `type` set to the closest legacy value.
+ */
+export const MEDIA = [
+  { value: 'image', label: 'Image', icon: 'fa-image' },
+  { value: 'audio', label: 'Audio', icon: 'fa-waveform-lines' },
+  { value: 'video', label: 'Video', icon: 'fa-video' },
+  { value: 'document', label: 'Document', icon: 'fa-file-lines' },
+  { value: 'text', label: 'Text', icon: 'fa-text' },
+];
+
+export const WORK_TYPES = [
+  { value: 'collection', label: 'Collection', description: 'Workers upload their own files into folders', icon: 'fa-folder-arrow-up', media: ['image', 'audio', 'video', 'document'], maxMedia: 2, built: true },
+  { value: 'read-aloud', label: 'Read Aloud', description: 'Workers record audio in the browser from a text or image prompt', icon: 'fa-microphone-lines', media: ['text', 'image'], maxMedia: 1 },
+  { value: 'transcription', label: 'Transcription', description: 'Workers listen, then write what was said', icon: 'fa-keyboard', media: ['audio', 'video'], maxMedia: 1 },
+  { value: 'translation', label: 'Translation', description: 'Workers rewrite a text in another language', icon: 'fa-language', media: ['text'], maxMedia: 1 },
+  { value: 'annotation', label: 'Annotation', description: 'Workers answer tasks about data', icon: 'fa-draw-square', media: ['text', 'image', 'audio', 'video', 'document'], maxMedia: 1 },
+];
+
+/** Legacy `projects.type` → work type, media and options. */
+export const LEGACY_TYPES = {
+  image: { workType: 'collection', media: ['image'] },
+  video: { workType: 'collection', media: ['video'] },
+  video_image: { workType: 'collection', media: ['image', 'video'] },
+  document: { workType: 'collection', media: ['document'] },
+  text_to_speech: { workType: 'read-aloud', media: ['text'] },
+  image_to_speech: { workType: 'read-aloud', media: ['image'] },
+  audio_to_text: { workType: 'transcription', media: ['audio'] },
+  podcast: { workType: 'transcription', media: ['audio'], options: { segments: true } },
+  text_to_text: { workType: 'translation', media: ['text'] },
+  annotation_text_question: { workType: 'annotation', media: ['text'], options: { format: 'question-form' } },
+  annotation_question_answer: { workType: 'annotation', media: ['text'], options: { format: 'qa' } },
+  annotation_task: { workType: 'annotation', media: ['text'], options: { format: 'external-link' } },
+  qa_annotation: { workType: 'annotation', media: ['text'], options: { format: 'json-review' } },
+  annotation: { workType: 'annotation', media: ['text'], options: { format: 'buckets' } }, // skipped module, no project uses it
+};
+
+export const WORK_TYPE_VALUES = WORK_TYPES.map((w) => w.value);
+export const MEDIA_VALUES = MEDIA.map((m) => m.value);
+const byValue = (list, v) => list.find((x) => x.value === v);
+
+/** { workType, media: [..], options, legacy: bool } for any project (new or converted). */
+export function workTypeOf(p) {
+  if (p?.workType && byValue(WORK_TYPES, p.workType)) {
+    return { workType: p.workType, media: Array.isArray(p.media) && p.media.length ? p.media : [], options: p.options || {}, legacy: false };
+  }
+  const l = LEGACY_TYPES[p?.type];
+  return l ? { workType: l.workType, media: l.media, options: { ...(l.options || {}) }, legacy: true } : { workType: null, media: [], options: {}, legacy: true };
+}
+
+/** "Collection · Image + Video" */
+export function workTypeLabel(p) {
+  const { workType, media } = workTypeOf(p);
+  const w = byValue(WORK_TYPES, workType);
+  if (!w) return p?.type ? String(p.type).replace(/_/g, ' ') : 'Unknown';
+  const m = media.map((v) => byValue(MEDIA, v)?.label || v).join(' + ');
+  return m ? `${w.label} · ${m}` : w.label;
+}
+
+/** Mongo filter: projects of this work type (and optionally this media), new or legacy. */
+export function workTypeFilter(workType, media) {
+  const legacy = Object.entries(LEGACY_TYPES)
+    .filter(([, l]) => (!workType || l.workType === workType) && (!media || l.media.includes(media)))
+    .map(([t]) => t);
+  const modern = { workType: workType || { $exists: true, $ne: null } };
+  if (media) modern.media = media;
+  return { $or: [modern, { workType: { $in: [null] }, type: { $in: legacy } }] };
+}
+
+/** For the client (served by /api/admin/projects/options). */
+export const workTypeOptions = () => ({ workTypes: WORK_TYPES, media: MEDIA });

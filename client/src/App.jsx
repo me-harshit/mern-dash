@@ -44,6 +44,7 @@ import UserShow from './pages/admin/users/UserShow.jsx';
 import UserActivityPage from './pages/admin/users/Activity.jsx';
 import PermissionRequests from './pages/admin/users/PermissionRequests.jsx';
 import AdminSupportList from './pages/admin/support/SupportList.jsx';
+import AdminProjectList from './pages/admin/projects/ProjectList.jsx';
 import AdminSupportShow from './pages/admin/support/SupportShow.jsx';
 import AdminPayouts from './pages/admin/finance/Payouts.jsx';
 import AdminPayoutShow from './pages/admin/finance/PayoutShow.jsx';
@@ -142,6 +143,10 @@ export default function App() {
         <Route path="accounts/:id/show" element={<UserShow />} />
         <Route path="accounts/:id/edit" element={<UserForm key="edit" />} />
         <Route path="user-projects-permission-request" element={<PermissionRequests />} />
+        {/* Projects — legacy /admin/project-instruction + /admin/project-report-data, merged */}
+        <Route path="projects" element={<AdminProjectList />} />
+        <Route path="project-instruction" element={<Navigate to="/admin/projects" replace />} />
+        <Route path="project-report-data" element={<Navigate to="/admin/projects" replace />} />
         {/* Support Requests — legacy /admin/support */}
         <Route path="support" element={<AdminSupportList />} />
         <Route path="support/:ticketId/show" element={<AdminSupportShow />} />

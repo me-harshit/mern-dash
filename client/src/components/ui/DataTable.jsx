@@ -123,7 +123,7 @@ export function DataTable({
                 return (
                   <th
                     key={col.key}
-                    className={`${col.sortable ? 'dm-sortable' : ''}${sorted ? ' dm-sorted' : ''}`}
+                    className={[col.sortable && 'dm-sortable', sorted && 'dm-sorted', col.className].filter(Boolean).join(' ') || undefined}
                     style={col.width ? { width: col.width } : undefined}
                     onClick={() => sortBy(col)}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), sortBy(col))}

@@ -9,7 +9,7 @@ const ucfirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
 
 /**
  * Admin panel menu (legacy nav-aside @role('admin') part; legacy URLs kept). `built: false` pages render the
- * ComingSoon placeholder (App.jsx reads ADMIN_PLACEHOLDERS). Left out for now: Projects (on hold), Upwork,
+ * ComingSoon placeholder (App.jsx reads ADMIN_PLACEHOLDERS). Left out for now: Upwork, External Project,
  * Mailing System, and legacy-installer pages (Activation, Upgrade Software, Database Backup, TTS studio settings).
  */
 export const ADMIN_MENU = [
@@ -24,6 +24,16 @@ export const ADMIN_MENU = [
       { to: '/admin/accounts/list', label: 'User List', built: true, match: /^\/admin\/accounts\/(list|create|[a-f\d]{24}\/(show|edit))/ },
       { to: '/admin/accounts/activity', label: 'Activity Monitoring', built: true },
       { to: '/admin/user-projects-permission-request', label: 'Project Permissions', built: true },
+    ],
+  },
+  {
+    // one area for the legacy "Project", "Add Projects" and "Projects Report Data" menus
+    key: 'admin-projects',
+    icon: 'fa-regular fa-diagram-project',
+    label: 'Projects',
+    children: [
+      { to: '/admin/projects', label: 'All Projects', built: true, match: /^\/admin\/(projects\/?$|project-instruction|project-report-data)/ },
+      { to: '/admin/projects/new', label: 'Create Project' },
     ],
   },
   {

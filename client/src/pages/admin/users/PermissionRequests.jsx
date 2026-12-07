@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
@@ -31,7 +31,8 @@ const label = (s) => STATUS_LABEL[String(s || '').toLowerCase()] || s || '—';
 export default function PermissionRequests() {
   const { user: me } = useAuth();
   const toast = useToast();
-  const table = useServerTable(fetchRequests, { sort: 'createdAt', dir: 'desc' });
+  const [params] = useSearchParams(); // ?projectId= / ?status= (links from Admin → Projects)
+  const table = useServerTable(fetchRequests, { sort: 'createdAt', dir: 'desc', projectId: params.get('projectId') || '', status: params.get('status') || '' });
   const [options, setOptions] = useState(null);
   const [doc, setDoc] = useState(null);
   const [confirm, setConfirm] = useState(null); // { kind: 'approve' | 'reject', row }
