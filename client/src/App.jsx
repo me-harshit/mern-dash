@@ -49,6 +49,8 @@ import AdminSupportList from './pages/admin/support/SupportList.jsx';
 import AdminProjectList from './pages/admin/projects/ProjectList.jsx';
 import AdminProjectForm from './pages/admin/projects/ProjectForm.jsx';
 import AdminProjectShow from './pages/admin/projects/ProjectShow.jsx';
+import AdminQcTeamList from './pages/admin/qc/QcTeamList.jsx';
+import AdminQcTeamForm from './pages/admin/qc/QcTeamForm.jsx';
 import CollectionSubmissions from './pages/account/work/collection/CollectionSubmissions.jsx';
 import ReviewHome from './pages/review/collection/ReviewHome.jsx';
 import ReviewContributor from './pages/review/collection/ReviewContributor.jsx';
@@ -164,6 +166,10 @@ export default function App() {
         <Route path="projects/new" element={<AdminProjectForm key="new" />} />
         <Route path="projects/:id/edit" element={<AdminProjectForm key="edit" />} />
         <Route path="projects/:id" element={<AdminProjectShow />} />
+        {/* QC Management */}
+        <Route path="qc-teams" element={<AdminQcTeamList />} />
+        <Route path="qc-teams/new" element={<AdminQcTeamForm key="new" />} />
+        <Route path="qc-teams/:id/edit" element={<AdminQcTeamForm key="edit" />} />
         <Route path="project-instruction" element={<Navigate to="/admin/projects" replace />} />
         <Route path="project-report-data" element={<Navigate to="/admin/projects" replace />} />
         {/* Support Requests — legacy /admin/support */}

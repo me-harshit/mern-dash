@@ -39,6 +39,7 @@ const projectSchema = new mongoose.Schema(
     workType: String,
     media: { type: [String], default: undefined },
     options: Mixed,
+    qcTeamIds: { type: [ObjectId], default: undefined }, // new app: QC teams that review this project's work (models/QcTeam.js)
   },
   { collection: 'projects', timestamps: true, strict: false }
 );

@@ -7,6 +7,8 @@ import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { plainText } from '../utils/html.js';
 import { tableQuery } from '../utils/tableQuery.js';
 import { templatesOf, folderView, fileView, countFiles, mediaLabel } from './collectionWork.controller.js';
+import { QcTeam } from '../models/QcTeam.js';
+import { countWaiting, eligibleMembers, shareOutProject } from '../services/qcAssign.js';
 
 /**
  * Collection review — admin (/api/admin/work/collection/:projectId/…) and QC (/api/qc/collection/:projectId/…).
@@ -91,7 +93,24 @@ export const overview = asyncHandler(async (req, res) => {
     contributors: new Set(folders.map((f) => String(f.userId))).size,
     remarks: await remarksOf(p),
     qcUsers,
+    ...(req.scope === 'admin' ? await teamInfo(p) : {}),
   });
+});
+
+/** Admin: the project's QC teams, how many members can take work, folders waiting without a reviewer. */
+async function teamInfo(p) {
+  const teams = p.qcTeamIds?.length ? await QcTeam.find({ _id: { $in: p.qcTeamIds } }, { name: 1, members: 1 }).sort({ nameKey: 1 }).lean() : [];
+  const [members, waiting] = await Promise.all([eligibleMembers(p.qcTeamIds), countWaiting(p._id)]);
+  return { qcTeams: teams.map((t) => ({ id: String(t._id), name: t.name, members: t.members.length })), qcMembers: members.length, waiting };
+}
+
+// POST …/:projectId/share-out — admin: waiting folders without a reviewer go to the project's QC teams
+export const shareOut = asyncHandler(async (req, res) => {
+  const p = await loadProject(req);
+  if (!p.qcTeamIds?.length) throw new ApiError(422, 'This project has no QC team. Add one in the project settings.');
+  const { assigned, left } = await shareOutProject(p);
+  if (!assigned && left) throw new ApiError(422, 'The project’s QC teams have no active members.');
+  res.json({ message: assigned ? `${assigned} folder${assigned === 1 ? '' : 's'} shared out.` : 'No folders are waiting.', assigned, left });
 });
 
 // GET …/:projectId/contributors?q&needs=review&page&perPage&sort&dir — workers with their file counts (legacy admin.coco.user / qa.coco-users)
@@ -290,11 +309,11 @@ async function applyFolderAction(req, p, folders, body) {
     if (body.qcId) {
       if (!mongoose.isValidObjectId(body.qcId) || !(await User.exists({ _id: body.qcId, roles: 'quality_assurance' }))) throw new ApiError(422, 'Choose a QC user.', { qcId: ['Choose a QC user.'] });
       const qc = new mongoose.Types.ObjectId(body.qcId);
-      await Folder.updateMany({ _id: { $in: ids } }, { $set: { qualityAssuranceId: qc, updatedAt: now } });
+      await Folder.updateMany({ _id: { $in: ids } }, { $set: { qualityAssuranceId: qc, updatedAt: now }, $unset: { qcAuto: '' } }); // picked by hand: teams never move it
       // legacy assignQuantityAssurance: status 'In QC' (finished folders keep their state)
       await Folder.updateMany({ _id: { $in: ids }, status: { $in: ['in_progress', 'active', null] } }, { $set: { status: 'In QC' } });
     } else {
-      await Folder.updateMany({ _id: { $in: ids } }, { $unset: { qualityAssuranceId: '' }, $set: { updatedAt: now } });
+      await Folder.updateMany({ _id: { $in: ids } }, { $unset: { qualityAssuranceId: '', qcAuto: '' }, $set: { updatedAt: now } });
       await Folder.updateMany({ _id: { $in: ids }, status: 'In QC' }, { $set: { status: 'in_progress' } });
     }
   }

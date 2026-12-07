@@ -37,6 +37,12 @@ export const ADMIN_MENU = [
     ],
   },
   {
+    key: 'admin-qc',
+    icon: 'fa-regular fa-user-shield',
+    label: 'QC Management',
+    children: [{ to: '/admin/qc-teams', label: 'QC Teams', built: true, match: /^\/admin\/qc-teams(\/|$)/ }],
+  },
+  {
     key: 'admin-assessment',
     icon: 'fa-regular fa-clipboard-check',
     label: 'Assessment',

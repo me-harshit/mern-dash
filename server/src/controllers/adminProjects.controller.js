@@ -19,6 +19,8 @@ import {
 } from '../data/workTypes.js';
 import { PROJECT_STATUSES, QUESTION_TYPES } from '../validators/adminProjects.validators.js';
 import { phpData } from './projects.controller.js';
+import { QcTeam } from '../models/QcTeam.js';
+import { reshareProjects } from '../services/qcAssign.js';
 
 /**
  * Admin → Projects — one list replacing three legacy menus:
@@ -193,13 +195,17 @@ const fieldError = (errors) => {
 
 // GET /api/admin/projects/form-options — everything the create / edit form offers
 export const formOptions = asyncHandler(async (req, res) => {
-  const assessments = await Assessment.find({}, { name: 1, type: 1 }).sort({ name: 1 }).lean();
+  const [assessments, teams] = await Promise.all([
+    Assessment.find({}, { name: 1, type: 1 }).sort({ name: 1 }).lean(),
+    QcTeam.find({}, { name: 1, members: 1 }).sort({ nameKey: 1 }).lean(),
+  ]);
   res.json({
     ...workTypeOptions(),
     statuses: PROJECT_STATUSES,
     questionTypes: QUESTION_TYPES,
     countries: COUNTRIES,
     assessments: assessments.map((a) => ({ value: String(a._id), label: plainText(a.name), type: a.type || null })),
+    qcTeams: teams.map((t) => ({ value: String(t._id), label: `${t.name} · ${t.members.length} member${t.members.length === 1 ? '' : 's'}` })),
   });
 });
 
@@ -218,12 +224,13 @@ export const searchUsers = asyncHandler(async (req, res) => {
 export const show = asyncHandler(async (req, res) => {
   const p = (await findProject(req.params.id)).toObject();
   const wt = workTypeOf(p);
-  const [questions, remarks, testUsers, stats, assessment] = await Promise.all([
+  const [questions, remarks, testUsers, stats, assessment, teams] = await Promise.all([
     ProjectQuestion.find({ projectId: p._id }).sort({ createdAt: 1, _id: 1 }).lean(),
     ProjectRemark.find({ projectId: p._id }).sort({ createdAt: 1, _id: 1 }).lean(),
     usersFromKeys(p.testUsers),
     statsFor([p._id]),
     p.assessmentId ? Assessment.findById(p.assessmentId, { name: 1 }).lean() : null,
+    p.qcTeamIds?.length ? QcTeam.find({ _id: { $in: p.qcTeamIds } }, { name: 1, members: 1 }).sort({ nameKey: 1 }).lean() : [],
   ]);
   const countries = csv(p.country);
   const data = phpData(p.data);
@@ -248,6 +255,7 @@ export const show = asyncHandler(async (req, res) => {
       questions: questions.map((q) => ({ id: String(q._id), question: plainText(q.question), questionType: QUESTION_TYPES.includes(q.questionType) ? q.questionType : 'text' })),
       remarks: remarks.map((r) => ({ id: String(r._id), remark: plainText(r.remark) })),
       folders: Array.isArray(p.options?.folders) ? p.options.folders : [],
+      qcTeamIds: teams.map((t) => String(t._id)),
     },
     testUserOptions: testUsers.map(userOption),
     meta: {
@@ -260,6 +268,7 @@ export const show = asyncHandler(async (req, res) => {
       // test users stored on the project that no longer exist (deleted on the live site)
       missingTestUsers: csv(p.testUsers).length - testUsers.length,
       assessmentName: assessment ? plainText(assessment.name) : null,
+      qcTeams: teams.map((t) => ({ id: String(t._id), name: t.name, members: t.members.length })),
       // read-only project page: the stored HTML, sanitized for display (legacy rows were saved raw)
       html: { description: projectHtml(p.description || ''), terms: projectHtml(p.termAndCondition || ''), consent: projectHtml(p.consentForm || '') },
       createdAt: p.createdAt,
@@ -278,10 +287,13 @@ async function projectFields(body, { workType, media }) {
   body.folders.forEach((f, i) => {
     if (f.media.some((m) => !media.includes(m))) errors[`folders.${i}.media`] = ['A folder can only take the project’s media.'];
   });
-  const [users, assessment] = await Promise.all([
+  const teamIds = [...new Set(body.qcTeamIds || [])];
+  const [users, assessment, teamCount] = await Promise.all([
     body.testUsers.length ? User.find({ _id: { $in: body.testUsers } }, { legacyId: 1 }).lean() : [],
     body.assessmentId ? Assessment.exists({ _id: body.assessmentId }) : true,
+    teamIds.length ? QcTeam.countDocuments({ _id: { $in: teamIds } }) : 0,
   ]);
+  if (teamCount !== teamIds.length) errors.qcTeamIds = ['A selected QC team no longer exists.'];
   if (users.length !== new Set(body.testUsers).size) errors.testUsers = ['A selected test user no longer exists.'];
   if (!assessment) errors.assessmentId = ['The selected assessment no longer exists.'];
   if (Object.keys(errors).length) throw fieldError(errors);
@@ -299,6 +311,7 @@ async function projectFields(body, { workType, media }) {
     testUsers: body.testUsers.map((id) => testUserKey(byId.get(id))).join(','),
     assessmentId: body.assessmentId ? new ObjectId(body.assessmentId) : undefined,
     phoneVerification: body.phoneVerification ? 1 : 0,
+    qcTeamIds: teamIds.map((t) => new ObjectId(t)),
   };
 }
 
@@ -357,6 +370,7 @@ export const update = asyncHandler(async (req, res) => {
   const media = module.built ? body.media : current.media;
   const fields = await projectFields(module.built ? body : { ...body, folders: [] }, { workType: current.workType, media });
   const { assessmentId, ...rest } = fields;
+  const teamsBefore = (p.qcTeamIds || []).map(String).sort().join(); // before set(): a removed team moves its folders
   p.set(rest);
   p.assessmentId = assessmentId; // undefined clears it
   p.data = { ...phpData(p.data), auto_approve_project: body.autoApprove ? '1' : '0' };
@@ -370,5 +384,7 @@ export const update = asyncHandler(async (req, res) => {
   p.markModified('data');
   await p.save();
   await Promise.all([syncQuestions(p._id, body.questions), syncRemarks(p._id, body.remarks)]);
-  res.json({ message: `${p.name} has been saved`, id: String(p._id), uniqueId: p.uniqueId });
+  // a team taken off: folders it was given move to the remaining teams' members
+  const moved = teamsBefore !== rest.qcTeamIds.map(String).sort().join() ? await reshareProjects([p._id]) : 0;
+  res.json({ message: `${p.name} has been saved${moved ? `. ${moved} folder${moved === 1 ? '' : 's'} moved to the new QC teams` : ''}`, id: String(p._id), uniqueId: p.uniqueId });
 });

@@ -28,6 +28,7 @@ const folderSchema = new mongoose.Schema(
     templateKey: String,
     slot: String,
     qualityAssuranceId: ObjectId, // legacy: the QC user the admin assigned the folder to (status becomes 'In QC')
+    qcAuto: Boolean, // new app: given by the project's QC teams (services/qcAssign.js), not picked by an admin
     completedAt: Date,
     completedBy: ObjectId,
     deletedAt: Date,

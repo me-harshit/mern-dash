@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
 import {
@@ -52,6 +52,7 @@ const EMPTY = {
   questions: [],
   remarks: [],
   folders: [],
+  qcTeamIds: [],
 };
 
 const STEPS = [
@@ -61,6 +62,7 @@ const STEPS = [
   { key: 'terms', label: 'Terms and consent', fields: ['termAndCondition', 'consentForm'] },
   { key: 'registration', label: 'Registration', fields: ['questions', 'remarks'] },
   { key: 'work', label: 'Work settings', fields: ['folders'] },
+  { key: 'qc', label: 'Quality check', fields: ['qcTeamIds'] },
 ];
 const stepOfField = (field) => STEPS.findIndex((s) => s.fields.some((f) => field === f || field.startsWith(`${f}.`)));
 const STATUS_TEXT = {
@@ -212,6 +214,7 @@ export default function ProjectForm() {
     plainLength(form.termAndCondition) > 0,
     form.questions.length > 0 || form.remarks.length > 0,
     !moduleBuilt || form.folders.length > 0,
+    form.qcTeamIds.length > 0,
   ];
   const errorSteps = new Set(Object.keys(errors).map(stepOfField).filter((i) => i >= 0));
 
@@ -505,6 +508,23 @@ export default function ProjectForm() {
                 text="This work type’s module isn’t built yet, so its settings (prompts, audio, tasks…) stay as they are. You can still edit everything else."
               />
             )}
+          </Card>
+
+          <Card title="Quality check" hidden={step !== 6}>
+            <p className="dm-hint-line">
+              Uploads go straight to a member of these teams. A worker’s folders stay with the same person; new workers go to whoever
+              has the fewest open folders. Admins can still review everything and reassign folders.
+            </p>
+            {options.qcTeams.length ? (
+              <FormField label="QC teams" hint="optional" error={errors.qcTeamIds}>
+                <MultiSelect value={form.qcTeamIds} onChange={(v) => set({ qcTeamIds: v })} options={options.qcTeams} placeholder="Choose teams…" invalid={Boolean(errors.qcTeamIds)} />
+              </FormField>
+            ) : (
+              <p className="dm-folders-empty">
+                No QC teams yet. <Link to="/admin/qc-teams/new">Create one</Link> in QC Management, then come back here.
+              </p>
+            )}
+            {!form.qcTeamIds.length && options.qcTeams.length > 0 && <small className="dm-warn-line">Without a team, an admin assigns each folder to a QC user by hand.</small>}
           </Card>
 
           {footer}

@@ -15,6 +15,7 @@ import { tableQuery } from '../utils/tableQuery.js';
 import { signFileLink, verifyFileLink } from '../utils/signedLinks.js';
 import { collectionKey, store, remove, locate, TMP_ROOT } from '../services/collectionStorage.js';
 import { findProject, myApplication, fillTerms, signedContract, hasConsent } from './projects.controller.js';
+import { autoAssignFolder } from '../services/qcAssign.js';
 
 /**
  * Collection work area (user side) — replaces legacy ImagesFolderController, ImagesVideoFolderController,
@@ -485,7 +486,10 @@ export const uploadFile = asyncHandler(async (req, res) => {
       await replaced.store.model.deleteOne({ _id: replaced.doc._id, status: 'inactive' });
       await remove(replaced.doc.storage).catch(() => {});
     }
-    if (f.status === 'complete' || f.status === 'active') await Folder.updateOne({ _id: f._id }, { $set: { status: 'in_progress' } });
+    // new files reopen a finished folder: back to its reviewer if it has one (was always 'in_progress')
+    if (f.status === 'complete' || f.status === 'active') await Folder.updateOne({ _id: f._id }, { $set: { status: f.qualityAssuranceId ? 'In QC' : 'in_progress' } });
+    // no reviewer yet → the project's QC teams (services/qcAssign.js)
+    if (!f.qualityAssuranceId) await autoAssignFolder(p, f._id);
     res.status(201).json({ message: 'File uploaded.', id: String(doc._id), media: kind.media });
   } finally {
     fs.promises.rm(tmp, { force: true }).catch(() => {});

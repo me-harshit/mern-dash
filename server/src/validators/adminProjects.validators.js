@@ -66,6 +66,7 @@ export const projectSchema = z
       .array(z.object({ id: objectId.optional(), remark: z.string().trim().min(1, 'Write the reason or remove it.').max(500) }))
       .max(50)
       .default([]),
+    qcTeamIds: z.array(objectId).max(20, 'Choose at most 20 teams.').default([]),
     folders: z.array(folder).max(COLLECTION_LIMITS.maxFolders, `At most ${COLLECTION_LIMITS.maxFolders} folders.`).default([]),
   })
   .superRefine((d, ctx) => {

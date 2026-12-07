@@ -9,6 +9,8 @@ import * as permissions from '../controllers/adminPermissions.controller.js';
 import * as support from '../controllers/adminSupport.controller.js';
 import * as projects from '../controllers/adminProjects.controller.js';
 import * as finance from '../controllers/adminFinance.controller.js';
+import * as qcTeams from '../controllers/adminQcTeams.controller.js';
+import { qcTeamSchema } from '../validators/adminQc.validators.js';
 import { invoiceCsvUpload } from '../config/uploads.js';
 import { projectSchema } from '../validators/adminProjects.validators.js';
 import { supportResponseSchema, supportDeleteSchema, payoutUpdateSchema, referralSettingsSchema } from '../validators/adminFinance.validators.js';
@@ -64,6 +66,14 @@ router.put('/projects/:id', validate(projectSchema), projects.update);
 router.post('/projects/:id/status', projects.setStatus);
 router.delete('/projects/:id', projects.remove);
 
+// QC Management → QC Teams
+router.get('/qc-teams/options', qcTeams.options);
+router.get('/qc-teams', qcTeams.list);
+router.post('/qc-teams', validate(qcTeamSchema), qcTeams.create);
+router.get('/qc-teams/:id', qcTeams.show);
+router.put('/qc-teams/:id', validate(qcTeamSchema), qcTeams.update);
+router.delete('/qc-teams/:id', qcTeams.remove);
+
 // Support Requests (legacy /admin/support)
 router.get('/support/options', support.options);
 router.get('/support', support.list);
@@ -88,6 +98,7 @@ router.post('/finance/invoices/import', invoiceCsvUpload, finance.importInvoices
 // Collection review (legacy admin /coco, /user/{name}, /user-folder/{project}/{user}, save-feedback, assign-quality-assurance)
 const cr = '/work/collection/:projectId';
 router.get(cr, review.scope('admin'), review.overview);
+router.post(`${cr}/share-out`, review.scope('admin'), review.shareOut);
 router.get(`${cr}/contributors`, review.scope('admin'), review.contributors);
 router.get(`${cr}/contributors/:userId`, review.scope('admin'), review.contributor);
 router.get(`${cr}/folders`, review.scope('admin'), review.folderList);

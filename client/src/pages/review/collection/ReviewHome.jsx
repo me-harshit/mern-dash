@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
-import { Avatar, Card, DataTable, EmptyState, Skeleton, StatCard, apiErrorMessages, formatDateTime, useServerTable } from '../../../components/ui/index.js';
+import { Avatar, Button, Card, DataTable, EmptyState, Skeleton, StatCard, apiErrorMessages, formatDateTime, useServerTable, useToast } from '../../../components/ui/index.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import FolderTable from './FolderTable.jsx';
 import { apiUrl, contributorUrl } from './reviewUtils.js';
@@ -84,6 +84,8 @@ export default function ReviewHome({ area }) {
         </p>
       )}
 
+      {area.admin && data && <QcTeamsBar data={data} projectId={projectId} onChanged={reload} />}
+
       <div className="row">
         <StatCard col="col-lg-3 col-sm-6" tone="amber" icon="fa-regular fa-hourglass-half" title="To review" value={t?.review} loading={!t} note={data ? `in ${data.folders.needsReview} folder${data.folders.needsReview === 1 ? '' : 's'}` : null} index={0} />
         <StatCard col="col-lg-3 col-sm-6" tone="green" icon="fa-regular fa-circle-check" title="Accepted" value={t?.accepted} loading={!t} index={1} />
@@ -108,6 +110,71 @@ export default function ReviewHome({ area }) {
         )}
       </Card>
     </>
+  );
+}
+
+/** Admin: who reviews this project (its QC teams) and folders still waiting for a reviewer, with "Share out". */
+function QcTeamsBar({ data, projectId, onChanged }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const teams = data.qcTeams || [];
+  const shareOut = async () => {
+    setBusy(true);
+    try {
+      const r = await api.post(`/admin/work/collection/${projectId}/share-out`);
+      toast.success(r.data.message);
+      onChanged();
+    } catch (err) {
+      toast.error(apiErrorMessages(err)[0]);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="dm-qc-bar" role="status">
+      <span className="dm-tile dm-tone-blue" aria-hidden="true">
+        <i className="fa-regular fa-user-shield" />
+      </span>
+      <div className="dm-qc-bar-text">
+        {teams.length ? (
+          <>
+            <strong>
+              Reviewed by{' '}
+              {teams.map((t, i) => (
+                <span key={t.id}>
+                  {i > 0 && ', '}
+                  <Link to={`/admin/qc-teams/${t.id}/edit`}>{t.name}</Link>
+                </span>
+              ))}
+            </strong>
+            <small>
+              {data.qcMembers} active member{data.qcMembers === 1 ? '' : 's'} · new uploads are shared out automatically
+              {data.qcMembers === 0 ? ' once a team has active members' : ''}
+            </small>
+          </>
+        ) : (
+          <>
+            <strong>No QC team</strong>
+            <small>
+              Assign folders by hand in the Folders tab, or <Link to={`/admin/projects/${data.project.id}/edit`}>add a QC team</Link> to share
+              out uploads automatically.
+            </small>
+          </>
+        )}
+      </div>
+      {data.waiting > 0 && (
+        <div className="dm-qc-bar-act">
+          <small>
+            {data.waiting} folder{data.waiting === 1 ? '' : 's'} with files to review and no reviewer
+          </small>
+          {teams.length > 0 && data.qcMembers > 0 && (
+            <Button size="sm" loading={busy} icon="fa-solid fa-share-nodes" onClick={shareOut}>
+              Share out
+            </Button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

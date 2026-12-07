@@ -122,6 +122,18 @@ export default function ProjectShow() {
                   <Fact label="Qualification test">{m.assessmentName || 'None'}</Fact>
                   <Fact label="Approval">{p.autoApprove ? 'Automatic when they apply (no test)' : 'An admin approves each applicant'}</Fact>
                   <Fact label="Phone check">{p.phoneVerification ? 'Required' : 'No'}</Fact>
+                  <Fact label="QC teams">
+                    {m.qcTeams?.length ? (
+                      m.qcTeams.map((t, i) => (
+                        <span key={t.id}>
+                          {i > 0 && ', '}
+                          <Link to={`/admin/qc-teams/${t.id}/edit`}>{t.name}</Link> <small className="dm-muted">({t.members})</small>
+                        </span>
+                      ))
+                    ) : (
+                      <span className="text-muted">None: an admin assigns uploads by hand</span>
+                    )}
+                  </Fact>
                   <Fact label="Created">{formatDateTime(m.createdAt).slice(0, 11)}</Fact>
                 </dl>
               </Card>
