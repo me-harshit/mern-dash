@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 import sanitizeHtml from 'sanitize-html';
 import { User } from '../models/User.js';
-import { Project, ProjectApplication, typeLabel } from '../models/Project.js';
+import { Project, ProjectApplication, ProjectQuestion, ProjectRegistrationAnswer, typeLabel } from '../models/Project.js';
 import { Notification, GENERAL_NOTIFICATION } from '../models/Notification.js';
 import { approve, CONTRACT_HTML } from './projects.controller.js';
 import { withRevoke } from '../utils/projectPermissions.js';
@@ -57,7 +57,7 @@ export const list = asyncHandler(async (req, res) => {
 
   const [total, docs] = await Promise.all([
     ProjectApplication.countDocuments(filter),
-    ProjectApplication.find(filter, { userId: 1, projectId: 1, status: 1, createdAt: 1, readAt: 1 })
+    ProjectApplication.find(filter, { userId: 1, projectId: 1, status: 1, createdAt: 1, readAt: 1, rejectReason: 1 })
       .sort(t.sort)
       .skip(t.skip)
       .limit(t.limit)
@@ -93,6 +93,7 @@ export const list = asyncHandler(async (req, res) => {
           status: a.status,
           createdAt: a.createdAt,
           respondedAt: a.readAt || null,
+          rejectReason: a.rejectReason || null,
           documents: docFlags.get(String(a._id)) || { contract: false, consent: false },
         };
       }),
@@ -125,20 +126,77 @@ export const approveRequest = asyncHandler(async (req, res) => {
   res.json({ message: 'Permission approved', status: 'Approved' });
 });
 
-// POST /api/admin/project-permissions/:id/reject — legacy projectPermissionDisagree
+// POST /api/admin/project-permissions/:id/reject { reason } — legacy projectPermissionDisagree (no reason, no email).
+// Now the admin writes why; the applicant gets it in the notification and by email (MAIL_DRIVER).
 export const rejectRequest = asyncHandler(async (req, res) => {
+  const reason = plainText(sanitizeHtml(String(req.body?.reason ?? ''), { allowedTags: [], allowedAttributes: {} }))
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (reason.length < 3) throw new ApiError(422, 'Write why the application is rejected.', { reason: ['Write why the application is rejected.'] });
+  if (reason.length > 1000) throw new ApiError(422, 'Keep the reason under 1000 characters.', { reason: ['Keep the reason under 1000 characters.'] });
   const { a, user, project } = await decisionContext(req.params.id);
   if (/^failed$/i.test(a.status)) return res.json({ message: 'This request was already declined.', status: 'Failed' });
   const revoked = withRevoke(user.projectPermission, project);
   if (revoked) await User.updateOne({ _id: user._id }, { $set: { projectPermission: revoked } });
-  await ProjectApplication.updateOne({ _id: a._id }, { $set: { status: 'Failed', readAt: new Date() } });
+  await ProjectApplication.updateOne({ _id: a._id }, { $set: { status: 'Failed', readAt: new Date(), rejectReason: reason, rejectedBy: req.user._id } });
+  const name = plainText(project.name);
   await Notification.create({
     type: GENERAL_NOTIFICATION,
     notifiableType: 'User',
     notifiableId: user._id,
-    data: { sender: 'Admin', subject: 'Project Permission', message: `Your Project Permission ${plainText(project.name)} is Failed.`, type: 'project-permission', action: 'Info' },
+    data: { sender: 'Admin', subject: 'Project Permission', message: `Your application for ${name} was not approved. Reason: ${reason}`, type: 'project-permission', action: 'Info' },
   });
-  res.json({ message: 'Permission declined', status: 'Failed' });
+  const mail = notificationMail({
+    subject: `Your application for ${name}`,
+    greeting: 'Application not approved',
+    introLines: [`Your application for the project ${name} was not approved.`, `Reason: ${reason}`],
+  });
+  await sendMail({ to: user.email, ...mail }).catch((err) => console.error('[mail] rejection mail failed:', err.message));
+  res.json({ message: 'Application rejected', status: 'Failed' });
+});
+
+const answerText = (raw) => {
+  const s = String(raw ?? '');
+  try {
+    const v = JSON.parse(s);
+    if (Array.isArray(v)) return v.map((x) => plainText(String(x))).join(', ');
+  } catch {
+    /* plain text */
+  }
+  return plainText(s);
+};
+
+// GET /api/admin/project-permissions/:id/review — everything the applicant submitted, for the approve / reject dialog
+export const review = asyncHandler(async (req, res) => {
+  const a = await findApplication(req.params.id);
+  const [user, project, questions, answers] = await Promise.all([
+    User.findById(a.userId, { name: 1, email: 1, profilePhotoPath: 1, phoneNumber: 1, country: 1, city: 1, language: 1, createdAt: 1, legacyId: 1 }).lean(),
+    Project.findById(a.projectId, { name: 1, type: 1, uniqueId: 1, workType: 1, media: 1 }).lean(),
+    ProjectQuestion.find({ projectId: a.projectId }).sort({ createdAt: 1, _id: 1 }).lean(),
+    ProjectRegistrationAnswer.find({ projectId: a.projectId, userId: a.userId }).lean(),
+  ]);
+  const byQuestion = new Map(answers.map((x) => [String(x.questionId), x]));
+  const rejectedBy = a.rejectedBy ? await User.findById(a.rejectedBy, { name: 1 }).lean() : null;
+  res.json({
+    id: String(a._id),
+    status: a.status,
+    appliedAt: a.createdAt,
+    respondedAt: a.readAt || null,
+    rejectReason: a.rejectReason || null,
+    rejectedBy: rejectedBy ? plainText(rejectedBy.name) : null,
+    user: user
+      ? { id: String(user._id), name: plainText(user.name), email: user.email, profilePhotoPath: user.profilePhotoPath || null, phone: user.phoneNumber || null, country: user.country || null, city: user.city || null, language: user.language || null, registeredAt: user.createdAt }
+      : null,
+    project: project ? { id: String(project._id), name: plainText(project.name), uniqueId: project.uniqueId, type: typeLabel(project.type) } : null,
+    contract: a.contractForm ? sanitizeHtml(a.contractForm, CONTRACT_HTML) : null,
+    consent: a.appliedForm ? sanitizeHtml(a.appliedForm, CONTRACT_HTML) : null,
+    consentSignedAt: a.consentSignedAt || null,
+    // legacy answers were saved without the user (fixed): those can't be shown per applicant
+    answers: questions.map((q) => {
+      const x = byQuestion.get(String(q._id));
+      return { question: plainText(q.question), type: q.questionType || 'text', answer: x ? answerText(x.answer) : null };
+    }),
+  });
 });
 
 // GET /api/admin/project-permissions/:id/document/:kind — kind contract | consent (legacy PDF downloads)

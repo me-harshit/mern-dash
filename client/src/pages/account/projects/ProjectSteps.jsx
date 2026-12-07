@@ -167,6 +167,12 @@ export default function ProjectSteps() {
                 </StatusPill>
               </div>
               {p.shortDescription && <p className="dm-muted mb-0">{p.shortDescription}</p>}
+              {String(data.application.status).toLowerCase() === 'failed' && (
+                <p className="dm-notice dm-notice-danger mt-2 mb-0" role="status">
+                  <strong>Your application was not approved.</strong>
+                  {data.application.rejectReason ? <> Reason: {data.application.rejectReason}</> : ' Contact support if you have questions.'}
+                </p>
+              )}
             </div>
             <div className="dm-onboard-progress" aria-label={`${done} of ${total} steps completed`}>
               <strong>

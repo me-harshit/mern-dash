@@ -51,8 +51,11 @@ const applicationSchema = new mongoose.Schema(
     projectId: { type: ObjectId, required: true },
     status: { type: String, default: 'pending' },
     contractForm: String, // signed T&C (HTML with the signature image)
-    appliedForm: String,
+    appliedForm: String, // signed consent form (new app: signed together with the contract when applying)
+    consentSignedAt: Date,
     readAt: Date,
+    rejectReason: String, // new app: written by the admin, shown to the applicant
+    rejectedBy: ObjectId,
   },
   { collection: 'projectApplications', timestamps: true, strict: false }
 );

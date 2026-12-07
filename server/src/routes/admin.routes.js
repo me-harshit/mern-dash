@@ -51,6 +51,7 @@ router.get('/project-permissions', permissions.list);
 router.post('/project-permissions/:id/approve', permissions.approveRequest);
 router.post('/project-permissions/:id/reject', permissions.rejectRequest);
 router.get('/project-permissions/:id/document/:kind', permissions.document);
+router.get('/project-permissions/:id/review', permissions.review);
 
 // Projects (legacy /admin/project-instruction + /admin/project-report-data)
 router.get('/projects/options', projects.options);

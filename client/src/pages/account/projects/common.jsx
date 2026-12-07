@@ -59,6 +59,8 @@ export function ProjectGrid({ children }) {
 /**
  * Terms & conditions + drawn signature + "I accept" (legacy termAndConditionModal).
  * mode 'apply' posts to /apply, 'sign' to /sign (the "Sign e-docs" step), 'consent' to the work area's consent form.
+ * apply / sign show the contract and the project's consent form together (one signature, a tick box for each); the
+ * work-area 'consent' mode is the fallback for people who applied before consent moved to apply time.
  * onDone(responseData).
  */
 const MODES = {
@@ -67,15 +69,18 @@ const MODES = {
   consent: { title: 'Consent form', submit: 'Sign consent form', accept: 'I have read and agree to the consent form.', read: 'consent form' },
 };
 const docUrl = (mode, uniqueId) =>
-  mode === 'consent' ? `/account/work/collection/${encodeURIComponent(uniqueId)}/consent` : `/account/projects/${encodeURIComponent(uniqueId)}/terms`;
+  mode === 'consent'
+    ? `/account/work/collection/${encodeURIComponent(uniqueId)}/consent`
+    : `/account/projects/${encodeURIComponent(uniqueId)}/terms${mode === 'sign' ? '?for=sign' : ''}`;
 const postUrl = (mode, uniqueId) =>
   mode === 'consent' ? `/account/work/collection/${encodeURIComponent(uniqueId)}/consent` : `/account/projects/${encodeURIComponent(uniqueId)}/${mode === 'sign' ? 'sign' : 'apply'}`;
 
 export function SignTermsDialog({ open, project, mode = 'apply', onClose, onDone }) {
   const text = MODES[mode] || MODES.apply;
-  const [terms, setTerms] = useState({ id: null, html: '', error: '' });
+  const [terms, setTerms] = useState({ id: null, html: '', consentHtml: '', error: '' });
   const [signature, setSignature] = useState(null);
   const [accept, setAccept] = useState(false);
+  const [acceptConsent, setAcceptConsent] = useState(false);
   const [errors, setErrors] = useState({});
   const [busy, setBusy] = useState(false);
 
@@ -85,8 +90,8 @@ export function SignTermsDialog({ open, project, mode = 'apply', onClose, onDone
     let alive = true;
     api
       .get(docUrl(mode, uniqueId))
-      .then((r) => alive && setTerms({ id: uniqueId, html: r.data.html, error: '' }))
-      .catch((err) => alive && setTerms({ id: uniqueId, html: '', error: apiErrorMessages(err)[0] }));
+      .then((r) => alive && setTerms({ id: uniqueId, html: r.data.html || '', consentHtml: mode === 'consent' ? '' : r.data.consentHtml || '', error: '' }))
+      .catch((err) => alive && setTerms({ id: uniqueId, html: '', consentHtml: '', error: apiErrorMessages(err)[0] }));
     return () => {
       alive = false;
     };
@@ -97,16 +102,22 @@ export function SignTermsDialog({ open, project, mode = 'apply', onClose, onDone
   const submit = async () => {
     const e = {};
     if (!signature) e.signature = 'Please sign in the box.';
-    if (!accept) e.accept = mode === 'consent' ? 'Please accept the consent form.' : 'Please accept the terms and conditions.';
+    if (terms.html && !accept) e.accept = mode === 'consent' ? 'Please accept the consent form.' : 'Please accept the terms and conditions.';
+    if (terms.consentHtml && !acceptConsent) e.acceptConsent = 'Please accept the consent form.';
     setErrors(e);
     if (Object.keys(e).length) return;
     setBusy(true);
     try {
-      const { data } = await api.post(postUrl(mode, uniqueId), { accept, signature });
+      const { data } = await api.post(postUrl(mode, uniqueId), { accept, acceptConsent, signature });
       onDone?.(data);
     } catch (err) {
       const fields = err.response?.data?.errors || {};
-      setErrors({ signature: fields.signature?.[0], accept: fields.accept?.[0], form: fields.signature || fields.accept ? '' : apiErrorMessages(err)[0] });
+      setErrors({
+        signature: fields.signature?.[0],
+        accept: fields.accept?.[0],
+        acceptConsent: fields.acceptConsent?.[0],
+        form: fields.signature || fields.accept || fields.acceptConsent ? '' : apiErrorMessages(err)[0],
+      });
       if (err.response?.status === 409) onDone?.(err.response.data);
     } finally {
       setBusy(false);
@@ -117,7 +128,7 @@ export function SignTermsDialog({ open, project, mode = 'apply', onClose, onDone
     <Modal
       open={open}
       onClose={busy ? () => {} : onClose}
-      title={text.title}
+      title={mode !== 'consent' && terms.html && terms.consentHtml ? 'Sign the agreement and consent form' : mode !== 'consent' && terms.consentHtml && !terms.html ? 'Consent form' : text.title}
       size="lg"
       closeOnBackdrop={false}
       footer={
@@ -132,19 +143,51 @@ export function SignTermsDialog({ open, project, mode = 'apply', onClose, onDone
       }
     >
       <p className="dm-muted mb-3">
-        Read the {text.read} for <strong>{project?.name}</strong>, draw your signature and accept it.
+        Read the {terms.html && terms.consentHtml ? 'agreement and the consent form' : terms.consentHtml ? 'consent form' : text.read} for <strong>{project?.name}</strong>, draw your
+        signature and accept {terms.html && terms.consentHtml ? 'both' : 'it'}.
       </p>
-      <div className="dm-terms" tabIndex={0} aria-label={text.title}>
-        {!loaded ? <SkeletonText lines={8} /> : terms.error ? <p className="text-danger mb-0">{terms.error}</p> : <div className="ui-admin-html" dangerouslySetInnerHTML={{ __html: terms.html }} />}
-      </div>
+      {!loaded ? (
+        <div className="dm-terms">
+          <SkeletonText lines={8} />
+        </div>
+      ) : terms.error ? (
+        <p className="text-danger">{terms.error}</p>
+      ) : (
+        <>
+          {terms.html && (
+            <>
+              {terms.consentHtml && <h3 className="dm-sign-doc-title">Terms and conditions</h3>}
+              <div className="dm-terms" tabIndex={0} aria-label={text.title}>
+                <div className="ui-admin-html" dangerouslySetInnerHTML={{ __html: terms.html }} />
+              </div>
+            </>
+          )}
+          {terms.consentHtml && (
+            <>
+              <h3 className="dm-sign-doc-title">Consent form</h3>
+              <div className="dm-terms" tabIndex={0} aria-label="Consent form">
+                <div className="ui-admin-html" dangerouslySetInnerHTML={{ __html: terms.consentHtml }} />
+              </div>
+            </>
+          )}
+        </>
+      )}
       <div className="mt-4">
         <SignaturePad onChange={setSignature} invalid={Boolean(errors.signature)} />
         {errors.signature && <div className="invalid-feedback d-block">{errors.signature}</div>}
       </div>
-      <div className="mt-3">
-        <Check id="accept-terms" checked={accept} onChange={setAccept} label={text.accept} />
-        {errors.accept && <div className="invalid-feedback d-block">{errors.accept}</div>}
-      </div>
+      {(!loaded || terms.html) && (
+        <div className="mt-3">
+          <Check id="accept-terms" checked={accept} onChange={(v) => (setAccept(v), setErrors((e) => ({ ...e, accept: undefined })))} label={text.accept} />
+          {errors.accept && <div className="invalid-feedback d-block">{errors.accept}</div>}
+        </div>
+      )}
+      {terms.consentHtml && (
+        <div className="mt-2">
+          <Check id="accept-consent" checked={acceptConsent} onChange={(v) => (setAcceptConsent(v), setErrors((e) => ({ ...e, acceptConsent: undefined })))} label="I have read and agree to the consent form." />
+          {errors.acceptConsent && <div className="invalid-feedback d-block">{errors.acceptConsent}</div>}
+        </div>
+      )}
       {errors.form && <div className="alert alert-danger mt-3 mb-0">{errors.form}</div>}
     </Modal>
   );

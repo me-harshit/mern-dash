@@ -65,7 +65,10 @@ function visibleTo(p, user) {
 }
 
 /** Admin T&C texts that are only an empty paragraph count as "no terms". */
-const hasTerms = (p) => plainText(sanitizeHtml(p.termAndCondition || '', { allowedTags: [], allowedAttributes: {} })).trim().length > 0;
+const hasText = (html) => plainText(sanitizeHtml(html || '', { allowedTags: [], allowedAttributes: {} })).replace(/\s+/g, '').length > 0;
+const hasTerms = (p) => hasText(p.termAndCondition);
+/** The project has a consent form: signed together with the contract when applying (decided 2026-12-07). */
+export const hasConsent = (p) => hasText(p.consentForm);
 
 const categoryOf = (type) => PROJECT_CATEGORIES.find((c) => c.types.includes(type));
 
@@ -81,6 +84,7 @@ const card = (p) => ({
   status: p.status,
   hasAssessment: Boolean(p.assessmentId),
   hasTerms: hasTerms(p),
+  hasConsent: hasConsent(p),
   workType: workTypeOf(p).workType,
 });
 
@@ -198,11 +202,20 @@ export function fillTerms(p, user, date = new Date(), source = p.termAndConditio
   return html;
 }
 
-// GET /api/account/projects/:uniqueId/terms — the contract to sign, with the user's details filled in
+// GET /api/account/projects/:uniqueId/terms[?for=sign] — the contract and consent form to sign, with the user's details
+// filled in (html / consentHtml, null when the project has none). ?for=sign: only the ones not signed yet.
 export const terms = asyncHandler(async (req, res) => {
   const p = await findProject(req.params.uniqueId);
-  if (!hasTerms(p)) throw new ApiError(404, 'This project has no terms to sign');
-  res.json({ html: fillTerms(p, req.user) });
+  let terms = hasTerms(p);
+  let consent = hasConsent(p);
+  if (req.query.for === 'sign') {
+    const a = await myApplication(req.user._id, p._id);
+    terms = terms && !a?.contractForm;
+    consent = consent && !a?.appliedForm;
+  }
+  if (!terms && !consent) throw new ApiError(404, 'This project has no documents to sign');
+  const now = new Date();
+  res.json({ html: terms ? fillTerms(p, req.user, now) : null, consentHtml: consent ? fillTerms(p, req.user, now, p.consentForm) : null });
 });
 
 const PNG = /^data:image\/png;base64,([A-Za-z0-9+/]+={0,2})$/;
@@ -231,6 +244,32 @@ export function signedContract(p, user, body, source = p.termAndCondition) {
   }
   const name = sanitizeHtml(user.name || '', { allowedTags: [], allowedAttributes: {} });
   return `${html}<p><em>Signed electronically by ${name} (${user.email}) on ${now.toISOString()}.</em></p>`;
+}
+
+/**
+ * Signs the project's documents with one drawn signature: the contract (`accept`) and the consent form (`acceptConsent`).
+ * Returns the fields to store on the application. Signing never approves anyone (legacy's consent route did).
+ */
+export function signedDocs(p, user, body, { terms = hasTerms(p), consent = hasConsent(p) } = {}) {
+  const errors = {};
+  const out = {};
+  const run = (acceptKey, fn) => {
+    try {
+      fn();
+    } catch (err) {
+      if (!err.errors) throw err;
+      for (const [k, v] of Object.entries(err.errors)) errors[k === 'accept' ? acceptKey : k] ??= v;
+    }
+  };
+  if (terms) run('accept', () => (out.contractForm = signedContract(p, user, body)));
+  if (consent) {
+    run('acceptConsent', () => {
+      out.appliedForm = signedContract(p, user, { accept: body?.acceptConsent, signature: body?.signature }, p.consentForm);
+      out.consentSignedAt = new Date();
+    });
+  }
+  if (Object.keys(errors).length) throw new ApiError(422, Object.values(errors)[0][0], errors);
+  return out;
 }
 
 /** Legacy autoApproveProject(): grant the permission, approve the application, notify the user. */
@@ -268,11 +307,11 @@ export const apply = asyncHandler(async (req, res) => {
   if (await myApplication(req.user._id, p._id)) {
     return res.status(409).json({ error: 'You have already applied to this project.', next: { to: `/account/application-steps/${p.uniqueId}` } });
   }
-  const contractForm = hasTerms(p) ? signedContract(p, req.user, req.body) : undefined;
+  const docs = hasTerms(p) || hasConsent(p) ? signedDocs(p, req.user, req.body) : {};
 
   let application;
   try {
-    application = await ProjectApplication.create({ userId: req.user._id, projectId: p._id, status: 'pending', contractForm });
+    application = await ProjectApplication.create({ userId: req.user._id, projectId: p._id, status: 'pending', ...docs });
   } catch (err) {
     if (err.code === 11000) throw new ApiError(409, 'You have already applied to this project.');
     throw err;
@@ -369,8 +408,9 @@ export const steps = asyncHandler(async (req, res) => {
     const map = { passed: 'done', submitted: 'review', in_progress: 'todo', failed: 'failed' };
     push({ key: 'qualify', title: 'Qualify', text: 'The qualification assesses your ability to deliver professional services for the project.', state: map[assessment.status] || 'todo', assessment: { name: assessment.name, randomId: assessment.randomId, status: assessment.status } });
   }
-  if (hasTerms(p)) {
-    push({ key: 'sign', title: 'Sign E-docs', text: 'Sign the electronic contract and service documents for Dash projects.', state: application.contractForm ? 'done' : 'todo' });
+  if (hasTerms(p) || hasConsent(p)) {
+    const signed = (!hasTerms(p) || application.contractForm) && (!hasConsent(p) || application.appliedForm);
+    push({ key: 'sign', title: 'Sign E-docs', text: 'Sign the electronic contract and service documents for Dash projects.', state: signed ? 'done' : 'todo' });
   }
   const approved = isApproved(application.status);
   list.push({
@@ -382,7 +422,7 @@ export const steps = asyncHandler(async (req, res) => {
 
   res.json({
     project: card(p),
-    application: { status: application.status, approved, appliedAt: application.createdAt, signed: Boolean(application.contractForm) },
+    application: { status: application.status, approved, appliedAt: application.createdAt, signed: Boolean(application.contractForm), rejectReason: application.rejectReason || null },
     steps: list,
     startUrl: approved ? `/account/assign-project/${projectKey(p)}` : null,
   });
@@ -393,12 +433,14 @@ export const sign = asyncHandler(async (req, res) => {
   const p = await findProject(req.params.uniqueId);
   const application = await myApplication(req.user._id, p._id);
   if (!application) throw new ApiError(404, 'You have not applied to this project yet.');
-  if (!hasTerms(p)) throw new ApiError(422, 'This project has no documents to sign.');
-  if (application.contractForm) throw new ApiError(409, 'You have already signed the documents.');
+  const todo = { terms: hasTerms(p) && !application.contractForm, consent: hasConsent(p) && !application.appliedForm };
+  if (!hasTerms(p) && !hasConsent(p)) throw new ApiError(422, 'This project has no documents to sign.');
+  if (!todo.terms && !todo.consent) throw new ApiError(409, 'You have already signed the documents.');
   const a = await assessmentState(p, req.user);
   if (a && a.status !== 'passed') throw new ApiError(422, 'Finish the qualification step first.');
-  const contractForm = signedContract(p, req.user, req.body);
-  await ProjectApplication.updateOne({ _id: application._id, contractForm: { $in: [null, ''] } }, { $set: { contractForm } });
+  const docs = signedDocs(p, req.user, req.body, todo);
+  // only fill what is still empty (a second tab can't overwrite a signed copy)
+  await ProjectApplication.updateOne({ _id: application._id, ...(todo.terms ? { contractForm: { $in: [null, ''] } } : {}), ...(todo.consent ? { appliedForm: { $in: [null, ''] } } : {}) }, { $set: docs });
   res.json({ message: 'Documents signed.' });
 });
 

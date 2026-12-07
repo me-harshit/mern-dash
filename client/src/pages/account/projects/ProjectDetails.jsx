@@ -39,7 +39,8 @@ export default function ProjectDetails() {
   const p = data?.project;
   const stepsUrl = `/account/application-steps/${uniqueId}`;
 
-  const startApply = useCallback(() => setDialog(p?.hasTerms ? 'terms' : 'confirm'), [p?.hasTerms]);
+  const signs = Boolean(p?.hasTerms || p?.hasConsent); // contract and / or consent form to sign when applying
+  const startApply = useCallback(() => setDialog(signs ? 'terms' : 'confirm'), [signs]);
 
   useEffect(() => {
     if (!autoOpened.current && location.state?.apply && data?.canApply) {
@@ -162,7 +163,7 @@ export default function ProjectDetails() {
               <ol className="dm-apply-steps">
                 <li>
                   <i className="fa-regular fa-paper-plane" aria-hidden="true" />
-                  <span>Apply{p.hasTerms ? ' and sign the contract' : ''}</span>
+                  <span>Apply{p.hasTerms && p.hasConsent ? ' and sign the contract and consent form' : p.hasTerms ? ' and sign the contract' : p.hasConsent ? ' and sign the consent form' : ''}</span>
                 </li>
                 {data.assessment && (
                   <li>
@@ -192,7 +193,7 @@ export default function ProjectDetails() {
                   </Button>
                 </div>
               ) : data.canApply ? (
-                <Button onClick={startApply} icon={p.hasTerms ? 'fa-solid fa-signature' : 'fa-solid fa-paper-plane'} className="w-100">
+                <Button onClick={startApply} icon={signs ? 'fa-solid fa-signature' : 'fa-solid fa-paper-plane'} className="w-100">
                   Apply
                 </Button>
               ) : (

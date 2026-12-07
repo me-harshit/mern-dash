@@ -255,7 +255,11 @@ export default function ProjectForm() {
     <PageHeader
       title={title}
       icon="fa-solid fa-diagram-project"
-      crumbs={[{ label: 'Projects', to: '/admin/projects' }, { label: editing ? 'Edit' : 'Create Project' }]}
+      crumbs={[
+        { label: 'Projects', to: '/admin/projects' },
+        ...(editing ? [{ label: loaded?.project?.name || 'Project', to: `/admin/projects/${id}` }] : []),
+        { label: editing ? 'Edit' : 'Create Project' },
+      ]}
       actions={
         editing &&
         loaded?.meta.uniqueId && (

@@ -218,11 +218,12 @@ export const searchUsers = asyncHandler(async (req, res) => {
 export const show = asyncHandler(async (req, res) => {
   const p = (await findProject(req.params.id)).toObject();
   const wt = workTypeOf(p);
-  const [questions, remarks, testUsers, stats] = await Promise.all([
+  const [questions, remarks, testUsers, stats, assessment] = await Promise.all([
     ProjectQuestion.find({ projectId: p._id }).sort({ createdAt: 1, _id: 1 }).lean(),
     ProjectRemark.find({ projectId: p._id }).sort({ createdAt: 1, _id: 1 }).lean(),
     usersFromKeys(p.testUsers),
     statsFor([p._id]),
+    p.assessmentId ? Assessment.findById(p.assessmentId, { name: 1 }).lean() : null,
   ]);
   const countries = csv(p.country);
   const data = phpData(p.data);
@@ -258,6 +259,9 @@ export const show = asyncHandler(async (req, res) => {
       moduleBuilt: Boolean(module?.built),
       // test users stored on the project that no longer exist (deleted on the live site)
       missingTestUsers: csv(p.testUsers).length - testUsers.length,
+      assessmentName: assessment ? plainText(assessment.name) : null,
+      // read-only project page: the stored HTML, sanitized for display (legacy rows were saved raw)
+      html: { description: projectHtml(p.description || ''), terms: projectHtml(p.termAndCondition || ''), consent: projectHtml(p.consentForm || '') },
       createdAt: p.createdAt,
       updatedAt: p.updatedAt,
       ...(stats.get(String(p._id)) || {}),

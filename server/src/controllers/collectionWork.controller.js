@@ -3,7 +3,6 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import multer from 'multer';
-import sanitizeHtml from 'sanitize-html';
 import exifr from 'exifr';
 import { ProjectApplication, ProjectRemark } from '../models/Project.js';
 import { Folder, FILE_STORES, STORE_LIST, FILE_STATUS, STATUS_OF_KEY, isLockedFolder } from '../models/Collection.js';
@@ -15,7 +14,7 @@ import { sniffFile, ACCEPT } from '../utils/fileSniff.js';
 import { tableQuery } from '../utils/tableQuery.js';
 import { signFileLink, verifyFileLink } from '../utils/signedLinks.js';
 import { collectionKey, store, remove, locate, TMP_ROOT } from '../services/collectionStorage.js';
-import { findProject, myApplication, fillTerms, signedContract } from './projects.controller.js';
+import { findProject, myApplication, fillTerms, signedContract, hasConsent } from './projects.controller.js';
 
 /**
  * Collection work area (user side) — replaces legacy ImagesFolderController, ImagesVideoFolderController,
@@ -144,7 +143,8 @@ export function folderView(f, templates, p, counts) {
   };
 }
 
-const consentRequired = (p) => plainText(sanitizeHtml(p.consentForm || '', { allowedTags: [], allowedAttributes: {} })).replace(/\s+/g, '').length > 0;
+// applicants sign it when applying; this is the fallback for those who applied before that (or were granted by an admin)
+const consentRequired = (p) => hasConsent(p);
 
 async function consentState(p, user) {
   const application = await myApplication(user._id, p._id);

@@ -48,6 +48,7 @@ import PermissionRequests from './pages/admin/users/PermissionRequests.jsx';
 import AdminSupportList from './pages/admin/support/SupportList.jsx';
 import AdminProjectList from './pages/admin/projects/ProjectList.jsx';
 import AdminProjectForm from './pages/admin/projects/ProjectForm.jsx';
+import AdminProjectShow from './pages/admin/projects/ProjectShow.jsx';
 import CollectionSubmissions from './pages/account/work/collection/CollectionSubmissions.jsx';
 import ReviewHome from './pages/review/collection/ReviewHome.jsx';
 import ReviewContributor from './pages/review/collection/ReviewContributor.jsx';
@@ -162,6 +163,7 @@ export default function App() {
         <Route path="projects" element={<AdminProjectList />} />
         <Route path="projects/new" element={<AdminProjectForm key="new" />} />
         <Route path="projects/:id/edit" element={<AdminProjectForm key="edit" />} />
+        <Route path="projects/:id" element={<AdminProjectShow />} />
         <Route path="project-instruction" element={<Navigate to="/admin/projects" replace />} />
         <Route path="project-report-data" element={<Navigate to="/admin/projects" replace />} />
         {/* Support Requests — legacy /admin/support */}

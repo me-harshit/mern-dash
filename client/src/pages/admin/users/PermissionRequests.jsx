@@ -18,6 +18,7 @@ import {
   useToast,
 } from '../../../components/ui/index.js';
 import DocumentModal, { DocButtons } from './DocumentModal.jsx';
+import ApplicationReview from './ApplicationReview.jsx';
 
 /**
  * /admin/user-projects-permission-request — legacy admin/users/permission/index.blade.php.
@@ -35,7 +36,8 @@ export default function PermissionRequests() {
   const table = useServerTable(fetchRequests, { sort: 'createdAt', dir: 'desc', projectId: params.get('projectId') || '', status: params.get('status') || '' });
   const [options, setOptions] = useState(null);
   const [doc, setDoc] = useState(null);
-  const [confirm, setConfirm] = useState(null); // { kind: 'approve' | 'reject', row }
+  const [confirm, setConfirm] = useState(null); // { kind: 'approve', row }
+  const [review, setReview] = useState(null); // { id, reject }
   const [busy, setBusy] = useState(false);
   const filter = table.tableProps.onQueryChange;
   const q = table.query;
@@ -89,7 +91,16 @@ export default function PermissionRequests() {
           <span className="text-muted">Deleted project</span>
         ),
     },
-    { key: 'status', label: 'Status', sortable: true, render: (a) => <StatusPill value={String(a.status).toLowerCase()}>{label(a.status)}</StatusPill> },
+    {
+      key: 'status',
+      label: 'Status',
+      sortable: true,
+      render: (a) => (
+        <span title={a.rejectReason ? `Reason: ${a.rejectReason}` : undefined}>
+          <StatusPill value={String(a.status).toLowerCase()}>{label(a.status)}</StatusPill>
+        </span>
+      ),
+    },
     { key: 'createdAt', label: 'Applied On', sortable: true, render: (a) => formatDateTime(a.createdAt, me?.timezone) },
     { key: 'readAt', label: 'Responded', sortable: true, render: (a) => (a.respondedAt ? formatDateTime(a.respondedAt, me?.timezone) : '—') },
     { key: 'documents', label: 'Documents', render: (a) => <DocButtons row={a} onOpen={setDoc} /> },
@@ -101,14 +112,17 @@ export default function PermissionRequests() {
         const can = a.user && a.project;
         return (
           <span className="d-inline-flex text-nowrap" style={{ gap: 6 }}>
+            <button type="button" className="dm-decide" onClick={() => setReview({ id: a.id, reject: false })} aria-label={`View the application of ${a.user?.name || ''}`}>
+              <i className="fa-regular fa-eye" aria-hidden="true" /> View
+            </button>
             {s !== 'approved' && (
               <button type="button" className="dm-decide ok" disabled={!can} onClick={() => setConfirm({ kind: 'approve', row: a })} aria-label={`Approve ${a.user?.name || ''}`}>
                 <i className="fa-solid fa-check" aria-hidden="true" /> Approve
               </button>
             )}
             {s !== 'failed' && (
-              <button type="button" className="dm-decide no" disabled={!can} onClick={() => setConfirm({ kind: 'reject', row: a })} aria-label={`Disagree ${a.user?.name || ''}`}>
-                <i className="fa-solid fa-xmark" aria-hidden="true" /> Disagree
+              <button type="button" className="dm-decide no" disabled={!can} onClick={() => setReview({ id: a.id, reject: true })} aria-label={`Reject ${a.user?.name || ''}`}>
+                <i className="fa-solid fa-xmark" aria-hidden="true" /> Reject
               </button>
             )}
           </span>
@@ -152,22 +166,16 @@ export default function PermissionRequests() {
 
       <DocumentModal doc={doc} onClose={() => setDoc(null)} />
 
+      <ApplicationReview key={review ? `${review.id}-${review.reject}` : 'none'} id={review?.id} startReject={Boolean(review?.reject)} onClose={() => setReview(null)} onDecided={table.reload} />
       <ConfirmDialog
         open={Boolean(confirm)}
-        {...(confirm?.kind === 'approve'
+        {...(confirm
           ? {
               title: 'Approve permission',
               message: `${row.user?.name || row.user?.email} gets access to “${row.project?.name}”. They’re notified in Dash and by email.`,
               confirmText: 'Approve',
             }
-          : confirm
-            ? {
-                title: 'Disagree',
-                message: `${row.user?.name || row.user?.email}’s request for “${row.project?.name}” is marked Failed and any access is removed. They’re notified in Dash.`,
-                confirmText: 'Disagree',
-                danger: true,
-              }
-            : {})}
+          : {})}
         loading={busy}
         onConfirm={decide}
         onCancel={() => !busy && setConfirm(null)}
