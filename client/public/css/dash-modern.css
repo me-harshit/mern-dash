@@ -1667,3 +1667,6 @@ ul.dm-plain-list { list-style: none; padding-left: 0; }
 .dm-funnel b.dm-funnel-wait { color: var(--dm-amber); }
 :root[data-theme='dark'] .dm-funnel b.dm-funnel-ok { color: var(--dm-seg-ok); }
 :root[data-theme='dark'] .dm-funnel b.dm-funnel-wait { color: var(--dm-seg-wait); }
+.dm-worker-cell { display: inline-flex; align-items: center; gap: 6px; }
+.dm-worker-cell .dm-act { opacity: 0.55; }
+.dm-worker-cell:hover .dm-act, .dm-worker-cell .dm-act:focus-visible { opacity: 1; }

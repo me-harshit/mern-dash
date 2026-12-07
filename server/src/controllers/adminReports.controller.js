@@ -1,6 +1,6 @@
 import mongoose from 'mongoose';
 import { Project, ProjectApplication } from '../models/Project.js';
-import { User } from '../models/User.js';
+import { User, isPlaceholderCountry } from '../models/User.js';
 import { Folder, STORE_LIST } from '../models/Collection.js';
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { plainText } from '../utils/html.js';
@@ -308,28 +308,54 @@ export const projectTab = asyncHandler(async (req, res) => {
   }
 
   if (tab === 'workers') {
+    // legacy admin.*.user pages: every approved applicant (also those who haven't uploaded yet) + their task buckets
+    const blank = () => ({ folders: 0, foldersDone: 0, foldersWithQc: 0, ...emptyFiles(), last: null });
     const by = {};
     for (const f of folders) {
-      const c = (by[String(f.userId)] ??= { folders: 0, foldersDone: 0, ...emptyFiles(), last: null });
+      const c = (by[String(f.userId)] ??= blank());
       c.folders++;
       if (DONE_FOLDER.includes(f.status)) c.foldersDone++;
+      if (f.qualityAssuranceId) c.foldersWithQc++;
       const x = files[String(f._id)];
       if (!x) continue;
       for (const k of Object.keys(emptyFiles())) c[k] += x[k];
       if (!c.last || x.last > c.last) c.last = x.last;
     }
+    if (!range.createdAt) {
+      const approved = await ProjectApplication.find({ projectId: p._id, status: { $regex: /^approved$/i } }, { userId: 1 }).lean();
+      for (const a of approved) if (a.userId) by[String(a.userId)] ??= blank();
+    }
+    const ids = Object.keys(by).map((x) => new ObjectId(x));
+    const people = new Map(
+      (await User.find({ _id: { $in: ids } }, { name: 1, email: 1, profilePhotoPath: 1, country: 1, oauthId: 1, lastSeen: 1 }).lean()).map((u) => [String(u._id), u])
+    );
     const rows = Object.entries(by)
       .filter(([, c]) => c.files > 0 || !range.createdAt)
-      .map(([uid, c]) => ({ id: uid, user: userBits(users.get(uid)), name: name(uid), email: email(uid), ...c, acceptance: rate(c.accepted, c.rejected) }));
+      .map(([uid, c]) => {
+        const u = people.get(uid);
+        return {
+          id: uid,
+          user: userBits(u),
+          name: plainText(u?.name || ''),
+          email: u?.email || '',
+          country: u && !isPlaceholderCountry(u) ? u.country || '' : '',
+          lastSeen: u?.lastSeen || null,
+          ...c,
+          acceptance: rate(c.accepted, c.rejected),
+        };
+      });
     return sendTable(req, res, rows, {
-      sortable: ['name', 'folders', 'files', 'review', 'accepted', 'rejected', 'acceptance', 'last'],
+      sortable: ['name', 'country', 'lastSeen', 'folders', 'foldersWithQc', 'files', 'review', 'accepted', 'rejected', 'acceptance', 'last'],
       defaultSort: 'files',
-      search: (r) => `${r.name} ${r.email}`,
+      search: (r) => `${r.name} ${r.email} ${r.country}`,
       csv: Object.assign(
         [
           ['Worker', (r) => r.name],
           ['Email', (r) => r.email],
+          ['Country', (r) => r.country],
+          ['Last seen', (r) => r.lastSeen],
           ['Folders', (r) => r.folders],
+          ['Folders with QC', (r) => r.foldersWithQc],
           ['Folders complete', (r) => r.foldersDone],
           ['Files', (r) => r.files],
           ['In review', (r) => r.review],

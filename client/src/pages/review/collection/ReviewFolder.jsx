@@ -56,12 +56,19 @@ export default function ReviewFolder({ area }) {
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(null); // 'accept-all' | 'complete'
   const rejectRef = useRef(null);
+  const firstLoad = useRef(true); // a folder with nothing left to review opens on All (legacy showed every file)
   const key = `${folderId}|${filter}`;
 
   const load = useCallback(
     async (page = 1) => {
       try {
         const { data } = await api.get(apiUrl(area, projectId, `/folders/${folderId}/files`), { params: { status: filter === 'all' ? undefined : filter, page } });
+        const first = firstLoad.current;
+        firstLoad.current = false;
+        if (first && filter === 'review' && !data.files.length && data.folder?.counts?.total > 0) {
+          setFilter('all');
+          return;
+        }
         setState((s) => ({ key, data, files: page === 1 ? data.files : [...s.files, ...data.files], page, hasMore: data.hasMore, error: null }));
       } catch (err) {
         setState((s) => ({ ...s, key, error: apiErrorMessages(err)[0] || 'This folder can’t be opened.' }));

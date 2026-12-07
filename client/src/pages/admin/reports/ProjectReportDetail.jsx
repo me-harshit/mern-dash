@@ -4,7 +4,8 @@ import PageHeader from '../../../components/PageHeader.jsx';
 import { api } from '../../../lib/api.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import UserCell from '../UserCell.jsx';
-import { Button, Card, DataTable, EmptyState, StatCard, StatusPill, apiErrorMessages, formatDateTime, useServerTable } from '../../../components/ui/index.js';
+import { Avatar, Button, Card, DataTable, EmptyState, StatCard, StatusPill, apiErrorMessages, formatDateTime, useServerTable } from '../../../components/ui/index.js';
+import { AREAS, contributorUrl } from '../../review/collection/reviewUtils.js';
 import { DateRange, ExportButton, ReviewBar, ReviewLegend } from './ReportParts.jsx';
 import { cleanParams, fmtHours, fmtNum, fmtPct } from './reportUtils.js';
 
@@ -120,6 +121,25 @@ export default function ProjectReportDetail() {
   );
 }
 
+/** A worker in a project: name → their uploads in this project (folders → files, like legacy); the small icon → profile. */
+function WorkerCell({ user, projectId }) {
+  if (!user) return <span className="text-muted">Deleted user</span>;
+  return (
+    <span className="dm-worker-cell">
+      <Link to={contributorUrl(AREAS.admin, projectId, user.id)} className="dm-user-cell" title="Open their uploads">
+        <Avatar user={user} size={34} />
+        <span>
+          <strong>{user.name || '—'}</strong>
+          <small>{user.email}</small>
+        </span>
+      </Link>
+      <Link to={`/admin/accounts/${user.id}/show`} className="dm-act" title="Profile" aria-label={`Profile of ${user.name}`}>
+        <i className="fa-regular fa-id-badge" aria-hidden="true" />
+      </Link>
+    </span>
+  );
+}
+
 function TabTable({ id, tab, range, projectId }) {
   const { user: me } = useAuth();
   const url = `/admin/reports/projects/${id}/${tab}`;
@@ -130,8 +150,24 @@ function TabTable({ id, tab, range, projectId }) {
 
   const COLUMNS = {
     workers: [
-      { key: 'name', label: 'Worker', sortable: true, render: (r) => <UserCell user={r.user} /> },
-      { key: 'folders', label: 'Folders', sortable: true, className: 'dm-num', render: (r) => `${r.foldersDone}/${r.folders}` },
+      { key: 'name', label: 'Worker', sortable: true, render: (r) => <WorkerCell user={r.user} projectId={projectId} /> },
+      { key: 'country', label: 'Country', sortable: true, render: (r) => r.country || <span className="text-muted">Unknown</span> },
+      { key: 'lastSeen', label: 'Last seen', sortable: true, render: (r) => when(r.lastSeen) },
+      {
+        key: 'folders',
+        label: 'Folders',
+        sortable: true,
+        className: 'dm-num',
+        render: (r) =>
+          r.folders ? (
+            <Link to={contributorUrl(AREAS.admin, projectId, r.id)} title={`${r.foldersDone} complete · ${r.foldersWithQc} with a QC user`}>
+              {r.folders}
+            </Link>
+          ) : (
+            <span className="text-muted" title="Approved, hasn’t started yet">0</span>
+          ),
+      },
+      { key: 'foldersWithQc', label: 'With QC', sortable: true, className: 'dm-num', render: (r) => `${r.foldersWithQc}/${r.folders}` },
       { key: 'files', label: 'Files', sortable: true, className: 'dm-num' },
       { key: 'review', label: 'Review progress', sortable: true, render: files },
       { key: 'acceptance', label: 'Accepted', sortable: true, className: 'dm-num', render: (r) => fmtPct(r.acceptance) },
@@ -157,7 +193,7 @@ function TabTable({ id, tab, range, projectId }) {
           </Link>
         ),
       },
-      { key: 'workerName', label: 'Worker', sortable: true, render: (r) => <UserCell user={r.worker} /> },
+      { key: 'workerName', label: 'Worker', sortable: true, render: (r) => <WorkerCell user={r.worker} projectId={projectId} /> },
       { key: 'qcName', label: 'QC', sortable: true, render: (r) => r.qcName || <span className="text-muted">Not assigned</span> },
       { key: 'status', label: 'Status', sortable: true, render: (r) => <StatusPill value={r.status}>{r.statusLabel}</StatusPill> },
       { key: 'files', label: 'Files', sortable: true, className: 'dm-num' },
@@ -166,7 +202,7 @@ function TabTable({ id, tab, range, projectId }) {
       { key: 'last', label: 'Last upload', sortable: true, render: (r) => when(r.last) },
     ],
   };
-  const EMPTY = { workers: 'No uploads in these dates', qc: 'No folders are assigned to QC users', folders: 'No folders yet' };
+  const EMPTY = { workers: range.from || range.to ? 'No uploads in these dates' : 'No approved workers yet', qc: 'No folders are assigned to QC users', folders: 'No folders yet' };
 
   return (
     <DataTable
