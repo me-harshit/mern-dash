@@ -63,11 +63,11 @@ const EMPTY = {
 
 const STEPS = [
   { key: 'type', label: 'Work type', fields: ['workType', 'media'] },
-  { key: 'details', label: 'Details', fields: ['name', 'status', 'price', 'shortDescription', 'description'] },
+  { key: 'details', label: 'Details', fields: ['name', 'status', 'shortDescription', 'description'] },
   { key: 'audience', label: 'Who can apply', fields: ['allCountries', 'countries', 'testUsers', 'assessmentId'] },
   { key: 'terms', label: 'Terms and consent', fields: ['termAndCondition', 'consentForm'] },
   { key: 'registration', label: 'Registration', fields: ['questions', 'remarks'] },
-  { key: 'work', label: 'Work settings', fields: ['folders', 'payUnit', 'startSets', 'workerSets', 'maxSets', 'workerSubfolders', 'maxSubfolders'] },
+  { key: 'work', label: 'Work settings', fields: ['price', 'folders', 'payUnit', 'startSets', 'workerSets', 'maxSets', 'workerSubfolders', 'maxSubfolders'] },
   { key: 'qc', label: 'Quality check', fields: ['qcTeamIds'] },
 ];
 const stepOfField = (field) => STEPS.findIndex((s) => s.fields.some((f) => field === f || field.startsWith(`${f}.`)));
@@ -421,9 +421,6 @@ export default function ProjectForm() {
               <FormField col="col-md-8" label="Project name" required error={errors.name}>
                 <Input value={form.name} maxLength={150} invalid={Boolean(errors.name)} onChange={(e) => set({ name: e.target.value })} />
               </FormField>
-              <FormField col="col-md-4" label="Price" hint={form.payUnit === 'file' ? '$ per accepted file (when a sub-folder has no price)' : '$ per set'} error={errors.price}>
-                <Input type="number" min="0" step="0.01" value={form.price} invalid={Boolean(errors.price)} onChange={(e) => set({ price: e.target.value })} />
-              </FormField>
               <FormField col="col-md-12" label="Status" required error={errors.status}>
                 <div className="dm-status-row">
                   <div className="dm-toggle-row" role="radiogroup" aria-label="Status">
@@ -497,7 +494,7 @@ export default function ProjectForm() {
             <RowList rows={form.remarks} onChange={(v) => set({ remarks: v })} field="remark" placeholder="e.g. Face not fully visible" addLabel="Add reason" errors={errors} errorKey="remarks" />
           </Card>
 
-          <Card title={moduleBuilt ? 'Folders' : 'Work settings'} hidden={step !== 5}>
+          <Card title="Work settings" hidden={step !== 5}>
             {moduleBuilt ? (
               <>
                 <SetSetup form={form} set={set} errors={errors} />
@@ -514,11 +511,18 @@ export default function ProjectForm() {
                 )}
               </>
             ) : (
-              <EmptyState
+              <>
+                <div className="row">
+                  <FormField col="col-sm-6" label="Price" hint="$ per task" error={errors.price}>
+                    <Input type="number" min="0" step="0.01" value={form.price} invalid={Boolean(errors.price)} onChange={(e) => set({ price: e.target.value })} />
+                  </FormField>
+                </div>
+                <EmptyState
                 icon={`fa-regular ${module?.icon || 'fa-gear'}`}
                 title={`${module?.label || 'This'} settings come with its module`}
                 text="This work type’s module isn’t built yet, so its settings (prompts, audio, tasks…) stay as they are. You can still edit everything else."
-              />
+                />
+              </>
             )}
           </Card>
 

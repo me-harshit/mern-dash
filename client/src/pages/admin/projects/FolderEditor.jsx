@@ -12,7 +12,7 @@ const PAY_UNITS = [
   { value: 'file', label: 'Per file' },
 ];
 const PAY_META = {
-  set: { icon: 'fa-regular fa-folder', text: 'A complete set is paid once, at the project price (or a worker’s rate).' },
+  set: { icon: 'fa-regular fa-folder', text: 'A complete set is paid once, at the price per set (or a worker’s rate).' },
   file: { icon: 'fa-regular fa-file-lines', text: 'Every accepted file is paid, at the price of the sub-folder it is in. Sets stay open.' },
 };
 
@@ -22,6 +22,16 @@ export function SetSetup({ form, set, errors }) {
     <div className="dm-set-setup">
       <h3 className="dm-form-subtitle">Payment by</h3>
       <ChoiceCards label="Payment by" value={form.payUnit} onChange={(v) => set({ payUnit: v })} options={PAY_UNITS} meta={PAY_META} invalid={Boolean(errors.payUnit)} />
+      <div className="row mt-3">
+        <FormField
+          col="col-sm-6"
+          label={perFile ? 'Default price per file' : 'Price per set'}
+          hint={perFile ? '$ per accepted file in sub-folders without their own price.' : '$ per complete set. A worker’s negotiated rate or a folder price can override it.'}
+          error={errors.price}
+        >
+          <Input type="number" min="0" step="0.01" value={form.price} invalid={Boolean(errors.price)} onChange={(e) => set({ price: e.target.value })} />
+        </FormField>
+      </div>
       <h3 className="dm-form-subtitle mt-4">Sets</h3>
       <p className="dm-hint-line">
         {perFile
@@ -133,7 +143,7 @@ export default function FolderEditor({ folders, onChange, media, mediaOptions, l
               <Input type="number" min="1" max={limits.maxSizeMb} value={f.maxSizeMb} invalid={Boolean(err(i, 'maxSizeMb'))} onChange={(e) => update(i, { maxSizeMb: e.target.value })} />
             </FormField>
             {perFile && (
-              <FormField col="col-sm-4" label="Price per file" hint="$ per accepted file. Empty = project price." error={err(i, 'price')}>
+              <FormField col="col-sm-4" label="Price per file" hint="$ per accepted file. Empty = the default price per file." error={err(i, 'price')}>
                 <Input type="number" min="0" step="0.01" value={f.price ?? ''} invalid={Boolean(err(i, 'price'))} onChange={(e) => update(i, { price: e.target.value })} />
               </FormField>
             )}
