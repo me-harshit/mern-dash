@@ -6,6 +6,7 @@ import { useAuth } from '../../../context/AuthContext.jsx';
 import { apiErrorMessages, Avatar, Card, DataTable, EmptyState, formatDateTime, SegmentedControl, Skeleton, StatCard, StatusPill, useServerTable } from '../../../components/ui/index.js';
 import ProjectActions from './ProjectActions.jsx';
 import ApplicationReview from '../users/ApplicationReview.jsx';
+import WorkerRates from './WorkerRates.jsx';
 
 /**
  * /admin/projects/:id — the project page (opened from the project name in All Projects): details, the documents and
@@ -175,6 +176,7 @@ export default function ProjectShow() {
           </div>
 
           <Applicants projectId={m.id} onDecided={reload} />
+          <WorkerRates projectId={m.id} />
         </>
       )}
     </>

@@ -17,7 +17,7 @@ import {
   useToast,
 } from '../../../../components/ui/index.js';
 import { useAuth } from '../../../../context/AuthContext.jsx';
-import { FILE_TONE, FOLDER_TONE, MEDIA_ICON, folderProgress, liveCount, rulesLine, workUrl } from './collectionUtils.js';
+import { FILE_TONE, FOLDER_TONE, MEDIA_ICON, folderProgress, liveCount, priceChip, rulesLine, workUrl } from './collectionUtils.js';
 import FileThumb from './FileThumb.jsx';
 
 /**
@@ -217,6 +217,11 @@ export default function CollectionFolder() {
                 <div>
                   <p className="dm-folder-rules">{rulesLine(f.rules)}</p>
                   <StatusPill tone={FOLDER_TONE[f.status] || 'blue'}>{f.statusLabel}</StatusPill>
+                  {priceChip(f.price) && (
+                    <span className={`dm-count dm-tone-${priceChip(f.price).tone} dm-price-chip ml-2`} title={f.price.paid ? 'Paid for this folder' : 'What you earn when this folder is complete'}>
+                      {priceChip(f.price).text}
+                    </span>
+                  )}
                 </div>
                 <div className="dm-folder-info-progress">
                   <div className="dm-bar" role="progressbar" aria-valuenow={prog.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Folder progress">

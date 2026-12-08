@@ -16,7 +16,7 @@ import {
   useToast,
 } from '../../../../components/ui/index.js';
 import { SignTermsDialog } from '../../projects/common.jsx';
-import { FOLDER_TONE, MEDIA_ICON, folderProgress, folderUrl, rulesLine, workUrl } from './collectionUtils.js';
+import { FOLDER_TONE, MEDIA_ICON, folderProgress, folderUrl, priceChip, rulesLine, usd, workUrl } from './collectionUtils.js';
 
 /**
  * /account/work/collection/:projectId — the Collection work area (legacy /folder/{project}, /videos-folder/{project},
@@ -200,10 +200,11 @@ export default function CollectionWork() {
               ['In review', d.totals.review, 'fa-hourglass-half', 'amber'],
               ['Accepted', d.totals.accepted, 'fa-circle-check', 'green'],
               ['Rejected', d.totals.rejected, 'fa-circle-xmark', 'red'],
+              ...(d.project.price > 0 ? [['You earn per folder', usd(d.project.price), 'fa-sack-dollar', 'blue']] : []),
             ].map(([label, value, icon, tone]) => (
               <div key={label} className={`dm-work-stat${tone ? ` dm-tone-${tone}` : ''}`}>
                 <i className={`fa-regular ${icon}`} aria-hidden="true" />
-                <span className="dm-work-stat-value">{value.toLocaleString('en-US')}</span>
+                <span className="dm-work-stat-value">{typeof value === 'number' ? value.toLocaleString('en-US') : value}</span>
                 <span className="dm-work-stat-label">{label}</span>
               </div>
             ))}
@@ -299,6 +300,11 @@ export default function CollectionWork() {
                       {f.counts.review > 0 && <span className="dm-count dm-tone-amber">{f.counts.review} in review</span>}
                       {f.counts.accepted > 0 && <span className="dm-count dm-tone-green">{f.counts.accepted} accepted</span>}
                       {f.counts.rejected > 0 && <span className="dm-count dm-tone-red">{f.counts.rejected} to replace</span>}
+                      {priceChip(f.price) && (
+                        <span className={`dm-count dm-tone-${priceChip(f.price).tone} dm-price-chip`} title={f.price.paid ? 'Paid for this folder' : 'What you earn when this folder is complete'}>
+                          {priceChip(f.price).text}
+                        </span>
+                      )}
                     </div>
                   </article>
                 );

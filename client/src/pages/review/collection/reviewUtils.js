@@ -13,6 +13,9 @@ export const contributorUrl = (area, projectId, userId) => `${projectUrl(area, p
 export const reviewFolderUrl = (area, projectId, folderId) => `${projectUrl(area, projectId)}/folders/${folderId}`;
 export const apiUrl = (area, projectId, rest = '') => `${area.api}/${enc(projectId)}${rest}`;
 
+/** Where a folder's price comes from (server services/folderPricing.js). */
+export const SOURCE_LABEL = { folder: 'Folder price', worker: 'Worker rate', project: 'Project price' };
+
 export const FOLDER_STATUS = [
   ['in_progress', 'In progress'],
   ['In QC', 'In QC'],

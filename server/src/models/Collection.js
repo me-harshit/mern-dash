@@ -32,6 +32,18 @@ const folderSchema = new mongoose.Schema(
     completedAt: Date,
     completedBy: ObjectId,
     deletedAt: Date,
+    // pricing (services/folderPricing.js): a one-off price for this folder beats the worker's rate and the project price
+    price: Number,
+    priceNote: String,
+    priceSetBy: ObjectId,
+    priceSetAt: Date,
+    priceHistory: [{ _id: false, price: Number, note: String, by: ObjectId, at: Date }],
+    // payment snapshot, written once when the admin pays the folder (legacy paid folders have none of these)
+    paidAt: Date,
+    paidBy: ObjectId,
+    paidAmount: Number,
+    priceSource: String, // 'folder' | 'worker' | 'project'
+    invoiceId: ObjectId,
   },
   opts('folders')
 );

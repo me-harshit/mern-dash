@@ -9,6 +9,7 @@ import { tableQuery } from '../utils/tableQuery.js';
 import { templatesOf, folderView, fileView, countFiles, mediaLabel } from './collectionWork.controller.js';
 import { QcTeam } from '../models/QcTeam.js';
 import { countWaiting, eligibleMembers, shareOutProject } from '../services/qcAssign.js';
+import { priceFolders, priceView } from '../services/folderPricing.js';
 
 /**
  * Collection review — admin (/api/admin/work/collection/:projectId/…) and QC (/api/qc/collection/:projectId/…).
@@ -142,8 +143,10 @@ async function folderRows(req, p, filter) {
   const counts = await countFiles(folders.map((f) => f._id));
   const qcIds = [...new Set(folders.map((f) => f.qualityAssuranceId).filter(Boolean).map(String))];
   const qc = new Map((await User.find({ _id: { $in: qcIds } }, { name: 1, email: 1 }).lean()).map((u) => [String(u._id), userCard(u)]));
+  const prices = req.scope === 'admin' ? await priceFolders(p, folders) : null; // QC never sees prices
   return folders.map((f) => ({
     ...folderView(f, templates, p, counts),
+    ...(prices ? { price: { ...priceView(f, prices.get(String(f._id))), own: f.price ?? null, ownNote: f.priceNote || '' } } : {}),
     qc: f.qualityAssuranceId ? qc.get(String(f.qualityAssuranceId)) || null : null,
     userId: String(f.userId),
     paid: f.status === 'paid',

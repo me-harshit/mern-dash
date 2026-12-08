@@ -4,6 +4,15 @@ export const MEDIA_PLURAL = { image: 'images', video: 'videos', audio: 'audio fi
 export const FILE_TONE = { review: 'amber', accepted: 'green', rejected: 'red', discarded: 'gray' };
 export const FOLDER_TONE = { in_progress: 'blue', 'In QC': 'amber', complete: 'green', paid: 'green', active: 'green', frozen: 'gray' };
 
+/** "$12.00" — folder prices are USD. */
+export const usd = (n) => `$${(Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+/** The price chip on a worker's folder: "Paid $12.00", "$12.00 per folder", or nothing when no price is set. */
+export function priceChip(price) {
+  if (!price || price.amount == null) return price?.paid ? { text: 'Paid', tone: 'green' } : null;
+  return price.paid ? { text: `Paid ${usd(price.amount)}`, tone: 'green' } : { text: usd(price.amount), tone: 'blue' };
+}
+
 export const workUrl = (uniqueId) => `/account/work/collection/${encodeURIComponent(uniqueId)}`;
 export const folderUrl = (uniqueId, folderId) => `${workUrl(uniqueId)}/folders/${folderId}`;
 

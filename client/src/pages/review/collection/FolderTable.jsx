@@ -4,8 +4,11 @@ import { api } from '../../../lib/api.js';
 import { Avatar, Button, DataTable, FormField, Modal, Select, StatusPill, apiErrorMessages, formatDateTime, useToast } from '../../../components/ui/index.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { FOLDER_TONE } from '../../account/work/collection/collectionUtils.js';
-import { apiUrl, contributorUrl, reviewFolderUrl } from './reviewUtils.js';
+import { SOURCE_LABEL, apiUrl, contributorUrl, reviewFolderUrl } from './reviewUtils.js';
 import DownloadDialog from './DownloadDialog.jsx';
+import PayDialog from './PayDialog.jsx';
+import PriceDialog from '../../admin/projects/PriceDialog.jsx';
+import { usd } from '../../account/work/collection/collectionUtils.js';
 
 /**
  * Folders of a Collection project for reviewers (legacy admin user-folder list / qa coco-folders): status, files by
@@ -17,8 +20,27 @@ const SORT = {
   user: (r) => (r.user?.name || '').toLowerCase(),
   review: (r) => r.counts.review,
   total: (r) => r.counts.total,
+  price: (r) => r.price?.amount ?? -1,
   updatedAt: (r) => new Date(r.updatedAt || r.createdAt || 0).getTime(),
 };
+
+/** Price of a folder (admin): amount + where it comes from; paid folders show what was paid. Unpaid ones can be priced by hand. */
+function PriceCell({ f, onEdit }) {
+  const p = f.price || {};
+  if (p.paid)
+    return (
+      <span>
+        <span className="dm-money">{p.amount != null ? usd(p.amount) : 'Paid'}</span>
+        <small className="dm-price-src">{p.legacy ? 'Paid in legacy' : 'Paid'}</small>
+      </span>
+    );
+  return (
+    <button type="button" className="btn btn-link p-0 text-right" onClick={onEdit} title="Set a price for this folder">
+      <span className="dm-money">{p.amount != null ? usd(p.amount) : 'Set price'}</span>
+      {p.amount != null && <small className="dm-price-src">{SOURCE_LABEL[p.source]}</small>}
+    </button>
+  );
+}
 
 export default function FolderTable({ area, projectId, rows, qcUsers = [], showUser = true, onChanged }) {
   const { user: me } = useAuth();
@@ -28,6 +50,8 @@ export default function FolderTable({ area, projectId, rows, qcUsers = [], showU
   const [assign, setAssign] = useState(null); // { ids, qcId }
   const [busy, setBusy] = useState(false);
   const [download, setDownload] = useState(null);
+  const [paying, setPaying] = useState(null);
+  const [pricing, setPricing] = useState(null);
 
   const view = useMemo(() => {
     const q = query.q.trim().toLowerCase();
@@ -113,6 +137,17 @@ export default function FolderTable({ area, projectId, rows, qcUsers = [], showU
         </span>
       ),
     },
+    ...(area.admin
+      ? [
+          {
+            key: 'price',
+            label: 'Price',
+            sortable: true,
+            className: 'dm-num',
+            render: (f) => <PriceCell f={f} onEdit={() => setPricing(f)} />,
+          },
+        ]
+      : []),
     ...(area.admin ? [{ key: 'qc', label: 'QC', render: (f) => f.qc?.name || <span className="text-muted">Not assigned</span> }] : []),
     { key: 'updatedAt', label: 'Updated', sortable: true, render: (f) => formatDateTime(f.updatedAt || f.createdAt, me?.timezone).slice(0, 11) },
   ];
@@ -152,12 +187,44 @@ export default function FolderTable({ area, projectId, rows, qcUsers = [], showU
                 <Button size="sm" variant="light" disabled={busy} onClick={() => run(anyFrozen ? 'unfreeze' : 'freeze', selected)}>
                   {anyFrozen ? 'Unfreeze' : 'Freeze'}
                 </Button>
+                <Button size="sm" icon="fa-regular fa-sack-dollar" disabled={busy} onClick={() => setPaying(selected)}>
+                  Pay
+                </Button>
               </>
             )}
           </>
         }
         empty={{ icon: 'fa-regular fa-folder-open', text: query.q ? 'No folders match your search' : 'No folders yet' }}
       />
+
+      {area.admin && (
+        <>
+          <PayDialog
+            area={area}
+            projectId={projectId}
+            folderIds={paying}
+            onClose={() => setPaying(null)}
+            onPaid={() => {
+              setSelected([]);
+              onChanged?.();
+            }}
+          />
+          <PriceDialog
+            target={
+              pricing && {
+                title: `Price for ${pricing.name}`,
+                intro: 'A one-off price for this folder. It beats the worker’s rate and the project price. The worker sees it on their folder.',
+                url: apiUrl(area, projectId, `/folders/${pricing.id}/price`),
+                field: 'price',
+                current: pricing.price?.own ?? null,
+                note: pricing.price?.ownNote || '',
+              }
+            }
+            onClose={() => setPricing(null)}
+            onSaved={() => onChanged?.()}
+          />
+        </>
+      )}
 
       <DownloadDialog area={area} projectId={projectId} selection={download} what={`${download?.folderIds.length} folder${download?.folderIds.length === 1 ? '' : 's'}`} onClose={() => setDownload(null)} />
 

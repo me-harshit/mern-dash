@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import { Project, ProjectApplication } from '../models/Project.js';
 import { User, isPlaceholderCountry } from '../models/User.js';
 import { Folder, STORE_LIST } from '../models/Collection.js';
+import { priceFolders } from '../services/folderPricing.js';
+import { money } from '../services/earnings.js';
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { plainText } from '../utils/html.js';
 import { PER_PAGE, MAX_ALL } from '../utils/tableQuery.js';
@@ -244,8 +246,30 @@ export const project = asyncHandler(async (req, res) => {
   const p = await loadProject(req.params.id);
   const isCollection = workTypeOf(p).workType === 'collection';
   const [apps, work] = await Promise.all([applicantsBy([p._id], range), isCollection ? workBy([p._id], range) : {}]);
-  res.json({ project: projectRow(p, apps[String(p._id)], work[String(p._id)]) });
+  res.json({ project: { ...projectRow(p, apps[String(p._id)], work[String(p._id)]), money: isCollection ? await moneyOf(p) : null } });
 });
+
+const PRICE_FIELDS = { userId: 1, status: 1, price: 1, paidAmount: 1 };
+
+/** Per folder: paid amount (paid folders) or the amount still owed (complete, not paid). Legacy paid folders have no amount. */
+function folderMoney(f, prices) {
+  if (f.status === 'paid') return { paid: f.paidAmount ?? 0, legacyPaid: f.paidAmount == null ? 1 : 0, unpaid: 0, unpriced: 0 };
+  if (f.status !== 'complete') return { paid: 0, legacyPaid: 0, unpaid: 0, unpriced: 0 };
+  const amount = prices.get(String(f._id))?.amount;
+  return amount == null ? { paid: 0, legacyPaid: 0, unpaid: 0, unpriced: 1 } : { paid: 0, legacyPaid: 0, unpaid: amount, unpriced: 0 };
+}
+
+/** Project totals: paid so far (new-app payments), owed for complete folders, complete folders without a price. */
+async function moneyOf(p, folders) {
+  const list = folders || (await Folder.find({ projectId: p._id, deletedAt: null }, PRICE_FIELDS).lean());
+  const prices = await priceFolders(p, list);
+  const t = { paid: 0, legacyPaid: 0, unpaid: 0, unpriced: 0 };
+  for (const f of list) {
+    const m = folderMoney(f, prices);
+    for (const k of Object.keys(t)) t[k] += m[k];
+  }
+  return { paid: money(t.paid), unpaid: money(t.unpaid), legacyPaid: t.legacyPaid, unpriced: t.unpriced };
+}
 
 const userBits = (u) => (u ? { id: String(u._id), name: plainText(u.name || ''), email: u.email, profilePhotoPath: u.profilePhotoPath || null } : null);
 
@@ -256,7 +280,7 @@ export const projectTab = asyncHandler(async (req, res) => {
   const tab = req.params.tab;
   if (!['workers', 'qc', 'folders'].includes(tab)) throw new ApiError(404, 'Not found');
   if (workTypeOf(p).workType !== 'collection') return sendTable(req, res, [], { sortable: [], search: () => '', csv: [] });
-  const folders = await Folder.find({ projectId: p._id, deletedAt: null }, { name: 1, userId: 1, qualityAssuranceId: 1, status: 1, isFrozen: 1, updatedAt: 1, completedAt: 1 }).lean();
+  const folders = await Folder.find({ projectId: p._id, deletedAt: null }, { name: 1, userId: 1, qualityAssuranceId: 1, status: 1, isFrozen: 1, updatedAt: 1, completedAt: 1, price: 1, paidAmount: 1 }).lean();
   const files = await filesByFolder(folders.map((f) => f._id), range);
   const userIds = [...new Set(folders.flatMap((f) => [f.userId, f.qualityAssuranceId]).filter(Boolean).map(String))].map((x) => new ObjectId(x));
   const users = new Map((await User.find({ _id: { $in: userIds } }, { name: 1, email: 1, profilePhotoPath: 1 }).lean()).map((u) => [String(u._id), u]));
@@ -309,13 +333,17 @@ export const projectTab = asyncHandler(async (req, res) => {
 
   if (tab === 'workers') {
     // legacy admin.*.user pages: every approved applicant (also those who haven't uploaded yet) + their task buckets
-    const blank = () => ({ folders: 0, foldersDone: 0, foldersWithQc: 0, ...emptyFiles(), last: null });
+    const blank = () => ({ folders: 0, foldersDone: 0, foldersWithQc: 0, paid: 0, unpaid: 0, ...emptyFiles(), last: null });
+    const prices = await priceFolders(p, folders);
     const by = {};
     for (const f of folders) {
       const c = (by[String(f.userId)] ??= blank());
       c.folders++;
       if (DONE_FOLDER.includes(f.status)) c.foldersDone++;
       if (f.qualityAssuranceId) c.foldersWithQc++;
+      const m = folderMoney(f, prices);
+      c.paid = money(c.paid + m.paid);
+      c.unpaid = money(c.unpaid + m.unpaid);
       const x = files[String(f._id)];
       if (!x) continue;
       for (const k of Object.keys(emptyFiles())) c[k] += x[k];
@@ -345,7 +373,7 @@ export const projectTab = asyncHandler(async (req, res) => {
         };
       });
     return sendTable(req, res, rows, {
-      sortable: ['name', 'country', 'lastSeen', 'folders', 'foldersWithQc', 'files', 'review', 'accepted', 'rejected', 'acceptance', 'last'],
+      sortable: ['name', 'country', 'lastSeen', 'folders', 'foldersWithQc', 'paid', 'unpaid', 'files', 'review', 'accepted', 'rejected', 'acceptance', 'last'],
       defaultSort: 'files',
       search: (r) => `${r.name} ${r.email} ${r.country}`,
       csv: Object.assign(
@@ -356,6 +384,8 @@ export const projectTab = asyncHandler(async (req, res) => {
           ['Last seen', (r) => r.lastSeen],
           ['Folders', (r) => r.folders],
           ['Folders with QC', (r) => r.foldersWithQc],
+          ['Paid USD', (r) => r.paid],
+          ['Owed USD', (r) => r.unpaid],
           ['Folders complete', (r) => r.foldersDone],
           ['Files', (r) => r.files],
           ['In review', (r) => r.review],

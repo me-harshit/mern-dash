@@ -6,6 +6,7 @@ import { useAuth } from '../../../context/AuthContext.jsx';
 import UserCell from '../UserCell.jsx';
 import { apiErrorMessages, Avatar, Button, Card, DataTable, EmptyState, formatDateTime, SegmentedControl, StatCard, StatusPill, useServerTable } from '../../../components/ui/index.js';
 import { AREAS, contributorUrl } from '../../review/collection/reviewUtils.js';
+import { usd } from '../../account/work/collection/collectionUtils.js';
 import { DateRange, ExportButton, ReviewBar, ReviewLegend } from './ReportParts.jsx';
 import { cleanParams, fmtHours, fmtNum, fmtPct } from './reportUtils.js';
 
@@ -99,6 +100,29 @@ export default function ProjectReportDetail() {
         <StatCard col="col-lg-3 col-6" tone="pink" icon="fa-regular fa-badge-check" title="Accepted" value={p?.acceptance ?? 0} format={(n) => (p?.acceptance == null ? '—' : `${Math.round(n * 10) / 10}%`)} loading={!p} note={p?.hasWork ? `${fmtNum(p.accepted)} accepted · ${fmtNum(p.rejectedFiles)} rejected` : null} index={3} />
       </div>
 
+      {p?.money && (
+        <div className="dm-money-strip" role="group" aria-label="Payments">
+          <span>
+            <i className="fa-regular fa-sack-dollar" aria-hidden="true" /> Paid <strong>{usd(p.money.paid)}</strong>
+          </span>
+          <span>
+            Owed <strong>{usd(p.money.unpaid)}</strong> <small>complete, not paid yet</small>
+          </span>
+          {p.money.unpriced > 0 && (
+            <span className="dm-tone-text-amber">
+              {p.money.unpriced} complete folder{p.money.unpriced === 1 ? '' : 's'} without a price
+            </span>
+          )}
+          {p.money.legacyPaid > 0 && (
+            <span>
+              <small>
+                {p.money.legacyPaid} folder{p.money.legacyPaid === 1 ? '' : 's'} paid in legacy Dash (amount not recorded)
+              </small>
+            </span>
+          )}
+        </div>
+      )}
+
       {p && !p.hasWork ? (
         <Card>
           <EmptyState icon="fa-regular fa-hourglass-half" title="Work figures come with this module" text={`${p.typeLabel} work isn’t built in the new Dash yet, so this report shows applicants only.`} />
@@ -164,6 +188,8 @@ function TabTable({ id, tab, range, projectId }) {
           ),
       },
       { key: 'foldersWithQc', label: 'With QC', sortable: true, className: 'dm-num', render: (r) => `${r.foldersWithQc}/${r.folders}` },
+      { key: 'paid', label: 'Paid', sortable: true, className: 'dm-num', render: (r) => (r.paid ? usd(r.paid) : <span className="text-muted">—</span>) },
+      { key: 'unpaid', label: 'Owed', sortable: true, className: 'dm-num', render: (r) => (r.unpaid ? <strong>{usd(r.unpaid)}</strong> : <span className="text-muted">—</span>) },
       { key: 'files', label: 'Files', sortable: true, className: 'dm-num' },
       { key: 'review', label: 'Review progress', sortable: true, render: files },
       { key: 'acceptance', label: 'Accepted', sortable: true, className: 'dm-num', render: (r) => fmtPct(r.acceptance) },

@@ -16,6 +16,13 @@ import { signFileLink, verifyFileLink } from '../utils/signedLinks.js';
 import { collectionKey, store, remove, locate, legacyFileUrl, TMP_ROOT } from '../services/collectionStorage.js';
 import { findProject, myApplication, fillTerms, signedContract, hasConsent } from './projects.controller.js';
 import { autoAssignFolder } from '../services/qcAssign.js';
+import { priceFolders, priceView, workerRates, priceOf } from '../services/folderPricing.js';
+
+/** What a worker sees of a folder's price: the amount (paid or current), never the admin's notes or source. */
+const workerPrice = (f, price) => {
+  const v = priceView(f, price);
+  return { amount: v.amount, paid: v.paid };
+};
 
 /**
  * Collection work area (user side) — replaces legacy ImagesFolderController, ImagesVideoFolderController,
@@ -162,7 +169,10 @@ export const home = asyncHandler(async (req, res) => {
   const { p, templates } = await access(req);
   const [folders, consent] = await Promise.all([ensureFolders(p, templates, req.user), consentState(p, req.user)]);
   const counts = await countFiles(folders.map((f) => f._id));
-  const views = folders.map((f) => folderView(f, templates, p, counts));
+  const prices = await priceFolders(p, folders);
+  const views = folders.map((f) => ({ ...folderView(f, templates, p, counts), price: workerPrice(f, prices.get(String(f._id))) }));
+  // the price a NEW folder of this worker gets (their negotiated rate, else the project price) — shown before they upload
+  const yourPrice = priceOf({ userId: req.user._id }, p, await workerRates(p._id, [req.user._id])).amount;
   // fixed folders first, in the admin's order; then each template's copies; then legacy folders, newest first
   const order = new Map(templates.map((t, i) => [t.key, i]));
   views.sort((a, b) => {
@@ -180,7 +190,7 @@ export const home = asyncHandler(async (req, res) => {
       name: plainText(p.name),
       typeLabel: workTypeLabel(p),
       media: p.media.map((m) => ({ value: m, label: mediaLabel(m) })),
-      price: Number(p.price) || 0,
+      price: yourPrice ?? 0,
       status: p.status,
       shortDescription: plainText(p.shortDescription || ''),
       description: projectHtml(p.description),
@@ -352,7 +362,7 @@ export const showFolder = asyncHandler(async (req, res) => {
   const counts = await countFiles([f._id]);
   res.json({
     project: { uniqueId: p.uniqueId, name: plainText(p.name), media: p.media.map((m) => ({ value: m, label: mediaLabel(m) })) },
-    folder: folderView(f, templates, p, counts),
+    folder: { ...folderView(f, templates, p, counts), price: workerPrice(f, (await priceFolders(p, [f])).get(String(f._id))) },
     consent: await consentState(p, req.user).then((c) => ({ required: c.required, signed: c.signed })),
     files: rows.slice(0, PAGE).map((r) => fileView(r, STORE_LIST.find((s) => s.collection === r._store), f, remarks)),
     page,

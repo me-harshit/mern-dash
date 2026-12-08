@@ -57,6 +57,12 @@ const applicationSchema = new mongoose.Schema(
     readAt: Date,
     rejectReason: String, // new app: written by the admin, shown to the applicant
     rejectedBy: ObjectId,
+    // negotiated rate per folder for this worker (a vendor brought in at an agreed price); beats the project price
+    rate: Number,
+    rateNote: String,
+    rateSetBy: ObjectId,
+    rateSetAt: Date,
+    rateHistory: [{ _id: false, rate: Number, note: String, by: ObjectId, at: Date }],
   },
   { collection: 'projectApplications', timestamps: true, strict: false }
 );
