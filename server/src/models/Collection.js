@@ -5,10 +5,12 @@ import mongoose from 'mongoose';
  * (converted by scripts/convertLegacy.js). New uploads go into the same collections so legacy and new work show together:
  *   image → images (legacy url field `image`), video → videos (`video`), document + audio → documents (`link`, `type`).
  *
- * Folder (one per worker): legacy fields name, userId, projectId, status, isFrozen, deletedAt (soft delete; 842 legacy rows).
+ * Folder = one unit of work (reviewed, completed and paid as a whole): legacy fields name, userId, projectId, status, isFrozen,
+ * deletedAt (soft delete; 842 legacy rows). Inside it, files belong to the project's parts (file `part`, controllers/collectionWork).
  *   status  'in_progress' | 'In QC' | 'complete' | 'paid' | 'active' (legacy values; the worker never sets it)
- *   templateKey  the project folder it was made from (project.options.folders[].key); none on legacy folders
- *   slot         = templateKey for the fixed folders every worker gets once (unique per worker), unset on copies
+ *   slot    'set-<n>' = a starting set the project gives each worker (unique per worker + project); unset on sets workers make
+ *   subfolders  sub-folders the worker added to this set [{ key, name, createdAt }] (the admin's are on the project)
+ *   templateKey  only on folders made before 2026-12-08 (one folder per part): their files without `part` belong to that part
  *
  * File status (legacy values): 'Pending' (in review) | 'active' (accepted) | 'inactive' (rejected) | 'discard'.
  * QC feedback: `comment` and/or `remarkId` (project rejection reason). New-app files are private: `storage` { driver, key }
@@ -27,6 +29,7 @@ const folderSchema = new mongoose.Schema(
     isFrozen: { type: Number, default: 0 },
     templateKey: String,
     slot: String,
+    subfolders: [{ _id: false, key: String, name: String, createdAt: Date }],
     qualityAssuranceId: ObjectId, // legacy: the QC user the admin assigned the folder to (status becomes 'In QC')
     qcAuto: Boolean, // new app: given by the project's QC teams (services/qcAssign.js), not picked by an admin
     completedAt: Date,
@@ -61,11 +64,19 @@ const fileFields = {
   comment: String,
   remarkId: ObjectId,
   media: String, // new app only
+  part: String, // new app: the folder part it was uploaded into (project.options.folders[].key)
   mime: String,
   size: Number,
   storage: { driver: String, key: String },
   reviewedBy: ObjectId, // new app: who accepted / rejected it, and when
   reviewedAt: Date,
+  // per-file projects (services/folderPricing.js payFiles): written once when an admin pays the accepted file
+  paidAt: Date,
+  paidBy: ObjectId,
+  paidAmount: Number,
+  priceSource: String, // 'worker' | 'project'
+  paymentId: ObjectId, // one payment batch (= one invoice) per worker
+  invoiceId: ObjectId,
   meta: mongoose.Schema.Types.Mixed, // legacy JSON string, new app object (EXIF: width, height, clicked_at, make, model)
 };
 const fileSchema = (collection) => {

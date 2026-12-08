@@ -20,7 +20,7 @@ import {
   useToast,
 } from '../../../components/ui/index.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
-import { FILE_TONE, FOLDER_TONE, rulesLine } from '../../account/work/collection/collectionUtils.js';
+import { FILE_TONE, FOLDER_TONE, isPlain, setSummary } from '../../account/work/collection/collectionUtils.js';
 import FileThumb from '../../account/work/collection/FileThumb.jsx';
 import { apiUrl, contributorUrl, projectUrl } from './reviewUtils.js';
 
@@ -50,6 +50,7 @@ export default function ReviewFolder({ area }) {
   const { user: me } = useAuth();
   const toast = useToast();
   const [filter, setFilter] = useState('review');
+  const [part, setPart] = useState(''); // '' = every sub-folder of the set
   const [state, setState] = useState({ key: null, data: null, files: [], page: 1, hasMore: false, error: null });
   const [more, setMore] = useState(false);
   const [openId, setOpenId] = useState(null);
@@ -58,12 +59,12 @@ export default function ReviewFolder({ area }) {
   const [confirm, setConfirm] = useState(null); // 'accept-all' | 'complete'
   const rejectRef = useRef(null);
   const firstLoad = useRef(true); // a folder with nothing left to review opens on All (legacy showed every file)
-  const key = `${folderId}|${filter}`;
+  const key = `${folderId}|${filter}|${part}`;
 
   const load = useCallback(
     async (page = 1) => {
       try {
-        const { data } = await api.get(apiUrl(area, projectId, `/folders/${folderId}/files`), { params: { status: filter === 'all' ? undefined : filter, page } });
+        const { data } = await api.get(apiUrl(area, projectId, `/folders/${folderId}/files`), { params: { status: filter === 'all' ? undefined : filter, page, ...(part ? { part } : {}) } });
         const first = firstLoad.current;
         firstLoad.current = false;
         if (first && filter === 'review' && !data.files.length && data.folder?.counts?.total > 0) {
@@ -75,7 +76,7 @@ export default function ReviewFolder({ area }) {
         setState((s) => ({ ...s, key, error: apiErrorMessages(err)[0] || 'This folder can’t be opened.' }));
       }
     },
-    [area, projectId, folderId, filter, key]
+    [area, projectId, folderId, filter, part, key]
   );
   useEffect(() => {
     load(1);
@@ -112,7 +113,15 @@ export default function ReviewFolder({ area }) {
         const counts = { ...s.data.folder.counts };
         counts[file.status] = Math.max(0, (counts[file.status] || 0) - 1);
         counts[res.status] = (counts[res.status] || 0) + 1;
-        return { ...s, files: nextFiles, data: { ...s.data, folder: { ...s.data.folder, counts, status: s.data.folder.status === 'complete' && decision === 'reset' ? 'In QC' : s.data.folder.status } } };
+        // the sub-folder's own counts move too
+        const parts = s.data.folder.parts.map((x) => {
+          if (x.key !== file.part) return x;
+          const pc = { ...x.counts };
+          pc[file.status] = Math.max(0, (pc[file.status] || 0) - 1);
+          pc[res.status] = (pc[res.status] || 0) + 1;
+          return { ...x, counts: pc };
+        });
+        return { ...s, files: nextFiles, data: { ...s.data, folder: { ...s.data.folder, counts, parts, status: s.data.folder.status === 'complete' && decision === 'reset' ? 'In QC' : s.data.folder.status } } };
       });
       setReject(null);
       // open the next file: when this one left the list, the next one moved into its place
@@ -187,7 +196,9 @@ export default function ReviewFolder({ area }) {
 
   const p = data?.project;
   const u = data?.user;
-  const c = f?.counts;
+  const plain = f ? isPlain(f) : true;
+  const c = !f ? null : !part ? f.counts : part === '_other' ? f.other || f.counts : f.parts.find((x) => x.key === part)?.counts || f.counts;
+  const partName = (key) => f?.parts.find((x) => x.key === key)?.name || 'Other files';
   const crumbs = [area.home, { label: p?.name || '…', to: projectUrl(area, projectId) }, ...(u ? [{ label: u.name, to: contributorUrl(area, projectId, u.id) }] : []), { label: f?.name || 'Folder' }];
 
   return (
@@ -254,8 +265,8 @@ export default function ReviewFolder({ area }) {
                   <dd>{f.qc?.name || '—'}</dd>
                 </div>
                 <div>
-                  <dt>Rules</dt>
-                  <dd className="fs-13">{rulesLine(f.rules)}</dd>
+                  <dt>{plain ? 'Rules' : 'Sub-folders'}</dt>
+                  <dd className="fs-13">{setSummary(f)}</dd>
                 </div>
               </dl>
             </div>
@@ -272,14 +283,30 @@ export default function ReviewFolder({ area }) {
           </Card>
 
           <Card>
-            <SegmentedControl
-              label="Files"
-              scroll
-              className="mb-3"
-              value={filter}
-              onChange={setFilter}
-              options={FILTERS.map(([k, label]) => ({ value: k, label, count: k === 'all' ? c.total : c[k], tone: k === 'review' ? 'amber' : 'muted' }))}
-            />
+            {!plain && (
+              <div className="mb-2">
+                <SegmentedControl
+                  label="Sub-folder"
+                  scroll
+                  value={part}
+                  onChange={setPart}
+                  options={[
+                    { value: '', label: 'All sub-folders', count: f.counts.total },
+                    ...f.parts.map((x) => ({ value: x.key, label: x.name, icon: x.custom ? 'fa-regular fa-folder-user' : 'fa-regular fa-folder', count: x.counts.total, tone: x.counts.review ? 'amber' : 'muted' })),
+                    ...(f.other ? [{ value: '_other', label: 'Other files', count: f.other.total }] : []),
+                  ]}
+                />
+              </div>
+            )}
+            <div className="mb-3">
+              <SegmentedControl
+                label="Files"
+                scroll
+                value={filter}
+                onChange={setFilter}
+                options={FILTERS.map(([k, label]) => ({ value: k, label, count: k === 'all' ? c.total : c[k], tone: k === 'review' ? 'amber' : 'muted' }))}
+              />
+            </div>
             {loading ? (
               <Skeleton height={240} />
             ) : !files.length ? (
@@ -299,7 +326,7 @@ export default function ReviewFolder({ area }) {
                       <span className="dm-file-name" title={x.name}>
                         {x.name}
                       </span>
-                      <span className="dm-file-meta">{[x.takenAt ? `Taken ${x.takenAt}` : null, formatDateTime(x.createdAt, me?.timezone).slice(0, 11)].filter(Boolean).join(' · ')}</span>
+                      <span className="dm-file-meta">{[!plain && !part ? partName(x.part) : null, x.takenAt ? `Taken ${x.takenAt}` : null, formatDateTime(x.createdAt, me?.timezone).slice(0, 11)].filter(Boolean).join(' · ')}</span>
                       <div className="dm-file-status">
                         <StatusPill tone={FILE_TONE[x.status]}>{x.statusLabel}</StatusPill>
                       </div>

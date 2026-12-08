@@ -9,7 +9,7 @@ import { workTypeOf } from '../data/workTypes.js';
 import { plainText } from '../utils/html.js';
 import { signToken, verifyToken } from '../utils/signedLinks.js';
 import { openStored, openLegacyUrl, slug } from '../services/collectionStorage.js';
-import { templatesOf, folderView } from './collectionWork.controller.js';
+import { partsOf, partOfFile } from './collectionWork.controller.js';
 import { loadProject, folderScope } from './collectionReview.controller.js';
 
 /**
@@ -18,7 +18,7 @@ import { loadProject, folderScope } from './collectionReview.controller.js';
  * POST …/work/collection/:projectId/download (admin) or /api/qc/collection/:projectId/download (QC) { userIds | folderIds, status: accepted | all } checks the selection and returns a
  * 15-minute signed link; GET /api/downloads/:token streams the zip (a link, so the browser's own download manager handles
  * multi-GB files — the access token can't ride along on a plain link, like /api/files).
- * Zip layout: <project>/<worker (email)>/<folder>/<file> + manifest.csv (every file, its status and path) — files that can't be
+ * Zip layout: <project>/<worker (email)>/<folder>/[<part>/]<file> + manifest.csv (every file, its status and path) — files that can't be
  * read (e.g. gone from storage) are listed there and in _missing-files.txt instead of failing the whole download.
  * Fixed legacy: images only (videos/documents were left out), names could collide and overwrite each other in the zip,
  * a file that failed to download was dropped silently, everything was buffered in PHP memory first.
@@ -117,7 +117,13 @@ export const stream = asyncHandler(async (req, res) => {
   if (!raw) throw new ApiError(404, 'Project not found');
   const p = { ...raw, media: workTypeOf(raw).media.filter((m) => m !== 'text') }; // as loadProject (legacy projects have no media field)
   const folders = await Folder.find({ _id: { $in: d.folderIds }, projectId: p._id, deletedAt: null }).lean();
-  const templates = templatesOf(p);
+  const partDir = (doc, f) => {
+    // sub-folders → a directory each (files that fit none → "Other files"); a plain folder has none
+    const parts = partsOf(p, f);
+    if (parts.length === 1 && parts[0].implicit) return '';
+    const part = parts.find((x) => x.key === partOfFile(doc, f, parts));
+    return `/${clean(part ? plainText(part.name) : 'Other files', 'part')}`;
+  };
   const users = new Map((await User.find({ _id: { $in: [...new Set(folders.map((f) => String(f.userId)))] } }, { name: 1, email: 1 }).lean()).map((u) => [String(u._id), u]));
 
   // folder → path "<project>/<worker (email)>/<folder>"
@@ -133,13 +139,13 @@ export const stream = asyncHandler(async (req, res) => {
     }
     const taken = takenFolders.get(uid) || new Set();
     takenFolders.set(uid, taken);
-    folderDir.set(String(f._id), `${root}/${workerDir.get(uid)}/${unique(clean(folderView(f, templates, p, {}).name, 'folder'), taken)}`);
+    folderDir.set(String(f._id), `${root}/${workerDir.get(uid)}/${unique(clean(plainText(f.name || 'Folder'), 'folder'), taken)}`);
   }
 
   const docs = (
     await Promise.all(
       STORE_LIST.map(async (store) =>
-        (await store.model.find({ folderId: { $in: folders.map((f) => f._id) }, status: { $in: d.statuses } }, { name: 1, storage: 1, [store.urlField]: 1, folderId: 1, userId: 1, status: 1, createdAt: 1 }).lean()).map((doc) => ({
+        (await store.model.find({ folderId: { $in: folders.map((f) => f._id) }, status: { $in: d.statuses } }, { name: 1, storage: 1, [store.urlField]: 1, folderId: 1, userId: 1, status: 1, part: 1, createdAt: 1 }).lean()).map((doc) => ({
           doc,
           store,
         }))
@@ -149,9 +155,10 @@ export const stream = asyncHandler(async (req, res) => {
     .flat()
     .sort((a, b) => String(a.doc.folderId).localeCompare(String(b.doc.folderId)) || new Date(a.doc.createdAt) - new Date(b.doc.createdAt));
 
+  const folderById = new Map(folders.map((f) => [String(f._id), f]));
   const takenFiles = new Map();
   const entries = docs.map(({ doc, store }) => {
-    const dir = folderDir.get(String(doc.folderId));
+    const dir = folderDir.get(String(doc.folderId)) + partDir(doc, folderById.get(String(doc.folderId)));
     const taken = takenFiles.get(dir) || new Set();
     takenFiles.set(dir, taken);
     return { doc, store, path: `${dir}/${unique(fileName(doc, store), taken)}` };

@@ -137,6 +137,9 @@ router.post(`${cw}/folders`, requireProfileComplete, collection.createFolder);
 router.get(`${cw}/folders/:folderId`, requireProfileComplete, collection.showFolder);
 router.patch(`${cw}/folders/:folderId`, requireProfileComplete, collection.renameFolder);
 router.delete(`${cw}/folders/:folderId`, requireProfileComplete, collection.deleteFolder);
+router.post(`${cw}/folders/:folderId/subfolders`, requireProfileComplete, collection.createSubfolder);
+router.patch(`${cw}/folders/:folderId/subfolders/:key`, requireProfileComplete, collection.renameSubfolder);
+router.delete(`${cw}/folders/:folderId/subfolders/:key`, requireProfileComplete, collection.deleteSubfolder);
 router.post(`${cw}/folders/:folderId/files`, requireProfileComplete, collection.uploadFile);
 router.delete(`${cw}/files/:fileId`, requireProfileComplete, collection.deleteFile);
 

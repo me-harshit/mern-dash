@@ -43,7 +43,7 @@ export default function CollectionSubmissions() {
         </button>
       ),
     },
-    { key: 'folder', label: 'Folder', render: (x) => <Link to={folderUrl(projectId, x.folder.id)}>{x.folder.name}</Link> },
+    { key: 'folder', label: 'Set', render: (x) => <Link to={folderUrl(projectId, x.folder.id)}>{x.folder.name}{x.partName ? ` / ${x.partName}` : ''}</Link> },
     { key: 'status', label: 'Status', sortable: true, render: (x) => <StatusPill tone={FILE_TONE[x.status]}>{x.statusLabel}</StatusPill> },
     { key: 'feedback', label: 'Feedback', render: (x) => (x.feedback ? <span className="dm-sub-feedback">{x.feedback}</span> : <span className="text-muted">—</span>) },
     { key: 'createdAt', label: 'Uploaded', sortable: true, render: (x) => formatDateTime(x.createdAt, user?.timezone) },
@@ -99,7 +99,7 @@ export default function CollectionSubmissions() {
               )}
               <div>
                 <dt>Folder</dt>
-                <dd>{preview.folder.name}</dd>
+                <dd>{preview.folder.name}{preview.partName ? ` / ${preview.partName}` : ''}</dd>
               </div>
             </dl>
           </div>

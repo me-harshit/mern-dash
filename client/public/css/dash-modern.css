@@ -1388,8 +1388,9 @@ a.dm-project-cell:hover strong { color: var(--dm-accent); }
 .dm-pill.dm-tone-gray, .dm-count.dm-tone-gray { background: var(--dm-hover); color: var(--dm-muted); }
 .dm-pill.dm-tone-red { background: var(--dm-red-50); color: var(--dm-red); }
 .dm-tile-pink { background: var(--dm-pink-50); color: var(--dm-accent-2); }
-.dm-folder-repeat { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
-.dm-folder-repeat .form-group { max-width: 220px; margin-bottom: 0; }
+.dm-set-setup .row .form-group { margin-bottom: 12px; }
+.dm-set-rule { display: flex; flex-direction: column; gap: 10px; padding: 12px 0; border-top: 1px solid var(--dm-line); }
+.dm-set-rule .form-group { max-width: 260px; margin-bottom: 0; }
 .dm-work { display: flex; flex-direction: column; gap: 16px; }
 .dm-work-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 4px; }
 .dm-work-head .dm-form-subtitle { margin: 0; }
@@ -1702,3 +1703,9 @@ ul.dm-plain-list { list-style: none; padding-left: 0; }
 .dm-money-strip small { color: var(--dm-muted); }
 .dm-money-strip i { color: var(--dm-muted); margin-right: 4px; }
 .dm-tone-text-amber { color: var(--dm-amber); font-weight: 600; }
+.dm-subfolders .card-body { display: flex; flex-direction: column; gap: 12px; }
+.dm-subfolders-head { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.dm-subfolders-head .dm-seg { min-width: 0; max-width: 100%; }
+.dm-subfolder-info { border-top: 1px solid var(--dm-line); padding-top: 12px; }
+.dm-subfolder-info .dm-folder-instructions { margin-bottom: 6px; }
+.dm-subfolder-tools { display: flex; gap: 16px; }

@@ -6,8 +6,7 @@ import { Notification, GENERAL_NOTIFICATION } from '../models/Notification.js';
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { plainText } from '../utils/html.js';
 import { money } from '../services/earnings.js';
-import { previewPayment, payFolders, priceFolders, priceView, PRICE_SOURCE_LABEL } from '../services/folderPricing.js';
-import { templatesOf, folderView } from './collectionWork.controller.js';
+import { previewPayment, payFolders, priceFolders, priceView, payUnitOf, previewFilePayment, payFiles, PRICE_SOURCE_LABEL } from '../services/folderPricing.js';
 import { loadProject } from './collectionReview.controller.js';
 
 /**
@@ -16,10 +15,7 @@ import { loadProject } from './collectionReview.controller.js';
  *   Folder price  PUT  /api/admin/work/collection/:projectId/folders/:folderId/price
  *   Pay           POST /api/admin/work/collection/:projectId/pay/preview | /pay    { folderIds }
  */
-const nameFn = (p) => {
-  const templates = templatesOf(p);
-  return (f) => folderView(f, templates, p, {}).name;
-};
+const nameFn = () => (f) => plainText(f.name || 'Folder');
 const idOf = (x) => (mongoose.isValidObjectId(x) ? new mongoose.Types.ObjectId(String(x)) : null);
 
 async function projectById(raw) {
@@ -62,7 +58,7 @@ export const rates = asyncHandler(async (req, res) => {
       };
     })
     .sort((x, y) => (y.rate != null) - (x.rate != null) || x.user.name.localeCompare(y.user.name));
-  res.json({ project: { id: String(p._id), name: plainText(p.name), price: p.price > 0 ? p.price : null }, rows });
+  res.json({ project: { id: String(p._id), name: plainText(p.name), price: p.price > 0 ? p.price : null, payUnit: payUnitOf(p) }, rows });
 });
 
 // PUT /api/admin/projects/:id/rates/:userId { rate | null, note }
@@ -92,6 +88,7 @@ export const setFolderPrice = asyncHandler(async (req, res) => {
   const f = id && (await Folder.findOne({ _id: id, projectId: p._id, deletedAt: null }));
   if (!f) throw new ApiError(404, 'Folder not found');
   if (f.status === 'paid') throw new ApiError(422, 'This folder has been paid; its price can’t change.');
+  if (payUnitOf(p) === 'file') throw new ApiError(422, 'This project pays per file: set the project price or the worker’s rate instead.');
   const { price, note } = req.body;
   const now = new Date();
   const amount = price == null ? null : money(price);
@@ -114,14 +111,16 @@ async function selectedFolders(req, p) {
 export const payPreview = asyncHandler(async (req, res) => {
   const p = await loadProject(req);
   const folders = await selectedFolders(req, p);
-  res.json({ ...(await previewPayment(p, folders, nameFn(p))), sources: PRICE_SOURCE_LABEL });
+  const preview = payUnitOf(p) === 'file' ? await previewFilePayment(p, folders) : { unit: 'set', ...(await previewPayment(p, folders, nameFn(p))) };
+  res.json({ ...preview, sources: PRICE_SOURCE_LABEL });
 });
 
 // POST …/pay { folderIds } — pay complete folders once each; the worker gets a notification per payment run
 export const pay = asyncHandler(async (req, res) => {
   const p = await loadProject(req);
   const folders = await selectedFolders(req, p);
-  const result = await payFolders(p, folders, req.user, nameFn(p));
+  const perFile = payUnitOf(p) === 'file';
+  const result = perFile ? await payFiles(p, folders, req.user) : await payFolders(p, folders, req.user, nameFn(p));
   const byWorker = {};
   for (const r of result.paid) (byWorker[r.userId] ??= []).push(r);
   const project = plainText(p.name);
@@ -134,9 +133,11 @@ export const pay = asyncHandler(async (req, res) => {
         data: {
           sender: 'Admin',
           subject: 'Payment',
-          message: `${rows.length === 1 ? `Your folder “${rows[0].name}”` : `${rows.length} of your folders`} in ${project} ${rows.length === 1 ? 'was' : 'were'} paid: $${money(
-            rows.reduce((s, r) => s + r.amount, 0)
-          ).toFixed(2)} added to your balance.`,
+          message: perFile
+            ? `${rows[0].files} accepted file${rows[0].files === 1 ? '' : 's'} in ${project} ${rows[0].files === 1 ? 'was' : 'were'} paid: $${rows[0].amount.toFixed(2)} added to your balance.`
+            : `${rows.length === 1 ? `Your folder “${rows[0].name}”` : `${rows.length} of your folders`} in ${project} ${rows.length === 1 ? 'was' : 'were'} paid: $${money(
+                rows.reduce((s, r) => s + r.amount, 0)
+              ).toFixed(2)} added to your balance.`,
           type: 'payment',
           action: 'Info',
         },
@@ -145,7 +146,11 @@ export const pay = asyncHandler(async (req, res) => {
   );
   const n = result.paid.length;
   res.json({
-    message: n ? `Paid ${n} folder${n === 1 ? '' : 's'}: $${result.total.toFixed(2)}.` : 'Nothing was paid.',
+    message: !n
+      ? 'Nothing was paid.'
+      : perFile
+        ? `Paid ${result.paid.reduce((s, r) => s + r.files, 0)} files of ${n} worker${n === 1 ? '' : 's'}: $${result.total.toFixed(2)}.`
+        : `Paid ${n} folder${n === 1 ? '' : 's'}: $${result.total.toFixed(2)}.`,
     ...result,
   });
 });

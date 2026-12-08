@@ -23,7 +23,7 @@ import {
   useToast,
 } from '../../../components/ui/index.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
-import FolderEditor from './FolderEditor.jsx';
+import FolderEditor, { SetSetup } from './FolderEditor.jsx';
 
 /**
  * /admin/projects/new and /admin/projects/:id/edit — legacy admin/project-instruction create + edit (one long form).
@@ -52,6 +52,12 @@ const EMPTY = {
   questions: [],
   remarks: [],
   folders: [],
+  payUnit: 'set',
+  startSets: 1,
+  workerSets: false,
+  maxSets: 0,
+  workerSubfolders: false,
+  maxSubfolders: 0,
   qcTeamIds: [],
 };
 
@@ -61,7 +67,7 @@ const STEPS = [
   { key: 'audience', label: 'Who can apply', fields: ['allCountries', 'countries', 'testUsers', 'assessmentId'] },
   { key: 'terms', label: 'Terms and consent', fields: ['termAndCondition', 'consentForm'] },
   { key: 'registration', label: 'Registration', fields: ['questions', 'remarks'] },
-  { key: 'work', label: 'Work settings', fields: ['folders'] },
+  { key: 'work', label: 'Work settings', fields: ['folders', 'payUnit', 'startSets', 'workerSets', 'maxSets', 'workerSubfolders', 'maxSubfolders'] },
   { key: 'qc', label: 'Quality check', fields: ['qcTeamIds'] },
 ];
 const stepOfField = (field) => STEPS.findIndex((s) => s.fields.some((f) => field === f || field.startsWith(`${f}.`)));
@@ -213,7 +219,7 @@ export default function ProjectForm() {
     form.status === 'test' ? form.testUsers.length > 0 : form.allCountries || form.countries.length > 0,
     plainLength(form.termAndCondition) > 0,
     form.questions.length > 0 || form.remarks.length > 0,
-    !moduleBuilt || form.folders.length > 0,
+    !moduleBuilt || form.startSets > 0 || form.workerSets,
     form.qcTeamIds.length > 0,
   ];
   const errorSteps = new Set(Object.keys(errors).map(stepOfField).filter((i) => i >= 0));
@@ -415,7 +421,7 @@ export default function ProjectForm() {
               <FormField col="col-md-8" label="Project name" required error={errors.name}>
                 <Input value={form.name} maxLength={150} invalid={Boolean(errors.name)} onChange={(e) => set({ name: e.target.value })} />
               </FormField>
-              <FormField col="col-md-4" label="Price" hint="$ per task" error={errors.price}>
+              <FormField col="col-md-4" label="Price" hint={form.payUnit === 'file' ? '$ per accepted file (when a sub-folder has no price)' : '$ per set'} error={errors.price}>
                 <Input type="number" min="0" step="0.01" value={form.price} invalid={Boolean(errors.price)} onChange={(e) => set({ price: e.target.value })} />
               </FormField>
               <FormField col="col-md-12" label="Status" required error={errors.status}>
@@ -494,11 +500,17 @@ export default function ProjectForm() {
           <Card title={moduleBuilt ? 'Folders' : 'Work settings'} hidden={step !== 5}>
             {moduleBuilt ? (
               <>
-                <p className="dm-hint-line">Workers upload into these folders. Each folder is created for a worker when they start the project.</p>
+                <SetSetup form={form} set={set} errors={errors} />
+                <h3 className="dm-form-subtitle mt-4">Sub-folders in every set</h3>
+                <p className="dm-hint-line">
+                  {form.payUnit === 'file'
+                    ? 'Every set gets these sub-folders, e.g. Type 1 and Type 2, each with its own price per file. Leave the list empty to upload straight into the set.'
+                    : 'Every set gets these sub-folders, e.g. Selfie, Historical, Latest. Leave the list empty for a plain set of files.'}
+                </p>
                 {form.media.length === 0 ? (
                   <p className="dm-folders-empty">Choose the project’s media first (step 1).</p>
                 ) : (
-                  <FolderEditor folders={form.folders} onChange={(v) => set({ folders: v })} media={form.media} mediaOptions={mediaOptions} limits={options.collectionLimits} errors={errors} />
+                  <FolderEditor folders={form.folders} onChange={(v) => set({ folders: v })} media={form.media} mediaOptions={mediaOptions} limits={options.collectionLimits} errors={errors} perFile={form.payUnit === 'file'} />
                 )}
               </>
             ) : (

@@ -27,9 +27,11 @@ const folder = z.object({
   maxFiles: int(1, COLLECTION_LIMITS.maxFiles, 'Maximum files'),
   maxSizeMb: int(1, COLLECTION_LIMITS.maxSizeMb, 'File size limit'),
   instructions: z.string().trim().max(2000, 'Instructions may not be greater than 2000 characters.').optional().default(''),
-  // workers add their own copies of this folder (legacy COCO: one folder per person / set); 0 copies = no limit
-  repeatable: z.boolean().optional().default(false),
-  maxCopies: int(0, 1000, 'Copies per worker').optional().default(0),
+  // per-file projects: what each accepted file in this sub-folder pays (USD); empty = the worker's rate, else the project price
+  price: z
+    .union([z.literal(''), z.null(), z.coerce.number({ invalid_type_error: 'The price must be a number.' }).min(0, 'The price must be at least 0.').max(100000)])
+    .optional()
+    .transform((v) => (v === '' || v == null || v === 0 ? null : Math.round(v * 100) / 100)),
 });
 
 export const projectSchema = z
@@ -67,15 +69,27 @@ export const projectSchema = z
       .max(50)
       .default([]),
     qcTeamIds: z.array(objectId).max(20, 'Choose at most 20 teams.').default([]),
-    folders: z.array(folder).max(COLLECTION_LIMITS.maxFolders, `At most ${COLLECTION_LIMITS.maxFolders} folders.`).default([]),
+    // sets (root folders, reviewed and paid as a whole) and the sub-folders in each — see collectionWork setupOf()
+    folders: z.array(folder).max(COLLECTION_LIMITS.maxFolders, `At most ${COLLECTION_LIMITS.maxFolders} sub-folders.`).default([]),
+    payUnit: z.enum(['set', 'file'], { errorMap: () => ({ message: 'Choose how workers are paid.' }) }).default('set'),
+    startSets: int(0, 20, 'Sets each worker starts with').default(1),
+    workerSets: z.boolean().default(false),
+    maxSets: int(0, 1000, 'Sets per worker').default(0),
+    workerSubfolders: z.boolean().default(false),
+    maxSubfolders: int(0, COLLECTION_LIMITS.maxFolders, 'Sub-folders per set').default(0),
   })
   .superRefine((d, ctx) => {
     if (!d.allCountries && !d.countries.length) ctx.addIssue({ code: 'custom', path: ['countries'], message: 'Choose at least one country, or allow all countries.' });
     if (new Set(d.media).size !== d.media.length) ctx.addIssue({ code: 'custom', path: ['media'], message: 'Each media can be chosen once.' });
+    if (d.workType === 'collection') {
+      if (!d.startSets && !d.workerSets) ctx.addIssue({ code: 'custom', path: ['startSets'], message: 'Give workers at least one set, or let them create their own.' });
+      if (d.workerSets && d.maxSets && d.maxSets < d.startSets) ctx.addIssue({ code: 'custom', path: ['maxSets'], message: 'The limit can’t be lower than the sets they start with.' });
+      if (d.workerSubfolders && d.maxSubfolders && d.maxSubfolders < d.folders.length) ctx.addIssue({ code: 'custom', path: ['maxSubfolders'], message: 'The limit can’t be lower than the sub-folders you defined.' });
+    }
     const names = new Set();
     d.folders.forEach((f, i) => {
       const n = f.name.toLowerCase();
-      if (names.has(n)) ctx.addIssue({ code: 'custom', path: ['folders', i, 'name'], message: 'Two folders have this name.' });
+      if (names.has(n)) ctx.addIssue({ code: 'custom', path: ['folders', i, 'name'], message: 'Two sub-folders have this name.' });
       names.add(n);
       if (f.minFiles > f.maxFiles) ctx.addIssue({ code: 'custom', path: ['folders', i, 'minFiles'], message: 'The minimum can’t be more than the maximum.' });
     });

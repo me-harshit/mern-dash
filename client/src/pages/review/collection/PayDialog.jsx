@@ -7,6 +7,7 @@ import { SOURCE_LABEL, apiUrl } from './reviewUtils.js';
 /**
  * Pay complete folders (admin). Shows every selected folder with its price and where it comes from (folder price → worker rate
  * → project price), skips the ones that can't be paid (not complete, already paid, no price) and pays the rest once each.
+ * Per-file projects (preview.unit 'file'): one row per worker — their accepted, unpaid files, by sub-folder price.
  */
 export default function PayDialog(props) {
   if (!props.folderIds?.length) return null;
@@ -34,7 +35,7 @@ function PayDialogBody({ area, projectId, folderIds, onClose, onPaid }) {
   const pay = async () => {
     setBusy(true);
     try {
-      const { data } = await api.post(apiUrl(area, projectId, '/pay'), { folderIds: preview.rows.filter((r) => !r.blocked).map((r) => r.id) });
+      const { data } = await api.post(apiUrl(area, projectId, '/pay'), { folderIds: perFile ? folderIds : preview.rows.filter((r) => !r.blocked).map((r) => r.id) });
       if (data.skipped.length) toast.error(`${data.message} ${data.skipped.length} skipped: ${data.skipped.map((s) => `${s.name} (${s.reason.toLowerCase()})`).join(', ')}.`);
       else toast.success(data.message);
       onPaid?.(data);
@@ -46,6 +47,7 @@ function PayDialogBody({ area, projectId, folderIds, onClose, onPaid }) {
     }
   };
 
+  const perFile = preview?.unit === 'file';
   const blocked = preview?.rows.filter((r) => r.blocked) || [];
   return (
     <Modal
@@ -68,24 +70,40 @@ function PayDialogBody({ area, projectId, folderIds, onClose, onPaid }) {
       {preview && (
         <>
           <p className="dm-muted fs-13">
-            Each worker gets an invoice and the amount on their balance; their referrer gets the configured commission. Paid folders are locked and can’t be paid again.
+            Each worker gets an invoice and the amount on their balance; their referrer gets the configured commission.{' '}
+            {perFile ? 'Accepted files are paid once each and then locked; the folders stay open for more uploads.' : 'Paid folders are locked and can’t be paid again.'}
           </p>
           <div className="dm-pay-list">
             <table>
               <thead>
                 <tr>
-                  <th>Folder</th>
+                  {!perFile && <th>Folder</th>}
                   <th>Worker</th>
-                  <th>Price from</th>
+                  <th>{perFile ? 'Accepted files' : 'Price from'}</th>
                   <th className="text-right">Amount</th>
                 </tr>
               </thead>
               <tbody>
                 {preview.rows.map((r) => (
                   <tr key={r.id} className={r.blocked ? 'is-blocked' : ''}>
-                    <td>{r.name}</td>
+                    {!perFile && <td>{r.name}</td>}
                     <td>{r.worker?.name || '—'}</td>
-                    <td>{r.blocked ? <span className="text-danger">{r.blocked}</span> : SOURCE_LABEL[r.source]}</td>
+                    <td>
+                      {r.blocked ? (
+                        <span className="text-danger">{r.blocked}</span>
+                      ) : perFile ? (
+                        <>
+                          {r.parts.map((x) => (
+                            <span key={`${x.name}|${x.price}`} className="d-block">
+                              {x.files} × {usd(x.price)} <span className="dm-muted">{x.name}</span>
+                            </span>
+                          ))}
+                          {r.unpriced > 0 && <small className="text-danger d-block">{r.unpriced} without a price (not paid)</small>}
+                        </>
+                      ) : (
+                        SOURCE_LABEL[r.source]
+                      )}
+                    </td>
                     <td className="text-right dm-money">{r.amount != null ? usd(r.amount) : '—'}</td>
                   </tr>
                 ))}
@@ -94,7 +112,7 @@ function PayDialogBody({ area, projectId, folderIds, onClose, onPaid }) {
           </div>
           <div className="dm-pay-total">
             <span>
-              {preview.payable} folder{preview.payable === 1 ? '' : 's'} to pay
+              {perFile ? `${preview.files} file${preview.files === 1 ? '' : 's'} of ${preview.payable} worker${preview.payable === 1 ? '' : 's'} to pay` : `${preview.payable} folder${preview.payable === 1 ? '' : 's'} to pay`}
               {blocked.length > 0 && <span className="dm-muted fs-13"> · {blocked.length} skipped</span>}
             </span>
             <strong>{usd(preview.total)}</strong>

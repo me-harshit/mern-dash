@@ -20,13 +20,24 @@ const SORT = {
   user: (r) => (r.user?.name || '').toLowerCase(),
   review: (r) => r.counts.review,
   total: (r) => r.counts.total,
-  price: (r) => r.price?.amount ?? -1,
+  price: (r) => (r.price?.unit === 'file' ? r.price.owed + r.price.paidAmount : (r.price?.amount ?? -1)),
   updatedAt: (r) => new Date(r.updatedAt || r.createdAt || 0).getTime(),
 };
 
 /** Price of a folder (admin): amount + where it comes from; paid folders show what was paid. Unpaid ones can be priced by hand. */
 function PriceCell({ f, onEdit }) {
   const p = f.price || {};
+  // per-file projects: money owed for accepted, unpaid files + what was paid so far (prices live on the sub-folders)
+  if (p.unit === 'file')
+    return (
+      <span title={`${p.owedFiles} accepted file${p.owedFiles === 1 ? '' : 's'} not paid yet, ${p.paidFiles} paid`}>
+        <span className="dm-money">{p.owedFiles ? usd(p.owed) : p.paidFiles ? usd(p.paidAmount) : '—'}</span>
+        <small className="dm-price-src">
+          {p.owedFiles ? `${p.owedFiles} file${p.owedFiles === 1 ? '' : 's'} owed` : p.paidFiles ? `${p.paidFiles} file${p.paidFiles === 1 ? '' : 's'} paid` : 'Nothing accepted'}
+          {p.unpriced > 0 && ' · some without a price'}
+        </small>
+      </span>
+    );
   if (p.paid)
     return (
       <span>
@@ -141,7 +152,7 @@ export default function FolderTable({ area, projectId, rows, qcUsers = [], showU
       ? [
           {
             key: 'price',
-            label: 'Price',
+            label: rows[0]?.price?.unit === 'file' ? 'Owed' : 'Price',
             sortable: true,
             className: 'dm-num',
             render: (f) => <PriceCell f={f} onEdit={() => setPricing(f)} />,

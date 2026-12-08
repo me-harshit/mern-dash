@@ -7,8 +7,10 @@ import {
   Button,
   ConfirmDialog,
   EmptyState,
+  FormField,
   formatBytes,
   formatDateTime,
+  Input,
   Modal,
   SegmentedControl,
   Skeleton,
@@ -17,15 +19,17 @@ import {
   useToast,
 } from '../../../../components/ui/index.js';
 import { useAuth } from '../../../../context/AuthContext.jsx';
-import { FILE_TONE, FOLDER_TONE, MEDIA_ICON, folderProgress, liveCount, priceChip, rulesLine, workUrl } from './collectionUtils.js';
+import { FILE_TONE, FOLDER_TONE, MEDIA_ICON, folderProgress, isPlain, liveCount, partProgress, priceChip, rulesLine, setSummary, usd, workUrl } from './collectionUtils.js';
 import FileThumb from './FileThumb.jsx';
 
 /**
  * /account/work/collection/:projectId/folders/:folderId — one folder: rules + instructions, drag-and-drop upload queue
  * (one file per request, two at a time, with progress), the files with their review status and feedback, replace a
  * rejected file, delete while in review. Legacy: user/Images/folder/edit, images_videos/edit + video, document/edit,
- * and the separate accepted / rejected pages (now filter tabs).
+ * and the separate accepted / rejected pages (now filter tabs). A set has sub-folders (the project's + the worker's own when
+ * allowed): the switch picks one; uploads, limits and the file list follow it. A plain set has one implicit part and no switch.
  */
+const OTHER = '_other';
 const FILTERS = [
   ['all', 'All'],
   ['review', 'In review'],
@@ -41,6 +45,10 @@ export default function CollectionFolder() {
   const toast = useToast();
   const base = `/account/work/collection/${encodeURIComponent(projectId)}`;
   const [filter, setFilter] = useState('all');
+  const [partKey, setPartKey] = useState(null); // chosen sub-folder (null = the first one)
+  const [naming, setNaming] = useState(null); // sub-folder { mode: 'create' | 'rename', key?, name }
+  const [nameError, setNameError] = useState('');
+  const [removingPart, setRemovingPart] = useState(null);
   const [state, setState] = useState({ key: null, data: null, files: [], page: 1, hasMore: false, error: null });
   const [more, setMore] = useState(false);
   const [queue, setQueue] = useState([]); // { id, file, name, size, progress, status: waiting|uploading|done|error, error, replaces }
@@ -49,13 +57,15 @@ export default function CollectionFolder() {
   const [busy, setBusy] = useState(false);
   const replaceInput = useRef(null);
   const replaceTarget = useRef(null);
-  const key = `${projectId}/${folderId}/${filter}`;
+  const key = `${projectId}/${folderId}/${filter}/${partKey || ''}`;
 
   const load = useCallback(
     (page = 1) =>
       api
-        .get(`${base}/folders/${folderId}`, { params: { status: filter, page } })
-        .then((r) =>
+        .get(`${base}/folders/${folderId}`, { params: { status: filter, page, ...(partKey ? { part: partKey } : {}) } })
+        .then((r) => {
+          // a set with sub-folders opens on the first one (fetched again with ?part=)
+          if (!partKey && !isPlain(r.data.folder)) return setPartKey(r.data.folder.parts[0].key);
           setState((s) => ({
             key,
             data: r.data,
@@ -63,10 +73,10 @@ export default function CollectionFolder() {
             page,
             hasMore: r.data.hasMore,
             error: null,
-          }))
-        )
+          }));
+        })
         .catch((err) => setState({ key, data: null, files: [], page: 1, hasMore: false, error: { status: err.response?.status, message: apiErrorMessages(err)[0] } })),
-    [base, folderId, filter, key]
+    [base, folderId, filter, partKey, key]
   );
 
   useEffect(() => {
@@ -77,7 +87,10 @@ export default function CollectionFolder() {
   const d = state.data;
   const f = d?.folder;
   const blocked = d && d.consent.required && !d.consent.signed;
-  const canUpload = f && !f.locked && !blocked;
+  const plain = f ? isPlain(f) : true;
+  const current = f ? f.parts.find((x) => x.key === partKey) || (partKey === OTHER ? null : f.parts[0]) : null;
+  const shownFiles = plain || !current ? state.files : state.files.filter((x) => x.part === current.key);
+  const canUpload = f && current && !f.locked && !blocked;
 
   // ---- upload queue ----
   const running = useRef(0);
@@ -96,6 +109,7 @@ export default function CollectionFolder() {
       fd.append('file', item.file);
       api
         .post(`${base}/folders/${folderId}/files`, fd, {
+          params: { part: item.part },
           onUploadProgress: (e) => e.total && patch(item.id, { progress: Math.round((e.loaded / e.total) * 100) }),
         })
         .then(() => patch(item.id, { status: 'done', progress: 100 }))
@@ -113,13 +127,15 @@ export default function CollectionFolder() {
   }
 
   const enqueue = (files, replaces) => {
-    if (!f) return;
-    const maxBytes = f.rules.maxSizeMb * 1024 * 1024;
-    let room = f.rules.maxFiles - liveCount(f.counts) - pending.current.length - running.current;
+    if (!f || !current) return;
+    const rules = current.rules;
+    const maxBytes = rules.maxSizeMb * 1024 * 1024;
+    const queued = pending.current.filter((x) => x.part === current.key).length;
+    let room = rules.maxFiles - liveCount(current.counts) - queued - running.current;
     const items = files.map((file) => {
-      const item = { id: ++seq, file, name: file.name, size: file.size, progress: 0, status: 'waiting', error: null, replaces };
-      if (file.size > maxBytes) return { ...item, status: 'error', error: `Larger than ${f.rules.maxSizeMb} MB.` };
-      if (!replaces && room <= 0) return { ...item, status: 'error', error: 'The folder is full.' };
+      const item = { id: ++seq, file, name: file.name, size: file.size, progress: 0, status: 'waiting', error: null, replaces, part: current.key, partName: current.name };
+      if (file.size > maxBytes) return { ...item, status: 'error', error: `Larger than ${rules.maxSizeMb} MB.` };
+      if (!replaces && room <= 0) return { ...item, status: 'error', error: current.name ? `“${current.name}” is full.` : 'The folder is full.' };
       if (!replaces) room -= 1;
       return item;
     });
@@ -161,6 +177,41 @@ export default function CollectionFolder() {
     }
   };
 
+  const saveSubfolder = async () => {
+    setBusy(true);
+    setNameError('');
+    try {
+      if (naming.mode === 'create') {
+        const { data } = await api.post(`${base}/folders/${folderId}/subfolders`, { name: naming.name });
+        toast.success('Sub-folder created');
+        setPartKey(data.key);
+      } else {
+        await api.patch(`${base}/folders/${folderId}/subfolders/${naming.key}`, { name: naming.name });
+        toast.success('Sub-folder renamed');
+      }
+      setNaming(null);
+      await load(1);
+    } catch (err) {
+      setNameError(err.response?.data?.errors?.name?.[0] || apiErrorMessages(err)[0]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeSubfolder = async () => {
+    setBusy(true);
+    try {
+      await api.delete(`${base}/folders/${folderId}/subfolders/${removingPart.key}`);
+      toast.success('Sub-folder deleted');
+      setRemovingPart(null);
+      setPartKey(null);
+    } catch (err) {
+      toast.error(apiErrorMessages(err)[0]);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const title = f?.name || 'Folder';
   const prog = f && folderProgress(f);
   const doneCount = queue.filter((x) => x.status === 'done').length;
@@ -170,11 +221,17 @@ export default function CollectionFolder() {
       <PageHeader
         title={title}
         icon="fa-regular fa-folder-open"
-        crumbs={[{ label: 'Projects', to: '/account/projects?tab=mine' }, { label: d?.project.name || 'Project', to: workUrl(projectId) }, { label: title }]}
+        crumbs={
+          d?.single
+            ? [{ label: 'Projects', to: '/account/projects?tab=mine' }, { label: d.project.name }]
+            : [{ label: 'Projects', to: '/account/projects?tab=mine' }, { label: d?.project.name || 'Project', to: workUrl(projectId) }, { label: title }]
+        }
         actions={
-          <Button variant="light" icon="fa-solid fa-arrow-left" to={workUrl(projectId)}>
-            All folders
-          </Button>
+          d?.single ? null : (
+            <Button variant="light" icon="fa-solid fa-arrow-left" to={workUrl(projectId)}>
+              All folders
+            </Button>
+          )
         }
       />
 
@@ -212,29 +269,103 @@ export default function CollectionFolder() {
             <div className="card-body">
               <div className="dm-folder-info-top">
                 <span className="dm-tile" aria-hidden="true">
-                  <i className={`fa-regular ${f.rules.media.length === 1 ? MEDIA_ICON[f.rules.media[0]] : 'fa-folder-open'}`} />
+                  <i className={`fa-regular ${plain && f.parts[0].rules.media.length === 1 ? MEDIA_ICON[f.parts[0].rules.media[0]] : 'fa-folder-open'}`} />
                 </span>
                 <div>
-                  <p className="dm-folder-rules">{rulesLine(f.rules)}</p>
+                  <p className="dm-folder-rules">{setSummary(f)}</p>
                   <StatusPill tone={FOLDER_TONE[f.status] || 'blue'}>{f.statusLabel}</StatusPill>
                   {priceChip(f.price) && (
-                    <span className={`dm-count dm-tone-${priceChip(f.price).tone} dm-price-chip ml-2`} title={f.price.paid ? 'Paid for this folder' : 'What you earn when this folder is complete'}>
+                    <span className={`dm-count dm-tone-${priceChip(f.price).tone} dm-price-chip ml-2`} title={priceChip(f.price).title || (f.price.paid ? 'Paid for this folder' : 'What you earn when this folder is complete')}>
                       {priceChip(f.price).text}
+                    </span>
+                  )}
+                  {plain && f.parts[0].price != null && (
+                    <span className="dm-count dm-tone-blue dm-price-chip ml-2" title="What you earn for each accepted file">
+                      {usd(f.parts[0].price)} per file
                     </span>
                   )}
                 </div>
                 <div className="dm-folder-info-progress">
-                  <div className="dm-bar" role="progressbar" aria-valuenow={prog.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Folder progress">
-                    <span style={{ width: `${prog.pct}%` }} />
-                  </div>
+                  {prog.bar && (
+                    <div className="dm-bar" role="progressbar" aria-valuenow={prog.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Folder progress">
+                      <span style={{ width: `${prog.pct}%` }} />
+                    </div>
+                  )}
                   <span>
-                    {prog.target ? `${prog.done} of ${prog.target}${f.rules.minFiles ? ' needed' : ''}` : `${prog.done} file${prog.done === 1 ? '' : 's'}`}
+                    {prog.target ? `${prog.done} of ${prog.target} needed` : `${prog.done} file${prog.done === 1 ? '' : 's'} uploaded`}
                   </span>
                 </div>
               </div>
-              {f.rules.instructions && <p className="dm-folder-instructions">{f.rules.instructions}</p>}
+              {plain && f.parts[0].rules.instructions && <p className="dm-folder-instructions">{f.parts[0].rules.instructions}</p>}
             </div>
           </section>
+
+          {!plain && (
+            <section className="card border-0 dm-subfolders" aria-label="Sub-folders">
+              <div className="card-body">
+                <div className="dm-subfolders-head">
+                  <SegmentedControl
+                    label="Sub-folder"
+                    scroll
+                    value={current ? current.key : OTHER}
+                    onChange={(v) => {
+                      setPartKey(v);
+                      setFilter('all');
+                    }}
+                    options={[
+                      ...f.parts.map((x) => {
+                        const pp = partProgress(x);
+                        return { value: x.key, label: x.name, icon: x.custom ? 'fa-regular fa-folder-user' : 'fa-regular fa-folder', count: pp.target ? `${Math.min(pp.done, pp.target)}/${pp.target}` : pp.done, tone: pp.target && pp.done >= pp.target ? 'green' : undefined };
+                      }),
+                      ...(f.other ? [{ value: OTHER, label: 'Other files', count: f.other.total }] : []),
+                    ]}
+                  />
+                  {f.canAddSubfolder && !blocked && (
+                    <Button
+                      size="sm"
+                      variant="light"
+                      icon="fa-solid fa-folder-plus"
+                      onClick={() => {
+                        setNameError('');
+                        setNaming({ mode: 'create', name: '' });
+                      }}
+                    >
+                      Add sub-folder
+                    </Button>
+                  )}
+                </div>
+                {current && (
+                  <div className="dm-subfolder-info">
+                    <p className="dm-folder-rules mb-1">
+                      <strong>{current.name}</strong> · {rulesLine(current.rules)}
+                      {current.price != null && <span className="dm-count dm-tone-blue dm-price-chip ml-2">{usd(current.price)} per file</span>}
+                    </p>
+                    {current.rules.instructions && <p className="dm-folder-instructions">{current.rules.instructions}</p>}
+                    {current.custom && !f.locked && (
+                      <div className="dm-subfolder-tools">
+                        <button
+                          type="button"
+                          className="btn btn-link btn-sm p-0"
+                          onClick={() => {
+                            setNameError('');
+                            setNaming({ mode: 'rename', key: current.key, name: current.name });
+                          }}
+                        >
+                          <i className="fa-regular fa-pen mr-1" /> Rename
+                        </button>
+                        {current.counts.total === 0 && (
+                          <button type="button" className="btn btn-link btn-sm p-0 text-danger" onClick={() => setRemovingPart(current)}>
+                            <i className="fa-regular fa-trash mr-1" /> Delete
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+                {!current && <p className="dm-muted fs-13 mb-0">Files uploaded into a sub-folder that no longer exists. You can still see and delete them.</p>}
+              </div>
+            </section>
+          )}
 
           {blocked && (
             <div className="dm-work-consent" role="status">
@@ -256,10 +387,10 @@ export default function CollectionFolder() {
 
           {canUpload && (
             <UploadDropzone
-              accept={f.rules.accept}
+              accept={current.rules.accept}
               onFiles={(files) => enqueue(files)}
-              title={`Drop ${f.rules.media.length === 1 && f.rules.media[0] === 'image' ? 'photos' : 'files'} here`}
-              hint={rulesLine(f.rules)}
+              title={`Drop ${current.rules.media.length === 1 && current.rules.media[0] === 'image' ? 'photos' : 'files'} ${plain ? 'here' : `into “${current.name}”`}`}
+              hint={rulesLine(current.rules)}
             />
           )}
 
@@ -282,7 +413,7 @@ export default function CollectionFolder() {
                     />
                     <div className="dm-upload-name">
                       <span title={x.name}>{x.name}</span>
-                      <small>{x.status === 'error' ? x.error : `${formatBytes(x.size)}${x.replaces ? ' · replaces a rejected file' : ''}`}</small>
+                      <small>{x.status === 'error' ? x.error : `${formatBytes(x.size)}${x.partName && !plain ? ` · ${x.partName}` : ''}${x.replaces ? ' · replaces a rejected file' : ''}`}</small>
                       {(x.status === 'uploading' || x.status === 'waiting') && (
                         <div className="dm-bar dm-bar-sm" aria-hidden="true">
                           <span style={{ width: `${x.progress}%` }} />
@@ -308,11 +439,14 @@ export default function CollectionFolder() {
               label="Filter files"
               value={filter}
               onChange={setFilter}
-              options={FILTERS.map(([value, label]) => ({ value, label, count: value === 'all' ? f.counts.total : f.counts[value] }))}
+              options={FILTERS.map(([value, label]) => {
+                const c = plain ? f.counts : current ? current.counts : f.other;
+                return { value, label, count: value === 'all' ? c.total : c[value] };
+              })}
             />
           </div>
 
-          {state.files.length === 0 ? (
+          {shownFiles.length === 0 ? (
             <div className="card border-0">
               <div className="card-body">
                 <EmptyState
@@ -324,7 +458,7 @@ export default function CollectionFolder() {
             </div>
           ) : (
             <ul className="dm-file-grid" aria-label="Files">
-              {state.files.map((x, i) => (
+              {shownFiles.map((x, i) => (
                 <li key={x.id} className={`dm-file-card is-${x.status}`} style={{ '--i': i % 24 }}>
                   <button type="button" className="dm-file-thumb" onClick={() => setPreview(x)} aria-label={`Preview ${x.name}`}>
                     <FileThumb file={x} />
@@ -338,6 +472,7 @@ export default function CollectionFolder() {
                     </span>
                     <div className="dm-file-status">
                       <StatusPill tone={FILE_TONE[x.status]}>{x.statusLabel}</StatusPill>
+                      {x.paid && <StatusPill tone="green">Paid</StatusPill>}
                     </div>
                     {x.feedback && (
                       <p className="dm-file-feedback">
@@ -390,7 +525,7 @@ export default function CollectionFolder() {
             ref={replaceInput}
             type="file"
             hidden
-            accept={f.rules.accept}
+            accept={current?.rules.accept}
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = '';
@@ -469,6 +604,44 @@ export default function CollectionFolder() {
           </div>
         )}
       </Modal>
+
+      <Modal
+        open={Boolean(naming)}
+        onClose={busy ? () => {} : () => setNaming(null)}
+        title={naming?.mode === 'rename' ? 'Rename sub-folder' : 'New sub-folder'}
+        footer={
+          <>
+            <Button variant="cancel" onClick={() => setNaming(null)} disabled={busy}>
+              Cancel
+            </Button>
+            <Button onClick={saveSubfolder} loading={busy} disabled={!naming?.name?.trim()}>
+              {naming?.mode === 'rename' ? 'Save' : 'Create sub-folder'}
+            </Button>
+          </>
+        }
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (naming?.name?.trim()) saveSubfolder();
+          }}
+        >
+          <FormField label="Sub-folder name" required error={nameError} hint={naming?.mode === 'create' ? 'e.g. Selfie, Historical, Latest' : undefined}>
+            <Input autoFocus maxLength={60} value={naming?.name || ''} invalid={Boolean(nameError)} onChange={(e) => setNaming((n) => ({ ...n, name: e.target.value }))} />
+          </FormField>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(removingPart)}
+        title="Delete this sub-folder?"
+        message={removingPart ? `“${removingPart.name}” is empty and will be removed from this set.` : ''}
+        confirmText="Delete sub-folder"
+        danger
+        loading={busy}
+        onConfirm={removeSubfolder}
+        onCancel={() => setRemovingPart(null)}
+      />
 
       <ConfirmDialog
         open={Boolean(deleting)}

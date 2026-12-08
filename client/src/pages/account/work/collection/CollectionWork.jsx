@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import PageHeader from '../../../../components/PageHeader.jsx';
 import { api } from '../../../../lib/api.js';
 import {
@@ -16,18 +16,19 @@ import {
   useToast,
 } from '../../../../components/ui/index.js';
 import { SignTermsDialog } from '../../projects/common.jsx';
-import { FOLDER_TONE, MEDIA_ICON, folderProgress, folderUrl, priceChip, rulesLine, usd, workUrl } from './collectionUtils.js';
+import { FOLDER_TONE, MEDIA_ICON, filePriceText, folderProgress, folderUrl, isPlain, priceChip, setSummary, usd, workUrl } from './collectionUtils.js';
 
 /**
  * /account/work/collection/:projectId — the Collection work area (legacy /folder/{project}, /videos-folder/{project},
- * /document/folder/{project}): consent form, the worker's folders with progress, and adding own folders.
+ * /document/folder/{project}): consent form, the worker's sets with progress, and creating sets when the project allows it.
+ * A set (root folder) is one unit of work, paid as a whole; its sub-folders are inside (CollectionFolder).
  */
 export default function CollectionWork() {
   const { projectId } = useParams();
   const toast = useToast();
   const [state, setState] = useState({ key: null, data: null, error: null });
   const [consentOpen, setConsentOpen] = useState(false);
-  const [naming, setNaming] = useState(null); // { mode: 'create' | 'rename', templateKey?, folder?, name }
+  const [naming, setNaming] = useState(null); // { mode: 'create' | 'rename', folder?, name }
   const [deleting, setDeleting] = useState(null);
   const [busy, setBusy] = useState(false);
   const [nameError, setNameError] = useState('');
@@ -54,11 +55,11 @@ export default function CollectionWork() {
     setNameError('');
     try {
       if (naming.mode === 'create') {
-        await api.post(`/account/work/collection/${encodeURIComponent(projectId)}/folders`, { templateKey: naming.templateKey, name: naming.name });
-        toast.success('Folder created');
+        await api.post(`/account/work/collection/${encodeURIComponent(projectId)}/folders`, { name: naming.name });
+        toast.success('Set created');
       } else {
         await api.patch(`/account/work/collection/${encodeURIComponent(projectId)}/folders/${naming.folder.id}`, { name: naming.name });
-        toast.success('Folder renamed');
+        toast.success('Set renamed');
       }
       setNaming(null);
       await load();
@@ -73,7 +74,7 @@ export default function CollectionWork() {
     setBusy(true);
     try {
       await api.delete(`/account/work/collection/${encodeURIComponent(projectId)}/folders/${deleting.id}`);
-      toast.success('Folder deleted');
+      toast.success('Set deleted');
       setDeleting(null);
       await load();
     } catch (err) {
@@ -83,43 +84,22 @@ export default function CollectionWork() {
     }
   };
 
-  const addable = (d?.templates || []).filter((t) => t.canAdd);
-  const startCreate = (t) => {
+  const setup = d?.setup;
+  const startCreate = () => {
     setNameError('');
-    setNaming({ mode: 'create', templateKey: t.key, name: '', label: t.name });
+    setNaming({ mode: 'create', name: `Set ${(setup?.sets || 0) + 1}` });
   };
   const addButton =
-    canWork && addable.length > 0 ? (
-      addable.length === 1 ? (
-        <Button icon="fa-solid fa-folder-plus" onClick={() => startCreate(addable[0])}>
-          {addable[0].name ? `Add ${addable[0].name}` : 'New folder'}
-        </Button>
-      ) : (
-        <Dropdown
-          trigger={({ toggle, open }) => (
-            <Button icon="fa-solid fa-folder-plus" onClick={toggle} aria-expanded={open}>
-              Add folder <i className="fa-solid fa-chevron-down ml-1" aria-hidden="true" />
-            </Button>
-          )}
-        >
-          {({ close }) =>
-            addable.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                className="dropdown-item"
-                onClick={() => {
-                  close();
-                  startCreate(t);
-                }}
-              >
-                {t.name}
-              </button>
-            ))
-          }
-        </Dropdown>
-      )
+    canWork && setup?.canAdd ? (
+      <Button icon="fa-solid fa-folder-plus" onClick={startCreate}>
+        New set
+      </Button>
     ) : null;
+  const limitNote =
+    setup?.workerSets && setup.maxSets ? `${setup.sets} of ${setup.maxSets} sets` : null;
+
+  // one folder and no way to add more ("just upload" projects): go straight to it once the consent form is signed
+  if (d?.single && canWork) return <Navigate to={folderUrl(projectId, d.single)} replace />;
 
   return (
     <>
@@ -200,7 +180,13 @@ export default function CollectionWork() {
               ['In review', d.totals.review, 'fa-hourglass-half', 'amber'],
               ['Accepted', d.totals.accepted, 'fa-circle-check', 'green'],
               ['Rejected', d.totals.rejected, 'fa-circle-xmark', 'red'],
-              ...(d.project.price > 0 ? [['You earn per folder', usd(d.project.price), 'fa-sack-dollar', 'blue']] : []),
+              ...(d.project.payUnit === 'file'
+                ? filePriceText(d.project.filePrices)
+                  ? [['You earn per accepted file', filePriceText(d.project.filePrices), 'fa-sack-dollar', 'blue']]
+                  : []
+                : d.project.price > 0
+                  ? [['You earn per set', usd(d.project.price), 'fa-sack-dollar', 'blue']]
+                  : []),
             ].map(([label, value, icon, tone]) => (
               <div key={label} className={`dm-work-stat${tone ? ` dm-tone-${tone}` : ''}`}>
                 <i className={`fa-regular ${icon}`} aria-hidden="true" />
@@ -222,7 +208,9 @@ export default function CollectionWork() {
           )}
 
           <div className="dm-work-head">
-            <h2 className="dm-form-subtitle">Your folders</h2>
+            <h2 className="dm-form-subtitle">
+              Your sets {limitNote && <small className="dm-muted fs-13 ml-2">{limitNote}</small>}
+            </h2>
             {addButton}
           </div>
 
@@ -231,8 +219,8 @@ export default function CollectionWork() {
               <div className="card-body">
                 <EmptyState
                   icon="fa-regular fa-folder-plus"
-                  title="No folders yet"
-                  text={canWork ? 'Create a folder, then upload your files into it.' : 'Sign the consent form first, then create a folder.'}
+                  title="No sets yet"
+                  text={canWork ? 'Create a set (e.g. one per person), then upload your files into it.' : 'Sign the consent form first, then create a set.'}
                   action={addButton}
                 />
               </div>
@@ -246,11 +234,11 @@ export default function CollectionWork() {
                     <Link className="dm-folder-card-link" to={folderUrl(p.uniqueId, f.id)} aria-label={`Open folder ${f.name}`} />
                     <div className="dm-folder-card-top">
                       <span className="dm-tile" aria-hidden="true">
-                        <i className={`fa-regular ${f.locked ? 'fa-folder-closed' : f.rules.media.length === 1 ? MEDIA_ICON[f.rules.media[0]] : 'fa-folder-open'}`} />
+                        <i className={`fa-regular ${f.locked ? 'fa-folder-closed' : isPlain(f) && f.parts[0].rules.media.length === 1 ? MEDIA_ICON[f.parts[0].rules.media[0]] : 'fa-folder-open'}`} />
                       </span>
                       <div className="dm-folder-card-title">
                         <h3>{f.name}</h3>
-                        <small>{rulesLine(f.rules)}</small>
+                        <small>{setSummary(f)}</small>
                       </div>
                       {f.own && !f.locked && (
                         <Dropdown
@@ -290,9 +278,11 @@ export default function CollectionWork() {
                       )}
                     </div>
                     <div className="dm-folder-card-progress">
-                      <div className="dm-bar" role="progressbar" aria-valuenow={prog.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${f.name} progress`}>
-                        <span style={{ width: `${prog.pct}%` }} />
-                      </div>
+                      {prog.bar && (
+                        <div className="dm-bar" role="progressbar" aria-valuenow={prog.pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${f.name} progress`}>
+                          <span style={{ width: `${prog.pct}%` }} />
+                        </div>
+                      )}
                       <span>{prog.target ? `${prog.done} of ${prog.target}` : `${prog.done} file${prog.done === 1 ? '' : 's'}`}</span>
                     </div>
                     <div className="dm-folder-card-foot">
@@ -301,7 +291,7 @@ export default function CollectionWork() {
                       {f.counts.accepted > 0 && <span className="dm-count dm-tone-green">{f.counts.accepted} accepted</span>}
                       {f.counts.rejected > 0 && <span className="dm-count dm-tone-red">{f.counts.rejected} to replace</span>}
                       {priceChip(f.price) && (
-                        <span className={`dm-count dm-tone-${priceChip(f.price).tone} dm-price-chip`} title={f.price.paid ? 'Paid for this folder' : 'What you earn when this folder is complete'}>
+                        <span className={`dm-count dm-tone-${priceChip(f.price).tone} dm-price-chip`} title={priceChip(f.price).title || (f.price.paid ? 'Paid for this set' : 'What you earn when this set is complete')}>
                           {priceChip(f.price).text}
                         </span>
                       )}
@@ -331,14 +321,14 @@ export default function CollectionWork() {
       <Modal
         open={Boolean(naming)}
         onClose={busy ? () => {} : () => setNaming(null)}
-        title={naming?.mode === 'rename' ? 'Rename folder' : naming?.label ? `Add ${naming.label}` : 'New folder'}
+        title={naming?.mode === 'rename' ? 'Rename set' : 'New set'}
         footer={
           <>
             <Button variant="cancel" onClick={() => setNaming(null)} disabled={busy}>
               Cancel
             </Button>
             <Button onClick={saveName} loading={busy} disabled={!naming?.name?.trim()}>
-              {naming?.mode === 'rename' ? 'Save' : 'Create folder'}
+              {naming?.mode === 'rename' ? 'Save' : 'Create set'}
             </Button>
           </>
         }
@@ -349,7 +339,7 @@ export default function CollectionWork() {
             if (naming?.name?.trim()) saveName();
           }}
         >
-          <FormField label="Folder name" required error={nameError} hint={naming?.mode === 'create' ? 'e.g. the name of the person in the photos' : undefined}>
+          <FormField label="Set name" required error={nameError} hint={naming?.mode === 'create' ? 'e.g. Set 2, or the name of the person in the photos' : undefined}>
             <Input autoFocus maxLength={100} value={naming?.name || ''} invalid={Boolean(nameError)} onChange={(e) => setNaming((n) => ({ ...n, name: e.target.value }))} />
           </FormField>
         </form>
@@ -357,9 +347,9 @@ export default function CollectionWork() {
 
       <ConfirmDialog
         open={Boolean(deleting)}
-        title="Delete this folder?"
+        title="Delete this set?"
         message={deleting ? `“${deleting.name}” and its ${deleting.counts.total} file${deleting.counts.total === 1 ? '' : 's'} will be deleted. This can’t be undone.` : ''}
-        confirmText="Delete folder"
+        confirmText="Delete set"
         danger
         loading={busy}
         onConfirm={removeFolder}

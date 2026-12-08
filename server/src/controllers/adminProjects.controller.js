@@ -21,6 +21,8 @@ import { PROJECT_STATUSES, QUESTION_TYPES } from '../validators/adminProjects.va
 import { phpData } from './projects.controller.js';
 import { QcTeam } from '../models/QcTeam.js';
 import { reshareProjects } from '../services/qcAssign.js';
+import { setupOf } from './collectionWork.controller.js';
+import { payUnitOf } from '../services/folderPricing.js';
 
 /**
  * Admin → Projects — one list replacing three legacy menus:
@@ -254,7 +256,8 @@ export const show = asyncHandler(async (req, res) => {
       phoneVerification: Number(p.phoneVerification) === 1,
       questions: questions.map((q) => ({ id: String(q._id), question: plainText(q.question), questionType: QUESTION_TYPES.includes(q.questionType) ? q.questionType : 'text' })),
       remarks: remarks.map((r) => ({ id: String(r._id), remark: plainText(r.remark) })),
-      folders: Array.isArray(p.options?.folders) ? p.options.folders : [],
+      folders: Array.isArray(p.options?.folders) ? p.options.folders.map(({ repeatable, maxCopies, ...f }) => f) : [],
+      ...folderSettings(p),
       qcTeamIds: teams.map((t) => String(t._id)),
     },
     testUserOptions: testUsers.map(userOption),
@@ -315,7 +318,22 @@ async function projectFields(body, { workType, media }) {
   };
 }
 
-/** Folders with stable keys (kept from the saved list so user folders stay linked). */
+/** Sets + sub-folders setup (options.setup; setupOf() also reads projects saved before it existed). */
+const modeOptions = (b) => ({
+  payUnit: b.payUnit,
+  setup: {
+    startSets: b.startSets,
+    workerSets: b.workerSets,
+    maxSets: b.workerSets ? b.maxSets : 0,
+    workerSubfolders: b.workerSubfolders,
+    maxSubfolders: b.workerSubfolders ? b.maxSubfolders : 0,
+  },
+});
+
+/** The setup of a saved project, for the form and the project page. */
+const folderSettings = (p) => ({ ...setupOf(p), payUnit: payUnitOf(p) });
+
+/** Parts with stable keys (kept from the saved list so uploaded files stay linked to their part). */
 function withFolderKeys(folders, saved = []) {
   const known = new Set(saved.map((f) => f.key));
   return folders.map((f) => ({ ...f, key: f.key && known.has(f.key) ? f.key : folderKey() }));
@@ -352,7 +370,7 @@ export const create = asyncHandler(async (req, res) => {
     workType: body.workType,
     media: body.media,
     type: legacyTypeFor(body.workType, body.media),
-    options: { folders: withFolderKeys(body.folders) },
+    options: { folders: withFolderKeys(body.folders), ...modeOptions(body) },
     data: { auto_approve_project: body.autoApprove ? '1' : '0' },
   });
   await Promise.all([syncQuestions(p._id, body.questions), syncRemarks(p._id, body.remarks)]);
@@ -378,7 +396,7 @@ export const update = asyncHandler(async (req, res) => {
     p.workType = current.workType;
     p.media = media;
     p.type = legacyTypeFor(current.workType, media);
-    p.options = { ...(p.options || {}), folders: withFolderKeys(body.folders, p.options?.folders) };
+    p.options = { ...(p.options || {}), folders: withFolderKeys(body.folders, p.options?.folders), ...modeOptions(body) };
     p.markModified('options');
   }
   p.markModified('data');

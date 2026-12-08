@@ -1,8 +1,10 @@
+import mongoose from 'mongoose';
 import { Folder, STORE_LIST } from '../models/Collection.js';
 import { ProjectApplication } from '../models/Project.js';
 import { User } from '../models/User.js';
 import { plainText } from '../utils/html.js';
 import { creditEarning, money } from './earnings.js';
+import { OTHER_PART, partsOf, partOfFile, partMatch } from './collectionParts.js';
 
 /**
  * Folder pricing (user decisions 2026-12-08). A folder's price is the most specific one that is set:
@@ -15,6 +17,14 @@ import { creditEarning, money } from './earnings.js';
  * the page said "success"; the commission was hard-coded at 20 %.
  */
 export const PRICE_SOURCE_LABEL = { folder: 'Folder price', worker: 'Worker rate', project: 'Project price' };
+
+/**
+ * What a project pays for (user decisions 2026-12-08, project form "Payment by"): 'set' = each complete set once (above) or
+ * 'file' = each ACCEPTED file, at the price per file of the sub-folder it is in (filePriceOf). Sets never close for payment in
+ * that mode. Admins pay in batches: every accepted, unpaid file of the selected folders, one invoice per worker per payment.
+ * Each paid file keeps paidAt / paidAmount / priceSource / paymentId / invoiceId and can no longer change.
+ */
+export const payUnitOf = (p) => (p.options?.payUnit === 'file' ? 'file' : 'set');
 
 const amountOf = (v) => (v === null || v === undefined || v === '' || !(Number(v) > 0) ? null : money(v));
 
@@ -130,6 +140,181 @@ export async function payFolders(project, folders, admin, nameOf) {
     } catch (err) {
       await Folder.updateOne({ _id: f._id, paidAt: now }, { $set: { status: 'complete' }, $unset: { paidAt: 1, paidBy: 1, paidAmount: 1, priceSource: 1 } });
       skipped.push({ id: String(f._id), name, reason: `Payment failed: ${err.message}` });
+    }
+  }
+  return { paid, skipped, total: money(paid.reduce((s, r) => s + r.amount, 0)) };
+}
+
+// ---------------------------------------------------------------- pay per accepted file
+
+/**
+ * Per-file price of one sub-folder for one worker (user decision 2026-12-08): the sub-folder's own price per file ("Type 1"
+ * $0.50, "Type 2" $2.00) applies to everyone; sub-folders without one (the worker's own, files outside any sub-folder, plain
+ * projects) use the worker's negotiated rate, else the project price.
+ */
+export function filePriceOf(part, userId, project, rates) {
+  const own = amountOf(part?.price);
+  if (own != null) return { amount: own, source: 'folder' };
+  const r = amountOf(rates.get(String(userId))?.rate);
+  if (r != null) return { amount: r, source: 'worker' };
+  const p = amountOf(project.price);
+  return p != null ? { amount: p, source: 'project' } : { amount: null, source: null };
+}
+
+const OWED = { status: 'active', paidAt: { $exists: false } };
+const blankMoney = () => ({ paidFiles: 0, paidAmount: 0, owedFiles: 0, owed: 0, unpriced: 0, parts: [] });
+
+/**
+ * Money of each folder of a per-file project: Map folderId → { paidFiles, paidAmount, owedFiles (accepted, unpaid), owed (their
+ * value), unpriced (owed files with no price anywhere), parts: [{ key, name, price, source, owedFiles, owed }] }.
+ */
+export async function fileMoney(project, folders, rates) {
+  const out = new Map(folders.map((f) => [String(f._id), blankMoney()]));
+  if (!folders.length) return out;
+  const r = rates || (await workerRates(project._id, folders.map((f) => f.userId)));
+  const byId = new Map(folders.map((f) => [String(f._id), f]));
+  const rows = await Promise.all(
+    STORE_LIST.map(({ model }) =>
+      model.aggregate([
+        { $match: { folderId: { $in: folders.map((f) => f._id) }, $or: [{ paidAt: { $exists: true } }, { status: 'active' }] } },
+        { $group: { _id: { f: '$folderId', p: '$part', paid: { $ne: [{ $ifNull: ['$paidAt', null] }, null] } }, n: { $sum: 1 }, amount: { $sum: { $ifNull: ['$paidAmount', 0] } } } },
+      ])
+    )
+  );
+  for (const row of rows.flat()) {
+    const f = byId.get(String(row._id.f));
+    const m = out.get(String(row._id.f));
+    if (row._id.paid) {
+      m.paidFiles += row.n;
+      m.paidAmount = money(m.paidAmount + row.amount);
+      continue;
+    }
+    const parts = partsOf(project, f);
+    const key = partOfFile(row._id.p ? { part: row._id.p } : null, f, parts) || OTHER_PART;
+    const part = parts.find((x) => x.key === key) || null;
+    let pm = m.parts.find((x) => x.key === key);
+    if (!pm) {
+      const price = filePriceOf(part, f.userId, project, r);
+      pm = { key, name: part ? (part.implicit ? 'Files' : plainText(part.name)) : 'Other files', price: price.amount, source: price.source, owedFiles: 0, owed: 0 };
+      m.parts.push(pm);
+    }
+    pm.owedFiles += row.n;
+    m.owedFiles += row.n;
+    if (pm.price == null) m.unpriced += row.n;
+    else {
+      pm.owed = money(pm.owedFiles * pm.price);
+      m.owed = money(m.owed + row.n * pm.price);
+    }
+  }
+  return out;
+}
+
+/** Folders grouped by worker: Map userId → folders. */
+const byWorker = (folders) => {
+  const m = new Map();
+  for (const f of folders) m.set(String(f.userId), [...(m.get(String(f.userId)) || []), f]);
+  return m;
+};
+
+/** "10 × $0.50 Type 1 + 4 × $2.00 Type 2" per worker, from fileMoney entries. */
+function breakdown(list, moneyMap) {
+  const parts = new Map();
+  for (const f of list) {
+    for (const x of moneyMap.get(String(f._id)).parts) {
+      if (x.price == null) continue;
+      const k = `${x.name}|${x.price}`;
+      const b = parts.get(k) || { name: x.name, price: x.price, files: 0 };
+      b.files += x.owedFiles;
+      parts.set(k, b);
+    }
+  }
+  return [...parts.values()];
+}
+
+/** Pay dialog rows for a per-file project: one row per worker — accepted unpaid files × their folder's price. */
+export async function previewFilePayment(project, folders) {
+  const groups = byWorker(folders);
+  const rates = await workerRates(project._id, [...groups.keys()]);
+  const m = await fileMoney(project, folders, rates);
+  const users = new Map((await User.find({ _id: { $in: [...groups.keys()] } }, { name: 1, email: 1 }).lean()).map((u) => [String(u._id), u]));
+  const rows = [...groups.entries()].map(([userId, list]) => {
+    const sum = list.reduce((t, f) => {
+      const x = m.get(String(f._id));
+      return { files: t.files + x.owedFiles - x.unpriced, owed: money(t.owed + x.owed), unpriced: t.unpriced + x.unpriced };
+    }, { files: 0, owed: 0, unpriced: 0 });
+    const u = users.get(userId);
+    return {
+      id: userId,
+      name: `${sum.files} accepted file${sum.files === 1 ? '' : 's'}`,
+      worker: u ? { id: userId, name: plainText(u.name || ''), email: u.email } : null,
+      files: sum.files,
+      unpriced: sum.unpriced,
+      parts: breakdown(list, m),
+      amount: sum.files ? sum.owed : null,
+      blocked: sum.files ? null : sum.unpriced ? 'No price set' : 'Nothing accepted to pay',
+    };
+  });
+  const payable = rows.filter((r) => !r.blocked);
+  return { unit: 'file', rows, payable: payable.length, files: payable.reduce((s, r) => s + r.files, 0), total: money(payable.reduce((s, r) => s + r.amount, 0)) };
+}
+
+/**
+ * Pays every accepted, unpaid file of these folders, per worker, each at its sub-folder's price: files are claimed first
+ * (paidAt set only where missing, so two clicks at once can't pay a file twice), then ONE invoice + balance + referral
+ * commission per worker; if crediting fails the claim is undone. Files with no price stay owed.
+ * Returns { paid: [{ id, userId, name, files, amount }], skipped, total }.
+ */
+export async function payFiles(project, folders, admin) {
+  const groups = byWorker(folders);
+  const rates = await workerRates(project._id, [...groups.keys()]);
+  const paid = [];
+  const skipped = [];
+  for (const [userId, list] of groups) {
+    const user = await User.findById(userId).lean();
+    const label = plainText(user?.name || 'Deleted user');
+    const paymentId = new mongoose.Types.ObjectId();
+    const now = new Date();
+    let files = 0;
+    let amount = 0;
+    let unpriced = false;
+    for (const f of list) {
+      const parts = partsOf(project, f);
+      for (const key of [...parts.map((x) => x.key), OTHER_PART]) {
+        const part = parts.find((x) => x.key === key) || null;
+        const price = filePriceOf(part, userId, project, rates);
+        const match = { folderId: f._id, ...partMatch(key, f, parts), ...OWED };
+        if (price.amount == null) {
+          if ((await Promise.all(STORE_LIST.map(({ model }) => model.countDocuments(match)))).some(Boolean)) unpriced = true;
+          continue;
+        }
+        const res = await Promise.all(
+          STORE_LIST.map(({ model }) => model.collection.updateMany(match, { $set: { paidAt: now, paidBy: admin._id, paidAmount: price.amount, priceSource: price.source, paymentId } }))
+        );
+        const n = res.reduce((s, x) => s + x.modifiedCount, 0);
+        files += n;
+        amount = money(amount + n * price.amount);
+      }
+    }
+    if (!files) {
+      skipped.push({ id: userId, name: label, reason: unpriced ? 'No price set' : 'Nothing accepted to pay' });
+      continue;
+    }
+    try {
+      if (!user) throw new Error('Worker not found');
+      const referrer = user.referredBy ? await User.findById(user.referredBy).lean() : null;
+      const invoice = await creditEarning({
+        user,
+        projectName: `${plainText(project.name)} — ${files} file${files === 1 ? '' : 's'}`,
+        acceptedData: files,
+        rejectedData: 0,
+        earning: amount,
+        referrer,
+      });
+      await Promise.all(STORE_LIST.map(({ model }) => model.collection.updateMany({ paymentId }, { $set: { invoiceId: invoice._id } })));
+      paid.push({ id: userId, userId, name: label, files, amount });
+    } catch (err) {
+      await Promise.all(STORE_LIST.map(({ model }) => model.collection.updateMany({ paymentId }, { $unset: { paidAt: 1, paidBy: 1, paidAmount: 1, priceSource: 1, paymentId: 1 } })));
+      skipped.push({ id: userId, name: label, reason: `Payment failed: ${err.message}` });
     }
   }
   return { paid, skipped, total: money(paid.reduce((s, r) => s + r.amount, 0)) };

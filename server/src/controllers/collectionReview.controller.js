@@ -6,10 +6,10 @@ import { workTypeOf, workTypeLabel } from '../data/workTypes.js';
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { plainText } from '../utils/html.js';
 import { tableQuery } from '../utils/tableQuery.js';
-import { templatesOf, folderView, fileView, countFiles, mediaLabel } from './collectionWork.controller.js';
+import { partsOf, partMatch, folderView, fileView, countFiles, mediaLabel } from './collectionWork.controller.js';
 import { QcTeam } from '../models/QcTeam.js';
 import { countWaiting, eligibleMembers, shareOutProject } from '../services/qcAssign.js';
-import { priceFolders, priceView } from '../services/folderPricing.js';
+import { priceFolders, priceView, payUnitOf, fileMoney } from '../services/folderPricing.js';
 
 /**
  * Collection review — admin (/api/admin/work/collection/:projectId/…) and QC (/api/qc/collection/:projectId/…).
@@ -69,7 +69,7 @@ async function countByUser(folderIds) {
 }
 
 function projectHead(p) {
-  return { id: String(p._id), uniqueId: p.uniqueId, name: plainText(p.name), typeLabel: workTypeLabel(p), status: p.status, price: Number(p.price) || 0, media: p.media.map((m) => ({ value: m, label: mediaLabel(m) })) };
+  return { id: String(p._id), uniqueId: p.uniqueId, name: plainText(p.name), typeLabel: workTypeLabel(p), status: p.status, payUnit: payUnitOf(p), price: Number(p.price) || 0, media: p.media.map((m) => ({ value: m, label: mediaLabel(m) })) };
 }
 
 // GET …/:projectId — project, totals, folder states, QC users (admin) — the review home
@@ -139,14 +139,17 @@ export const contributors = asyncHandler(async (req, res) => {
 
 async function folderRows(req, p, filter) {
   const folders = await Folder.find({ ...folderScope(req, p), ...filter }).sort({ createdAt: 1, _id: 1 }).lean();
-  const templates = templatesOf(p);
   const counts = await countFiles(folders.map((f) => f._id));
   const qcIds = [...new Set(folders.map((f) => f.qualityAssuranceId).filter(Boolean).map(String))];
   const qc = new Map((await User.find({ _id: { $in: qcIds } }, { name: 1, email: 1 }).lean()).map((u) => [String(u._id), userCard(u)]));
-  const prices = req.scope === 'admin' ? await priceFolders(p, folders) : null; // QC never sees prices
+  // QC never sees prices; per-file projects show paid / owed files instead of one folder price
+  const perFile = payUnitOf(p) === 'file';
+  const prices = req.scope === 'admin' && !perFile ? await priceFolders(p, folders) : null;
+  const owed = req.scope === 'admin' && perFile ? await fileMoney(p, folders) : null;
   return folders.map((f) => ({
-    ...folderView(f, templates, p, counts),
+    ...folderView(f, p, counts),
     ...(prices ? { price: { ...priceView(f, prices.get(String(f._id))), own: f.price ?? null, ownNote: f.priceNote || '' } } : {}),
+    ...(owed ? { price: { unit: 'file', ...owed.get(String(f._id)) } } : {}),
     qc: f.qualityAssuranceId ? qc.get(String(f.qualityAssuranceId)) || null : null,
     userId: String(f.userId),
     paid: f.status === 'paid',
@@ -175,14 +178,17 @@ export const folderList = asyncHandler(async (req, res) => {
   res.json({ project: projectHead(p), folders: rows });
 });
 
-// GET …/:projectId/folders/:folderId/files?status=review|all|accepted|rejected|discarded&page — the review workspace
+// GET …/:projectId/folders/:folderId/files?part=<key>|_other&status=review|all|accepted|rejected|discarded&page — the review workspace
 export const folderFiles = asyncHandler(async (req, res) => {
   const p = await loadProject(req);
   const f = await scopedFolder(req, p);
   const STATUS = { review: 'Pending', accepted: 'active', rejected: 'inactive', discarded: 'discard' };
   const status = STATUS[req.query.status] || null;
   const page = Math.max(1, Math.min(10000, parseInt(req.query.page, 10) || 1));
-  const match = { folderId: f._id, ...(status ? { status } : {}) };
+  const parts = partsOf(p, f);
+  const inPart = req.query.part ? partMatch(String(req.query.part), f, parts) : {};
+  if (!inPart) throw new ApiError(404, 'This folder has no such part.');
+  const match = { folderId: f._id, ...(status ? { status } : {}), ...inPart };
   const [first, ...rest] = STORE_LIST;
   const rows = await first.model.aggregate([
     { $match: match },
@@ -206,7 +212,7 @@ export const folderFiles = asyncHandler(async (req, res) => {
     remarks,
     canReview,
     files: rows.slice(0, PAGE).map((r) => {
-      const v = fileView(r, STORE_LIST.find((s) => s.collection === r._store), f, remarkMap);
+      const v = fileView(r, STORE_LIST.find((s) => s.collection === r._store), f, remarkMap, parts);
       return { ...v, canDelete: false, canReplace: false, reviewedBy: r.reviewedBy ? reviewers.get(String(r.reviewedBy)) || null : null };
     }),
     page,
@@ -266,9 +272,12 @@ export const reviewFile = asyncHandler(async (req, res) => {
   const p = await loadProject(req);
   const { doc, store, folder } = await findFileInScope(req, p);
   assertReviewable(folder);
+  if (doc.paidAt) throw new ApiError(422, 'This file has been paid, so its decision can’t change.');
   if (req.scope === 'qc' && folder.status === 'complete') throw new ApiError(422, 'This folder is complete. Ask an admin to reopen it.');
   const d = await decisionUpdate(p, req.body);
-  await store.model.collection.updateOne({ _id: doc._id }, reviewSet(d, req.user));
+  // paidAt in the filter: a payment that lands between the check and here wins
+  const r = await store.model.collection.updateOne({ _id: doc._id, paidAt: { $exists: false } }, reviewSet(d, req.user));
+  if (!r.matchedCount) throw new ApiError(422, 'This file has just been paid, so its decision can’t change.');
   if (folder.status === 'complete' && d.status === 'Pending') await Folder.updateOne({ _id: folder._id }, { $set: { status: folder.qualityAssuranceId ? 'In QC' : 'in_progress' } });
   res.json({ message: 'Saved.', status: d.status });
 });

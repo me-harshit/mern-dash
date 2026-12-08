@@ -7,6 +7,7 @@ import { apiErrorMessages, Avatar, Card, DataTable, EmptyState, formatDateTime, 
 import ProjectActions from './ProjectActions.jsx';
 import ApplicationReview from '../users/ApplicationReview.jsx';
 import WorkerRates from './WorkerRates.jsx';
+import { usd } from '../../account/work/collection/collectionUtils.js';
 
 /**
  * /admin/projects/:id — the project page (opened from the project name in All Projects): details, the documents and
@@ -155,20 +156,35 @@ export default function ProjectShow() {
                 )}
               </Card>
               {p.workType === 'collection' && (
-                <Card title={`Folders (${p.folders.length})`}>
+                <Card title="Folders">
+                  <ul className="dm-plain-list mb-3">
+                    <li>
+                      {p.startSets ? `Each worker starts with ${p.startSets} set${p.startSets === 1 ? '' : 's'}` : 'Workers create their own sets'}
+                      <small className="dm-muted d-block">
+                        {p.workerSets ? `Workers can create more${p.maxSets ? `, up to ${p.maxSets} in total` : ''}` : 'Workers can’t create more sets'} ·{' '}
+                        {p.payUnit === 'file' ? 'paid per accepted file' : 'paid per set'}
+                      </small>
+                    </li>
+                    <li>
+                      {p.workerSubfolders ? 'Workers can add their own sub-folders' : 'Sub-folders are fixed'}
+                      {p.workerSubfolders && p.maxSubfolders > 0 && <small className="dm-muted d-block">Up to {p.maxSubfolders} per set</small>}
+                    </li>
+                  </ul>
+                  <h4 className="dm-form-subtitle fs-14">Sub-folders in every set ({p.folders.length})</h4>
                   {p.folders.length ? (
                     <ul className="dm-plain-list">
                       {p.folders.map((f) => (
                         <li key={f.key}>
                           {f.name}
                           <small className="dm-muted d-block">
-                            {f.media.join(' + ')} · {f.minFiles || 0}–{f.maxFiles || '∞'} files{f.repeatable ? ' · workers add copies' : ''}
+                            {f.media.join(' + ')} · {f.minFiles || 0}–{f.maxFiles || '∞'} files
+                            {p.payUnit === 'file' && ` · ${f.price != null ? usd(f.price) : 'project price'} per file`}
                           </small>
                         </li>
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-muted mb-0">Workers make their own folders (legacy behaviour).</p>
+                    <p className="text-muted mb-0">None: each set is a plain folder of files.</p>
                   )}
                 </Card>
               )}
