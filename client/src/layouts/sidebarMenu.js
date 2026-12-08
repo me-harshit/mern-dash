@@ -27,13 +27,13 @@ export const ADMIN_MENU = [
     ],
   },
   {
-    // one area for the legacy "Project", "Add Projects" and "Projects Report Data" menus
+    // one area for the legacy "Project", "Add Projects" and "Projects Report Data" menus;
+    // Create Project is the button on All Projects (the form keeps All Projects highlighted)
     key: 'admin-projects',
     icon: 'fa-regular fa-diagram-project',
     label: 'Projects',
     children: [
-      { to: '/admin/projects', label: 'All Projects', built: true, match: /^\/admin\/(projects\/?$|projects\/[a-f\d]{24}(\/(?!report)|$)|project-instruction|work\/)/ },
-      { to: '/admin/projects/new', label: 'Create Project', built: true },
+      { to: '/admin/projects', label: 'All Projects', built: true, match: /^\/admin\/(projects\/?$|projects\/new|projects\/[a-f\d]{24}(\/(?!report)|$)|project-instruction|work\/)/ },
       // legacy "Projects Report Data"; a project's own report keeps it highlighted
       { to: '/admin/projects/report', label: 'Project Report', built: true, match: /^\/admin\/(projects\/report|projects\/[a-f\d]{24}\/report|project-report-data)/ },
     ],
