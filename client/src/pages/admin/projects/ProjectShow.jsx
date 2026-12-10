@@ -84,6 +84,11 @@ export default function ProjectShow() {
               <Link to={`/admin/projects/${m.id}/report`}>
                 <i className="fa-regular fa-chart-column mr-1" /> Report
               </Link>
+              {p.workType === 'read-aloud' && (
+                <Link to={`/admin/projects/${m.id}/prompts`}>
+                  <i className="fa-regular fa-list-ol mr-1" /> Prompts
+                </Link>
+              )}
               {p.workType === 'collection' && m.folders > 0 && (
                 <Link to={`/admin/work/collection/${m.uniqueId || m.id}`}>
                   <i className="fa-regular fa-list-check mr-1" /> Review uploads ({m.folders} folders)
@@ -155,6 +160,31 @@ export default function ProjectShow() {
                   <p className="text-muted mb-0">None.</p>
                 )}
               </Card>
+              {p.workType === 'read-aloud' && (
+                <Card title="Read Aloud">
+                  <ul className="dm-plain-list mb-0">
+                    <li>
+                      {p.promptMode === 'script' ? 'Same script for everyone' : `Pool split into batches of ${p.batchSize}`}
+                      <small className="dm-muted d-block">
+                        {p.promptMode === 'script' ? 'Every worker records every prompt' : p.maxBatches ? `At most ${p.maxBatches} batches per worker` : 'No limit on batches per worker'}
+                      </small>
+                    </li>
+                    <li>
+                      Mono WAV at {(p.sampleRate / 1000).toLocaleString('en-US')} kHz
+                      <small className="dm-muted d-block">
+                        {p.minSeconds ? `At least ${p.minSeconds} s` : 'No minimum length'} · {p.maxSeconds ? `at most ${p.maxSeconds} s` : 'no maximum length'}
+                      </small>
+                    </li>
+                    <li>
+                      {p.price ? `${usd(p.price)} per accepted ${p.payUnit === 'hour' ? 'hour' : 'minute'}` : 'No price set'}
+                      <small className="dm-muted d-block">Paid for accepted audio time</small>
+                    </li>
+                  </ul>
+                  <Link className="btn btn-light btn-sm mt-3" to={`/admin/projects/${m.id}/prompts`}>
+                    <i className="fa-regular fa-list-ol mr-1" /> Manage prompts
+                  </Link>
+                </Card>
+              )}
               {p.workType === 'collection' && (
                 <Card title="Folders">
                   <ul className="dm-plain-list mb-3">

@@ -11,11 +11,12 @@ import * as users from '../controllers/adminUsers.controller.js';
 import * as permissions from '../controllers/adminPermissions.controller.js';
 import * as support from '../controllers/adminSupport.controller.js';
 import * as projects from '../controllers/adminProjects.controller.js';
+import * as prompts from '../controllers/adminPrompts.controller.js';
 import * as finance from '../controllers/adminFinance.controller.js';
 import * as qcTeams from '../controllers/adminQcTeams.controller.js';
 import * as reports from '../controllers/adminReports.controller.js';
 import { qcTeamSchema } from '../validators/adminQc.validators.js';
-import { invoiceCsvUpload } from '../config/uploads.js';
+import { invoiceCsvUpload, promptCsvUpload } from '../config/uploads.js';
 import { projectSchema } from '../validators/adminProjects.validators.js';
 import { supportResponseSchema, supportDeleteSchema, payoutUpdateSchema, referralSettingsSchema } from '../validators/adminFinance.validators.js';
 import {
@@ -69,6 +70,14 @@ router.get('/projects/:id', projects.show);
 router.put('/projects/:id', validate(projectSchema), projects.update);
 router.post('/projects/:id/status', projects.setStatus);
 router.delete('/projects/:id', projects.remove);
+// Read Aloud prompts (controllers/adminPrompts.controller.js)
+router.get('/projects/:id/prompts', prompts.list);
+router.get('/projects/:id/prompts/summary', prompts.summary);
+router.post('/projects/:id/prompts/preview', promptCsvUpload, prompts.preview);
+router.post('/projects/:id/prompts/import', promptCsvUpload, prompts.importPrompts);
+router.post('/projects/:id/prompts/images', prompts.uploadImage);
+router.patch('/projects/:id/prompts/:promptId', prompts.updatePrompt);
+router.delete('/projects/:id/prompts', prompts.removePrompts);
 
 // Projects → Report (legacy Projects Report Data + folder report)
 router.get('/reports/projects', reports.projects);

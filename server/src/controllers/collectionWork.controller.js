@@ -498,7 +498,7 @@ export const submissions = asyncHandler(async (req, res) => {
 });
 
 /** Runs multer for one file with this folder's size limit (written to server/storage/tmp). */
-function receiveFile(req, res, maxBytes) {
+export function receiveFile(req, res, maxBytes) {
   const upload = multer({
     storage: multer.diskStorage({ destination: TMP_ROOT, filename: (r, file, cb) => cb(null, `${Date.now()}_${crypto.randomBytes(8).toString('hex')}`) }),
     limits: { fileSize: maxBytes, files: 1, fields: 5 },

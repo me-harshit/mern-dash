@@ -24,6 +24,7 @@ import {
 } from '../../../components/ui/index.js';
 import { useAuth } from '../../../context/AuthContext.jsx';
 import FolderEditor, { SetSetup } from './FolderEditor.jsx';
+import ReadAloudSetup from './ReadAloudSetup.jsx';
 
 /**
  * /admin/projects/new and /admin/projects/:id/edit — legacy admin/project-instruction create + edit (one long form).
@@ -31,7 +32,7 @@ import FolderEditor, { SetSetup } from './FolderEditor.jsx';
  * Fixed: editing no longer changes the project's unique id (legacy made a new one on every save, breaking shared links);
  * question and rejection-reason edits are saved (legacy ignored them).
  * Dropped from the form: "Email" / "Phone Number" notification lists (never used by legacy), video size (unused),
- * audio kHz (Read Aloud module). Saved values stay on the project.
+ * Saved values stay on the project. Legacy audio kHz is now the Read Aloud sample rate (Work settings).
  */
 const EMPTY = {
   workType: 'collection',
@@ -58,6 +59,13 @@ const EMPTY = {
   maxSets: 0,
   workerSubfolders: false,
   maxSubfolders: 0,
+  // Read Aloud
+  promptMode: 'pool',
+  batchSize: 250,
+  maxBatches: 0,
+  sampleRate: 44100,
+  minSeconds: 1,
+  maxSeconds: 0,
   qcTeamIds: [],
 };
 
@@ -67,7 +75,7 @@ const STEPS = [
   { key: 'audience', label: 'Who can apply', fields: ['allCountries', 'countries', 'testUsers', 'assessmentId'] },
   { key: 'terms', label: 'Terms and consent', fields: ['termAndCondition', 'consentForm'] },
   { key: 'registration', label: 'Registration', fields: ['questions', 'remarks'] },
-  { key: 'work', label: 'Work settings', fields: ['price', 'folders', 'payUnit', 'startSets', 'workerSets', 'maxSets', 'workerSubfolders', 'maxSubfolders'] },
+  { key: 'work', label: 'Work settings', fields: ['price', 'folders', 'payUnit', 'startSets', 'workerSets', 'maxSets', 'workerSubfolders', 'maxSubfolders', 'promptMode', 'batchSize', 'maxBatches', 'sampleRate', 'minSeconds', 'maxSeconds'] },
   { key: 'qc', label: 'Quality check', fields: ['qcTeamIds'] },
 ];
 const stepOfField = (field) => STEPS.findIndex((s) => s.fields.some((f) => field === f || field.startsWith(`${f}.`)));
@@ -219,7 +227,7 @@ export default function ProjectForm() {
     form.status === 'test' ? form.testUsers.length > 0 : form.allCountries || form.countries.length > 0,
     plainLength(form.termAndCondition) > 0,
     form.questions.length > 0 || form.remarks.length > 0,
-    !moduleBuilt || form.startSets > 0 || form.workerSets,
+    !moduleBuilt || form.workType === 'read-aloud' || form.startSets > 0 || form.workerSets,
     form.qcTeamIds.length > 0,
   ];
   const errorSteps = new Set(Object.keys(errors).map(stepOfField).filter((i) => i >= 0));
@@ -368,7 +376,7 @@ export default function ProjectForm() {
                 value={form.workType}
                 onChange={(v) => {
                   const w = workTypes.find((x) => x.value === v);
-                  set({ workType: v, media: form.media.filter((m) => w.media.includes(m)).slice(0, w.maxMedia) });
+                  set({ workType: v, media: form.media.filter((m) => w.media.includes(m)).slice(0, w.maxMedia), payUnit: v === 'read-aloud' ? 'minute' : 'set' });
                 }}
                 options={workTypes.map((w) => ({ value: w.value, label: w.label }))}
                 meta={Object.fromEntries(
@@ -495,7 +503,9 @@ export default function ProjectForm() {
           </Card>
 
           <Card title="Work settings" hidden={step !== 5}>
-            {moduleBuilt ? (
+            {form.workType === 'read-aloud' ? (
+              <ReadAloudSetup form={form} set={set} errors={errors} limits={options.readAloud} locked={Boolean(editing && meta?.folders)} />
+            ) : moduleBuilt ? (
               <>
                 <SetSetup form={form} set={set} errors={errors} />
                 <h3 className="dm-form-subtitle mt-4">Sub-folders in every set</h3>

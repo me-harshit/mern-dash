@@ -83,6 +83,8 @@ const fileSchema = (collection) => {
   const s = new mongoose.Schema(fileFields, opts(collection));
   s.index({ folderId: 1, status: 1, createdAt: -1 });
   s.index({ userId: 1, createdAt: -1 });
+  // Read Aloud image prompts (models/ReadAloud.js): the project's bank rows
+  if (collection === 'images') s.index({ projectId: 1, prompt: 1, folderId: 1 }, { partialFilterExpression: { prompt: true } });
   return s;
 };
 

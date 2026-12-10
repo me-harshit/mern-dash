@@ -49,6 +49,7 @@ import AdminSupportList from './pages/admin/support/SupportList.jsx';
 import AdminProjectList from './pages/admin/projects/ProjectList.jsx';
 import AdminProjectForm from './pages/admin/projects/ProjectForm.jsx';
 import AdminProjectShow from './pages/admin/projects/ProjectShow.jsx';
+import AdminPrompts from './pages/admin/projects/Prompts.jsx';
 import AdminQcTeamList from './pages/admin/qc/QcTeamList.jsx';
 import AdminProjectReport from './pages/admin/reports/ProjectReport.jsx';
 import AdminProjectReportDetail from './pages/admin/reports/ProjectReportDetail.jsx';
@@ -169,6 +170,7 @@ export default function App() {
         <Route path="projects/report" element={<AdminProjectReport />} />
         <Route path="projects/:id/report" element={<AdminProjectReportDetail />} />
         <Route path="projects/:id/edit" element={<AdminProjectForm key="edit" />} />
+        <Route path="projects/:id/prompts" element={<AdminPrompts />} />
         <Route path="projects/:id" element={<AdminProjectShow />} />
         {/* QC Management */}
         <Route path="qc-teams" element={<AdminQcTeamList />} />

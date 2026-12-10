@@ -1709,3 +1709,8 @@ ul.dm-plain-list { list-style: none; padding-left: 0; }
 .dm-subfolder-info { border-top: 1px solid var(--dm-line); padding-top: 12px; }
 .dm-subfolder-info .dm-folder-instructions { margin-bottom: 6px; }
 .dm-subfolder-tools { display: flex; gap: 16px; }
+
+/* Read Aloud prompts (admin) */
+.dm-prompt-text { display: block; max-width: 640px; white-space: normal; line-height: 1.45; color: var(--dm-ink); }
+.dm-prompt-thumb { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid var(--dm-line); background: var(--dm-surface-2); }
+.dm-plain-list.dm-import-issues { max-height: 180px; overflow: auto; padding: 8px 12px; border-radius: 10px; background: var(--dm-surface-2); border: 1px solid var(--dm-line); }

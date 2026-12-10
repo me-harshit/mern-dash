@@ -71,3 +71,15 @@ export const invoiceCsvUpload = multer({
     cb(err);
   },
 }).single('csv');
+
+// Admin → Read Aloud prompts: a CSV of prompts (name,text), parsed in memory, never saved. Big scripts: up to 10 MB.
+export const promptCsvUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+  fileFilter: (req, file, cb) => {
+    if (/\.(csv|txt)$/i.test(file.originalname)) return cb(null, true);
+    const err = new multer.MulterError('LIMIT_UNEXPECTED_FILE', 'prompts');
+    err.message = 'Choose a .csv (or .txt) file.';
+    cb(err);
+  },
+}).single('prompts');

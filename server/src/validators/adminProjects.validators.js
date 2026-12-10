@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { COUNTRIES } from '../data/countries.js';
-import { COLLECTION_LIMITS, MEDIA_VALUES, WORK_TYPE_VALUES } from '../data/workTypes.js';
+import { COLLECTION_LIMITS, MEDIA_VALUES, READ_ALOUD, WORK_TYPE_VALUES } from '../data/workTypes.js';
 
 /**
  * Admin → Projects create / edit (legacy AddProjectInstructionRequest only required name, status and type).
@@ -71,16 +71,27 @@ export const projectSchema = z
     qcTeamIds: z.array(objectId).max(20, 'Choose at most 20 teams.').default([]),
     // sets (root folders, reviewed and paid as a whole) and the sub-folders in each — see collectionWork setupOf()
     folders: z.array(folder).max(COLLECTION_LIMITS.maxFolders, `At most ${COLLECTION_LIMITS.maxFolders} sub-folders.`).default([]),
-    payUnit: z.enum(['set', 'file'], { errorMap: () => ({ message: 'Choose how workers are paid.' }) }).default('set'),
+    // Collection: per set | per file; Read Aloud: per accepted minute | hour of audio (checked per work type below)
+    payUnit: z.enum(['set', 'file', 'minute', 'hour'], { errorMap: () => ({ message: 'Choose how workers are paid.' }) }).optional(),
     startSets: int(0, 20, 'Sets each worker starts with').default(1),
     workerSets: z.boolean().default(false),
     maxSets: int(0, 1000, 'Sets per worker').default(0),
     workerSubfolders: z.boolean().default(false),
     maxSubfolders: int(0, COLLECTION_LIMITS.maxFolders, 'Sub-folders per set').default(0),
+    // Read Aloud (services/readAloudSettings.js)
+    promptMode: z.enum(['script', 'pool'], { errorMap: () => ({ message: 'Choose how prompts are given out.' }) }).default('pool'),
+    batchSize: int(1, READ_ALOUD.maxBatchSize, 'Prompts per batch').default(READ_ALOUD.defaultBatchSize),
+    maxBatches: int(0, 1000, 'Batches per worker').default(0),
+    sampleRate: z.coerce.number().refine((v) => READ_ALOUD.sampleRates.includes(v), 'Choose a sample rate.').default(READ_ALOUD.defaultSampleRate),
+    minSeconds: int(0, READ_ALOUD.maxSeconds, 'Shortest recording').default(1),
+    maxSeconds: int(0, READ_ALOUD.maxSeconds, 'Longest recording').default(0),
   })
   .superRefine((d, ctx) => {
     if (!d.allCountries && !d.countries.length) ctx.addIssue({ code: 'custom', path: ['countries'], message: 'Choose at least one country, or allow all countries.' });
     if (new Set(d.media).size !== d.media.length) ctx.addIssue({ code: 'custom', path: ['media'], message: 'Each media can be chosen once.' });
+    const units = d.workType === 'read-aloud' ? ['minute', 'hour'] : ['set', 'file'];
+    if (d.payUnit !== undefined && !units.includes(d.payUnit)) ctx.addIssue({ code: 'custom', path: ['payUnit'], message: 'Choose how workers are paid.' });
+    if (d.workType === 'read-aloud' && d.maxSeconds && d.minSeconds > d.maxSeconds) ctx.addIssue({ code: 'custom', path: ['minSeconds'], message: 'The shortest length can’t be more than the longest.' });
     if (d.workType === 'collection') {
       if (!d.startSets && !d.workerSets) ctx.addIssue({ code: 'custom', path: ['startSets'], message: 'Give workers at least one set, or let them create their own.' });
       if (d.workerSets && d.maxSets && d.maxSets < d.startSets) ctx.addIssue({ code: 'custom', path: ['maxSets'], message: 'The limit can’t be lower than the sets they start with.' });
@@ -93,4 +104,5 @@ export const projectSchema = z
       names.add(n);
       if (f.minFiles > f.maxFiles) ctx.addIssue({ code: 'custom', path: ['folders', i, 'minFiles'], message: 'The minimum can’t be more than the maximum.' });
     });
-  });
+  })
+  .transform((d) => ({ ...d, payUnit: d.payUnit ?? (d.workType === 'read-aloud' ? 'minute' : 'set') }));

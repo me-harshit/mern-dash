@@ -17,7 +17,7 @@ export const MEDIA = [
 
 export const WORK_TYPES = [
   { value: 'collection', label: 'Collection', description: 'Workers upload their own files into folders', icon: 'fa-folder-arrow-up', media: ['image', 'audio', 'video', 'document'], maxMedia: 2, built: true },
-  { value: 'read-aloud', label: 'Read Aloud', description: 'Workers record audio in the browser from a text or image prompt', icon: 'fa-microphone-lines', media: ['text', 'image'], maxMedia: 1 },
+  { value: 'read-aloud', label: 'Read Aloud', description: 'Workers record audio in the browser from a text or image prompt', icon: 'fa-microphone-lines', media: ['text', 'image'], maxMedia: 1, built: true },
   { value: 'transcription', label: 'Transcription', description: 'Workers listen, then write what was said', icon: 'fa-keyboard', media: ['audio', 'video'], maxMedia: 1 },
   { value: 'translation', label: 'Translation', description: 'Workers rewrite a text in another language', icon: 'fa-language', media: ['text'], maxMedia: 1 },
   { value: 'annotation', label: 'Annotation', description: 'Workers answer tasks about data', icon: 'fa-draw-square', media: ['text', 'image', 'audio', 'video', 'document'], maxMedia: 1 },
@@ -98,5 +98,21 @@ export function workTypeFilter(workType, media) {
  */
 export const COLLECTION_LIMITS = { maxFolders: 50, maxFiles: 10000, maxSizeMb: 2048, defaultSizeMb: { image: 20, audio: 100, video: 500, document: 25 } };
 
+/**
+ * Read Aloud (user decisions 2026-12-10): prompts come as one SCRIPT every worker records, or a POOL cut into batches the
+ * workers take (one open batch at a time); recordings are mono WAV at the project's sample rate (legacy audioKHZ: 16000 / 18000
+ * / 44100, default 44100); pay = accepted audio time, per minute or per hour.
+ */
+export const READ_ALOUD = {
+  sampleRates: [16000, 18000, 22050, 44100, 48000],
+  defaultSampleRate: 44100,
+  maxBatchSize: 1000,
+  defaultBatchSize: 250,
+  maxSeconds: 1800,
+  maxPromptChars: 5000,
+  maxImportRows: 50000,
+  maxImageMb: 20,
+};
+
 /** For the client (served by /api/admin/projects/options). */
-export const workTypeOptions = () => ({ workTypes: WORK_TYPES, media: MEDIA, collectionLimits: COLLECTION_LIMITS });
+export const workTypeOptions = () => ({ workTypes: WORK_TYPES, media: MEDIA, collectionLimits: COLLECTION_LIMITS, readAloud: READ_ALOUD });
