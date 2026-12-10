@@ -5,6 +5,8 @@ import { Project, ProjectApplication, ProjectQuestion, ProjectRegistrationAnswer
 import { Notification, GENERAL_NOTIFICATION } from '../models/Notification.js';
 import { approve, CONTRACT_HTML } from './projects.controller.js';
 import { withRevoke } from '../utils/projectPermissions.js';
+import { releaseParticipant } from '../services/speechPool.js';
+import { workTypeOf } from '../data/workTypes.js';
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
 import { tableQuery } from '../utils/tableQuery.js';
 import { plainText } from '../utils/html.js';
@@ -138,6 +140,8 @@ export const rejectRequest = asyncHandler(async (req, res) => {
   if (/^failed$/i.test(a.status)) return res.json({ message: 'This request was already declined.', status: 'Failed' });
   const revoked = withRevoke(user.projectPermission, project);
   if (revoked) await User.updateOne({ _id: user._id }, { $set: { projectPermission: revoked } });
+  // Speech: unrecorded prompts the participant held go back to the pool
+  if (workTypeOf(project).workType === 'speech') await releaseParticipant(project, user._id);
   await ProjectApplication.updateOne({ _id: a._id }, { $set: { status: 'Failed', readAt: new Date(), rejectReason: reason, rejectedBy: req.user._id } });
   const name = plainText(project.name);
   await Notification.create({

@@ -17,7 +17,7 @@ export const MEDIA = [
 
 export const WORK_TYPES = [
   { value: 'collection', label: 'Collection', description: 'Workers upload their own files into folders', icon: 'fa-folder-arrow-up', media: ['image', 'audio', 'video', 'document'], maxMedia: 2, built: true },
-  { value: 'read-aloud', label: 'Read Aloud', description: 'Workers record audio in the browser from a text or image prompt', icon: 'fa-microphone-lines', media: ['text', 'image'], maxMedia: 1, built: true },
+  { value: 'speech', label: 'Speech', description: 'Participants record audio in the browser from a text or image prompt', icon: 'fa-microphone-lines', media: ['text', 'image'], maxMedia: 1, built: true },
   { value: 'transcription', label: 'Transcription', description: 'Workers listen, then write what was said', icon: 'fa-keyboard', media: ['audio', 'video'], maxMedia: 1 },
   { value: 'translation', label: 'Translation', description: 'Workers rewrite a text in another language', icon: 'fa-language', media: ['text'], maxMedia: 1 },
   { value: 'annotation', label: 'Annotation', description: 'Workers answer tasks about data', icon: 'fa-draw-square', media: ['text', 'image', 'audio', 'video', 'document'], maxMedia: 1 },
@@ -29,8 +29,8 @@ export const LEGACY_TYPES = {
   video: { workType: 'collection', media: ['video'] },
   video_image: { workType: 'collection', media: ['image', 'video'] },
   document: { workType: 'collection', media: ['document'] },
-  text_to_speech: { workType: 'read-aloud', media: ['text'] },
-  image_to_speech: { workType: 'read-aloud', media: ['image'] },
+  text_to_speech: { workType: 'speech', media: ['text'] },
+  image_to_speech: { workType: 'speech', media: ['image'] },
   audio_to_text: { workType: 'transcription', media: ['audio'] },
   podcast: { workType: 'transcription', media: ['audio'], options: { segments: true } },
   text_to_text: { workType: 'translation', media: ['text'] },
@@ -64,9 +64,13 @@ export const MEDIA_VALUES = MEDIA.map((m) => m.value);
 const byValue = (list, v) => list.find((x) => x.value === v);
 
 /** { workType, media: [..], options, legacy: bool } for any project (new or converted). */
+/** Old work-type names that may still be stored on a project (Read Aloud was renamed Speech on 2026-12-10). */
+const RENAMED = { 'read-aloud': 'speech' };
+
 export function workTypeOf(p) {
-  if (p?.workType && byValue(WORK_TYPES, p.workType)) {
-    return { workType: p.workType, media: Array.isArray(p.media) && p.media.length ? p.media : [], options: p.options || {}, legacy: false };
+  const stored = RENAMED[p?.workType] || p?.workType;
+  if (stored && byValue(WORK_TYPES, stored)) {
+    return { workType: stored, media: Array.isArray(p.media) && p.media.length ? p.media : [], options: p.options || {}, legacy: false };
   }
   const l = LEGACY_TYPES[p?.type];
   return l ? { workType: l.workType, media: l.media, options: { ...(l.options || {}) }, legacy: true } : { workType: null, media: [], options: {}, legacy: true };
@@ -99,15 +103,24 @@ export function workTypeFilter(workType, media) {
 export const COLLECTION_LIMITS = { maxFolders: 50, maxFiles: 10000, maxSizeMb: 2048, defaultSizeMb: { image: 20, audio: 100, video: 500, document: 25 } };
 
 /**
- * Read Aloud (user decisions 2026-12-10): prompts come as one SCRIPT every worker records, or a POOL cut into batches the
- * workers take (one open batch at a time); recordings are mono WAV at the project's sample rate (legacy audioKHZ: 16000 / 18000
- * / 44100, default 44100); pay = accepted audio time, per minute or per hour.
+ * Speech (user decisions 2026-12-10; was "Read Aloud"): one shared pool of text or image prompts, handed out in import order.
+ * Each participant holds `perParticipant` prompts at a time (services/speechPool.js); recordings are mono WAV at the project's
+ * sample rate (legacy audioKHZ: 16000 / 18000 / 44100, default 44100); pay = accepted audio time, per minute or per hour.
  */
-export const READ_ALOUD = {
+export const SPEECH = {
   sampleRates: [16000, 18000, 22050, 44100, 48000],
   defaultSampleRate: 44100,
-  maxBatchSize: 1000,
-  defaultBatchSize: 250,
+  maxPerParticipant: 100,
+  defaultPerParticipant: 5,
+  maxAcceptedCap: 1000000,
+  maxRejections: 3, // the third rejection sends the prompt back to the pool for someone else
+  idleDays: 14, // a participant's unrecorded prompts go back to the pool after this many days without activity
+  skipReasons: [
+    { value: 'unreadable', label: 'I can’t read it (blurry, cut off, too small)' },
+    { value: 'language', label: 'It’s not in the project’s language' },
+    { value: 'offensive', label: 'It’s offensive or inappropriate' },
+    { value: 'other', label: 'Something else' },
+  ],
   maxSeconds: 1800,
   maxPromptChars: 5000,
   maxImportRows: 50000,
@@ -115,4 +128,4 @@ export const READ_ALOUD = {
 };
 
 /** For the client (served by /api/admin/projects/options). */
-export const workTypeOptions = () => ({ workTypes: WORK_TYPES, media: MEDIA, collectionLimits: COLLECTION_LIMITS, readAloud: READ_ALOUD });
+export const workTypeOptions = () => ({ workTypes: WORK_TYPES, media: MEDIA, collectionLimits: COLLECTION_LIMITS, speech: SPEECH });

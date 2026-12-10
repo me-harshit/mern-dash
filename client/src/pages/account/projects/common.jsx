@@ -68,8 +68,8 @@ const MODES = {
   sign: { title: 'Sign e-docs', submit: 'Sign documents', accept: 'I accept the terms and conditions.', read: 'agreement' },
   consent: { title: 'Consent form', submit: 'Sign consent form', accept: 'I have read and agree to the consent form.', read: 'consent form' },
 };
-// the consent form lives in the module's work area (Collection, Read Aloud)
-const consentUrl = (project) => `/account/work/${project.workType === 'read-aloud' ? 'read-aloud' : 'collection'}/${encodeURIComponent(project.uniqueId)}/consent`;
+// the consent form lives in the module's work area (Collection, Speech)
+const consentUrl = (project) => `/account/work/${project.workType === 'speech' ? 'speech' : 'collection'}/${encodeURIComponent(project.uniqueId)}/consent`;
 const docUrl = (mode, uniqueId, project) =>
   mode === 'consent'
     ? consentUrl(project)

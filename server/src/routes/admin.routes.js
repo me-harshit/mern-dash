@@ -70,9 +70,13 @@ router.get('/projects/:id', projects.show);
 router.put('/projects/:id', validate(projectSchema), projects.update);
 router.post('/projects/:id/status', projects.setStatus);
 router.delete('/projects/:id', projects.remove);
-// Read Aloud prompts (controllers/adminPrompts.controller.js)
+// Speech prompt pool (controllers/adminPrompts.controller.js)
 router.get('/projects/:id/prompts', prompts.list);
 router.get('/projects/:id/prompts/summary', prompts.summary);
+router.get('/projects/:id/prompts/participants', prompts.participants);
+router.post('/projects/:id/prompts/take-back', prompts.takeBack);
+router.post('/projects/:id/prompts/give', prompts.give);
+router.post('/projects/:id/prompts/resume', prompts.resume);
 router.post('/projects/:id/prompts/preview', promptCsvUpload, prompts.preview);
 router.post('/projects/:id/prompts/import', promptCsvUpload, prompts.importPrompts);
 router.post('/projects/:id/prompts/images', prompts.uploadImage);

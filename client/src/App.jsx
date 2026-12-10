@@ -55,8 +55,7 @@ import AdminProjectReport from './pages/admin/reports/ProjectReport.jsx';
 import AdminProjectReportDetail from './pages/admin/reports/ProjectReportDetail.jsx';
 import AdminQcTeamForm from './pages/admin/qc/QcTeamForm.jsx';
 import CollectionSubmissions from './pages/account/work/collection/CollectionSubmissions.jsx';
-import ReadAloudWork from './pages/account/work/readaloud/ReadAloudWork.jsx';
-import ReadAloudStudio from './pages/account/work/readaloud/ReadAloudStudio.jsx';
+import SpeechWork, { OldReadAloudLink } from './pages/account/work/speech/SpeechWork.jsx';
 import ReviewHome from './pages/review/collection/ReviewHome.jsx';
 import ReviewContributor from './pages/review/collection/ReviewContributor.jsx';
 import ReviewFolder from './pages/review/collection/ReviewFolder.jsx';
@@ -137,8 +136,9 @@ export default function App() {
         <Route path="work/collection/:projectId" element={<CollectionWork />} />
         <Route path="work/collection/:projectId/folders/:folderId" element={<CollectionFolder />} />
         <Route path="work/collection/:projectId/submissions" element={<CollectionSubmissions />} />
-        <Route path="work/read-aloud/:projectId" element={<ReadAloudWork />} />
-        <Route path="work/read-aloud/:projectId/batches/:batchId" element={<ReadAloudStudio />} />
+        <Route path="work/speech/:projectId" element={<SpeechWork />} />
+        {/* Read Aloud was renamed Speech (2026-12-10): old links land on the new page */}
+        <Route path="work/read-aloud/:projectId/*" element={<OldReadAloudLink />} />
         {PENDING.map(([path, title, icon]) => (
           <Route key={path} path={path} element={<ComingSoon title={title} icon={icon} />} />
         ))}

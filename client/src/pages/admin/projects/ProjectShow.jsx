@@ -84,9 +84,9 @@ export default function ProjectShow() {
               <Link to={`/admin/projects/${m.id}/report`}>
                 <i className="fa-regular fa-chart-column mr-1" /> Report
               </Link>
-              {p.workType === 'read-aloud' && (
+              {p.workType === 'speech' && (
                 <Link to={`/admin/projects/${m.id}/prompts`}>
-                  <i className="fa-regular fa-list-ol mr-1" /> Prompts
+                  <i className="fa-regular fa-list-ol mr-1" /> Prompt pool
                 </Link>
               )}
               {p.workType === 'collection' && m.folders > 0 && (
@@ -160,13 +160,13 @@ export default function ProjectShow() {
                   <p className="text-muted mb-0">None.</p>
                 )}
               </Card>
-              {p.workType === 'read-aloud' && (
-                <Card title="Read Aloud">
+              {p.workType === 'speech' && (
+                <Card title="Speech">
                   <ul className="dm-plain-list mb-0">
                     <li>
-                      {p.promptMode === 'script' ? 'Same script for everyone' : `Pool split into batches of ${p.batchSize}`}
+                      {p.perParticipant} prompt{p.perParticipant === 1 ? '' : 's'} per participant at a time
                       <small className="dm-muted d-block">
-                        {p.promptMode === 'script' ? 'Every worker records every prompt' : p.maxBatches ? `At most ${p.maxBatches} batches per worker` : 'No limit on batches per worker'}
+                        One shared pool, every prompt to one person · {p.maxAccepted ? `at most ${p.maxAccepted.toLocaleString('en-US')} accepted each` : 'no limit on accepted prompts'}
                       </small>
                     </li>
                     <li>
@@ -181,7 +181,7 @@ export default function ProjectShow() {
                     </li>
                   </ul>
                   <Link className="btn btn-light btn-sm mt-3" to={`/admin/projects/${m.id}/prompts`}>
-                    <i className="fa-regular fa-list-ol mr-1" /> Manage prompts
+                    <i className="fa-regular fa-list-ol mr-1" /> Prompt pool
                   </Link>
                 </Card>
               )}

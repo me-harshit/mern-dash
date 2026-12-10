@@ -16,7 +16,7 @@ import { signFileLink, verifyFileLink } from '../utils/signedLinks.js';
 import { collectionKey, store, remove, locate, legacyFileUrl, TMP_ROOT } from '../services/collectionStorage.js';
 import { findProject, myApplication, fillTerms, signedContract, hasConsent } from './projects.controller.js';
 import { autoAssignFolder } from '../services/qcAssign.js';
-import { Recording } from '../models/ReadAloud.js';
+import { Recording } from '../models/Speech.js';
 import { priceFolders, priceView, workerRates, priceOf, payUnitOf, fileMoney, filePriceOf } from '../services/folderPricing.js';
 import { OTHER_PART, partsOf, setupOf, partOfFile, partMatch } from '../services/collectionParts.js';
 
@@ -252,7 +252,7 @@ export const home = asyncHandler(async (req, res) => {
 });
 
 // GET …/consent — the consent form with the worker's details filled in
-const CONSENT_WORK_TYPES = ['collection', 'read-aloud']; // the consent endpoints are mounted under each module's work area
+const CONSENT_WORK_TYPES = ['collection', 'speech']; // the consent endpoints are mounted under each module's work area
 
 export const consentForm = asyncHandler(async (req, res) => {
   const { p } = await access(req, CONSENT_WORK_TYPES);
@@ -641,7 +641,7 @@ export const deleteFile = asyncHandler(async (req, res) => {
 export const serveFile = asyncHandler(async (req, res) => {
   const link = verifyFileLink(req.params.token);
   if (!link) throw new ApiError(404, 'This link has expired. Reload the page.');
-  // Collection files + Read Aloud recordings (`o`: the worker's original take of a trimmed recording)
+  // Collection files + Speech recordings (`o`: the worker's original take of a trimmed recording)
   const model = link.c === 'transcribeResults' ? Recording : STORE_LIST.find((x) => x.collection === link.c)?.model;
   if (!model || !mongoose.isValidObjectId(link.id)) throw new ApiError(404, 'File not found');
   const found = await model.findById(link.id, { storage: 1, mime: 1, name: 1, original: 1 }).lean();

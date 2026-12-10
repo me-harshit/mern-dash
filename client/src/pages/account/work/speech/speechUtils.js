@@ -1,9 +1,8 @@
-/** Shared bits of the Read Aloud work area pages. */
-export const raUrl = (uniqueId) => `/account/work/read-aloud/${encodeURIComponent(uniqueId)}`;
-export const batchUrl = (uniqueId, batchId) => `${raUrl(uniqueId)}/batches/${batchId}`;
-export const STATE_TONE = { review: 'amber', accepted: 'green', rejected: 'red' };
-export const STATE_LABEL = { review: 'In review', accepted: 'Accepted', rejected: 'Record again' };
-export const BATCH_TONE = { active: 'blue', 'In QC': 'amber', complete: 'green', paid: 'green', frozen: 'gray' };
+/** Shared bits of the Speech work area (was Read Aloud). */
+export const speechUrl = (uniqueId) => `/account/work/speech/${encodeURIComponent(uniqueId)}`;
+export const STATE_TONE = { todo: 'blue', review: 'amber', accepted: 'green', rejected: 'red' };
+export const STATE_LABEL = { todo: 'To record', review: 'In review', accepted: 'Accepted', rejected: 'Record again' };
+export const STATE_ICON = { todo: 'fa-circle', review: 'fa-hourglass-half', accepted: 'fa-check', rejected: 'fa-rotate-right' };
 
 /** "2–30 seconds", "at least 2 seconds", "any length" */
 export function lengthRule(s) {

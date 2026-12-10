@@ -4,7 +4,7 @@
  * Icons: Font Awesome Pro `fa-regular` (outline); the sidebar swaps to `fa-solid` (filled) on the active page.
  */
 /** Work types whose module is built: their projects open /account/work/<workType>/<uniqueId>. */
-const WORK_AREAS = ['collection', 'read-aloud'];
+const WORK_AREAS = ['collection', 'speech'];
 
 export const hasRole = (user, ...roles) => (user?.roles || []).some((r) => roles.includes(r));
 

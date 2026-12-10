@@ -1710,18 +1710,34 @@ ul.dm-plain-list { list-style: none; padding-left: 0; }
 .dm-subfolder-info .dm-folder-instructions { margin-bottom: 6px; }
 .dm-subfolder-tools { display: flex; gap: 16px; }
 
-/* Read Aloud prompts (admin) */
+/* Speech prompt pool (admin) */
 .dm-prompt-text { display: block; max-width: 640px; white-space: normal; line-height: 1.45; color: var(--dm-ink); }
 .dm-prompt-thumb { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid var(--dm-line); background: var(--dm-surface-2); }
 .dm-plain-list.dm-import-issues { max-height: 180px; overflow: auto; padding: 8px 12px; border-radius: 10px; background: var(--dm-surface-2); border: 1px solid var(--dm-line); }
 
-/* Read Aloud recording studio (pages/account/work/readaloud) */
+.dm-pool-holder { display: grid; line-height: 1.3; }
+.dm-pool-holder small { color: var(--dm-muted); font-size: 12px; }
+.dm-pool-split { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--dm-surface-2); margin: 4px 0 16px; }
+.dm-pool-split span { display: block; height: 100%; }
+.dm-pool-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--dm-muted); margin: -8px 0 14px; }
+.dm-pool-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.dm-pool-slots { display: inline-flex; gap: 3px; flex-wrap: wrap; max-width: 220px; }
+.dm-pool-slots span { width: 14px; height: 14px; border-radius: 4px; }
+.dm-pool-slots .is-todo { box-shadow: inset 0 0 0 2px var(--dm-blue); background: var(--dm-blue-50); }
+.dm-pool-slots .is-review { background: var(--dm-amber); }
+.dm-pool-slots .is-rejected { background: var(--dm-red); }
+.dm-pool-slots .is-empty { box-shadow: inset 0 0 0 1px var(--dm-field-line); }
+
+/* Speech recording studio (pages/account/work/speech) */
 .dm-ra-rules { margin: 0; font-size: 13.5px; color: var(--dm-ink-2); }
 .dm-ra-rules i { color: var(--dm-accent); margin-right: 4px; }
-.dm-ra-next-note { margin: -6px 0 0; }
-.dm-ra-progress { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; font-size: 13.5px; color: var(--dm-muted); }
-.dm-ra-progress .dm-bar { flex: 1; max-width: 420px; }
-.dm-ra-progress strong { color: var(--dm-ink); }
+.dm-ra-note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; margin-bottom: 14px; border-radius: 12px; background: var(--dm-blue-50); color: var(--dm-ink); font-size: 13.5px; }
+.dm-ra-note > i { color: var(--dm-accent); margin-top: 3px; }
+.dm-ra-feedback small { display: block; margin-top: 4px; font-size: 12px; }
+.dm-ra-hist-prompt { display: flex; gap: 10px; align-items: center; max-width: 520px; }
+.dm-ra-hist-prompt > span { display: grid; min-width: 0; }
+.dm-ra-hist-prompt small { color: var(--dm-muted); font-size: 12.5px; white-space: normal; line-height: 1.4; }
+.dm-ra-hist-audio { height: 34px; width: 220px; max-width: 100%; }
 .dm-ra-studio { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 16px; align-items: start; }
 .dm-ra-list { overflow: hidden; position: sticky; top: 84px; }
 .dm-ra-list-head { padding: 12px; border-bottom: 1px solid var(--dm-line); }
@@ -1746,7 +1762,7 @@ ul.dm-plain-list { list-style: none; padding-left: 0; }
 .dm-ra-stage-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dm-ra-stage-head h2 { margin: 2px 0 0; font-size: 17px; font-weight: 600; color: var(--dm-ink); }
 .dm-ra-stage-head .dm-eyebrow { font-size: 12px; color: var(--dm-muted); text-transform: uppercase; letter-spacing: 0.06em; }
-.dm-ra-nav { display: flex; gap: 6px; }
+.dm-ra-nav { display: flex; gap: 6px; align-items: center; }
 .dm-ra-text { margin: 0; padding: 22px 24px; border-radius: 14px; background: var(--dm-surface-2); color: var(--dm-ink); font-size: 22px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
 .dm-ra-image { margin: 0; display: grid; place-items: center; min-height: 220px; padding: 12px; border-radius: 14px; background: var(--dm-surface-2); color: var(--dm-muted); }
 .dm-ra-image img { max-width: 100%; max-height: 52vh; border-radius: 10px; object-fit: contain; }

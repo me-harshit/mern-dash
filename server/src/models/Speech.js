@@ -1,17 +1,24 @@
 import mongoose from 'mongoose';
 import { CollectionImage } from './Collection.js';
+import { handoutFields, handoutIndexes } from './speechFields.js';
 
 /**
- * Read Aloud work (worker records audio from a text or image prompt) — legacy text_to_speech / image_to_speech, converted by
- * scripts/convertLegacy.js. Legacy and new work live in the same collections so they show together:
+ * Speech work (was "Read Aloud": a participant records audio from a text or image prompt) — legacy text_to_speech /
+ * image_to_speech, converted by scripts/convertLegacy.js. Legacy and new work live in the same collections so they show together:
  *
- *   folders          a BATCH of prompts for one worker. Legacy: an admin made it and set `assignUserId` (the worker; `userId` was
- *                    the admin). New batches set both to the worker. Statuses as Collection ('active' / 'In QC' / 'complete' / 'paid').
- *   textModels       a TEXT prompt (name, text). Legacy rows always have a folderId. New prompts start in the project's bank:
- *                    `projectId` + `folderId: null` (+ `order`) — "same script" projects copy the bank into each worker's batch,
- *                    "pool" projects move the next N bank rows into a batch. `type: 'text_translation'` rows belong to Translation.
- *   images           an IMAGE prompt (image_to_speech): legacy rows have a folderId and a public `image` URL; new ones are bank
+ *   folders          legacy: a BATCH of prompts an admin made for one worker (`assignUserId` = the worker, `userId` = the admin).
+ *                    New app: ONE folder per participant + project (slot 'speech', `userId` = `assignUserId` = the participant)
+ *                    that new recordings point at; it carries `lastActiveAt` and the admin's `paused` switch.
+ *   textModels       a TEXT prompt (name, text). New prompts are in the project's POOL: `projectId` + `folderId: null` (+ `order`
+ *                    = import order). `type: 'text_translation'` rows belong to Translation.
+ *   images           an IMAGE prompt (image_to_speech): legacy rows have a folderId and a public `image` URL; new ones are pool
  *                    rows (`projectId`, `prompt: true`, `folderId: null`) with private `storage`.
+ *
+ * Hand-out (services/speechPool.js): a prompt is held by one participant at a time — `assignedTo` + `assignedAt` — and
+ * `poolState` says where it is: unset/'pool' (waiting), 'todo', 'review', 'rejected' (held), 'accepted' (done, stays with the
+ * recorder) or 'closed' (legacy: never recorded in a batch an admin closed). `excludedUsers` never get it again (they skipped
+ * it or it was rejected 3 times for them); `events` keeps who skipped / lost it and why. Legacy batch prompts
+ * are given `assignedTo` (= the batch's worker) the first time anyone opens the project, so they show in the same views.
  *   transcribeResults  a RECORDING: `textModelId` or `imageId`, `userId`, `fileUrl` (legacy public S3) or `storage` (new, private),
  *                    `length` (seconds). Status (legacy values): 'IN_PROGRESS' (in review; also legacy COMPLETED / FAILED) |
  *                    'active' (accepted) | 'inactive' (rejected, `comment` and/or `remarkId`).
@@ -29,17 +36,18 @@ const promptSchema = new mongoose.Schema(
     folderId: { type: ObjectId, default: null },
     projectId: ObjectId, // new app: the project's prompt bank
     order: Number, // new app: position in the bank / batch
-    sourceId: ObjectId, // "same script" copy: the bank prompt it was copied from
     status: { type: String, default: 'active' },
-    type: String, // legacy: null = read aloud, 'text_translation' = Translation module
+    type: String, // legacy: null = speech, 'text_translation' = Translation module
+    ...handoutFields(),
   },
   { collection: 'textModels', timestamps: true, strict: false }
 );
 promptSchema.index({ folderId: 1, order: 1, _id: 1 });
 promptSchema.index({ projectId: 1, folderId: 1, order: 1 }, { partialFilterExpression: { projectId: { $exists: true } } });
+handoutIndexes(promptSchema);
 export const TextPrompt = mongoose.model('TextPrompt', promptSchema);
 
-/** Image prompts share the Collection `images` model (same collection); bank rows carry `prompt: true`. */
+/** Image prompts share the Collection `images` model (same collection); pool rows carry `prompt: true`. */
 export const ImagePrompt = CollectionImage;
 
 const recordingSchema = new mongoose.Schema(
@@ -48,8 +56,8 @@ const recordingSchema = new mongoose.Schema(
     userId: ObjectId,
     textModelId: ObjectId,
     imageId: ObjectId,
-    folderId: ObjectId, // new app (legacy reaches the batch through the prompt)
-    projectId: ObjectId, // new app (legacy: `project` on a few rows)
+    folderId: ObjectId, // new app: the participant's speech folder (legacy reaches the batch through the prompt)
+    projectId: ObjectId, // new app; set on legacy rows when the project's legacy batches are adopted (services/speechPool.js)
     fileUrl: String, // legacy public S3 URL
     storage: { driver: String, key: String }, // new app, private
     original: { storage: { driver: String, key: String }, length: Number }, // the worker's take, kept when a reviewer trims
@@ -78,6 +86,7 @@ const recordingSchema = new mongoose.Schema(
 recordingSchema.index({ textModelId: 1 }, { partialFilterExpression: { textModelId: { $exists: true } } });
 recordingSchema.index({ imageId: 1 }, { partialFilterExpression: { imageId: { $exists: true } } });
 recordingSchema.index({ folderId: 1, status: 1 }, { partialFilterExpression: { folderId: { $exists: true } } });
+recordingSchema.index({ projectId: 1, userId: 1, updatedAt: -1 }, { partialFilterExpression: { projectId: { $exists: true } } });
 export const Recording = mongoose.model('Recording', recordingSchema);
 
 /** Recording status → the review state every page uses (legacy COMPLETED / FAILED were AWS transcription states: not reviewed). */

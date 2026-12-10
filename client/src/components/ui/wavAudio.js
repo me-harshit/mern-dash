@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
- * WAV recording in the browser (Read Aloud) — legacy Recorder.js + WaveSurfer, without jQuery.
+ * WAV recording in the browser (Speech) — legacy Recorder.js + WaveSurfer, without jQuery.
  *
  *   const rec = useWavRecorder({ sampleRate: 16000, maxSeconds: 30 });
  *   rec.start();  rec.stop() → { blob, samples, seconds }   rec.state: idle | starting | recording   rec.level (0–1), rec.seconds

@@ -1,17 +1,10 @@
 import { ChoiceCards, FormField, Input, Select } from '../../../components/ui/index.js';
 
 /**
- * Read Aloud work settings (user decisions 2026-12-10): how prompts reach workers, the recording rules and the pay per accepted
- * minute / hour of audio. The prompts themselves are managed on the project page (Prompts), not in this form.
+ * Speech work settings (user decisions 2026-12-10): how many prompts each participant holds at a time, an optional cap on
+ * accepted prompts, the recording rules and the pay per accepted minute / hour of audio. The prompts themselves are managed on
+ * the project's Prompt pool page, not in this form.
  */
-const MODES = [
-  { value: 'pool', label: 'Pool split into batches' },
-  { value: 'script', label: 'Same script for everyone' },
-];
-const MODE_META = {
-  pool: { icon: 'fa-regular fa-layer-group', text: 'Every prompt is recorded once. Workers take the next batch of prompts themselves.' },
-  script: { icon: 'fa-regular fa-scroll', text: 'Every worker records all the prompts (e.g. one script read by many speakers).' },
-};
 const UNITS = [
   { value: 'minute', label: 'Per minute' },
   { value: 'hour', label: 'Per hour' },
@@ -24,8 +17,7 @@ const RATE_LABEL = { 16000: '16 kHz (speech)', 18000: '18 kHz', 22050: '22.05 kH
 
 const num = (v) => (v === '' ? '' : Number(v));
 
-export default function ReadAloudSetup({ form, set, errors, limits, locked }) {
-  const pool = form.promptMode === 'pool';
+export default function SpeechSetup({ form, set, errors, limits }) {
   return (
     <div className="dm-set-setup">
       <h3 className="dm-form-subtitle">Payment</h3>
@@ -34,7 +26,7 @@ export default function ReadAloudSetup({ form, set, errors, limits, locked }) {
         <FormField
           col="col-sm-6"
           label={form.payUnit === 'hour' ? 'Price per accepted hour' : 'Price per accepted minute'}
-          hint="$. A worker’s negotiated rate (same unit) overrides it."
+          hint="$. A participant’s negotiated rate (same unit) overrides it."
           error={errors.price}
         >
           <Input type="number" min="0" step="0.01" value={form.price} invalid={Boolean(errors.price)} onChange={(e) => set({ price: e.target.value })} />
@@ -42,27 +34,32 @@ export default function ReadAloudSetup({ form, set, errors, limits, locked }) {
       </div>
 
       <h3 className="dm-form-subtitle mt-4">Prompts</h3>
-      <p className="dm-hint-line">Add the prompts on the project page after saving (Prompts: import a CSV of name,text or upload images).</p>
-      <ChoiceCards
-        label="How prompts are given out"
-        value={form.promptMode}
-        onChange={(v) => set({ promptMode: v })}
-        options={MODES}
-        meta={Object.fromEntries(MODES.map((m) => [m.value, { ...MODE_META[m.value], disabled: locked && m.value !== form.promptMode }]))}
-        invalid={Boolean(errors.promptMode)}
-      />
-      {errors.promptMode && <div className="invalid-feedback d-block">{errors.promptMode[0]}</div>}
-      {locked && <p className="dm-hint-line mt-2">Workers already have batches, so this can’t change any more.</p>}
-      {pool && (
-        <div className="row mt-3">
-          <FormField col="col-sm-6" label="Prompts per batch" hint={`1–${limits.maxBatchSize}`} error={errors.batchSize}>
-            <Input type="number" min="1" max={limits.maxBatchSize} value={form.batchSize} invalid={Boolean(errors.batchSize)} onChange={(e) => set({ batchSize: num(e.target.value) })} />
-          </FormField>
-          <FormField col="col-sm-6" label="Batches per worker" hint="In total. 0 = no limit. One open batch at a time." error={errors.maxBatches}>
-            <Input type="number" min="0" max="1000" value={form.maxBatches} invalid={Boolean(errors.maxBatches)} onChange={(e) => set({ maxBatches: num(e.target.value) })} />
-          </FormField>
-        </div>
-      )}
+      <p className="dm-hint-line">
+        One shared pool, handed out in import order: every participant records different prompts. Add them on the project’s Prompt pool page after saving.
+      </p>
+      <div className="row">
+        <FormField
+          col="col-sm-6"
+          label="Prompts per participant"
+          hint={`1–${limits.maxPerParticipant}. How many each person holds at a time; an accepted recording frees a slot for a new prompt.`}
+          error={errors.perParticipant}
+        >
+          <Input type="number" min="1" max={limits.maxPerParticipant} value={form.perParticipant} invalid={Boolean(errors.perParticipant)} onChange={(e) => set({ perParticipant: num(e.target.value) })} />
+        </FormField>
+        <FormField col="col-sm-6" label="Most accepted per participant" hint="Optional. Empty = no limit; nobody is given more prompts once they reach it." error={errors.maxAccepted}>
+          <Input
+            type="number"
+            min="0"
+            placeholder="No limit"
+            value={form.maxAccepted || ''}
+            invalid={Boolean(errors.maxAccepted)}
+            onChange={(e) => set({ maxAccepted: num(e.target.value) })}
+          />
+        </FormField>
+      </div>
+      <p className="dm-hint-line mt-1">
+        A prompt rejected {limits.maxRejections} times, or skipped, goes to someone else. Prompts held by someone inactive for {limits.idleDays} days go back to the pool.
+      </p>
 
       <h3 className="dm-form-subtitle mt-4">Recording</h3>
       <p className="dm-hint-line">Recorded in the browser as mono WAV.</p>

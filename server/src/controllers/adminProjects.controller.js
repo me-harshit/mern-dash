@@ -22,7 +22,7 @@ import { phpData } from './projects.controller.js';
 import { QcTeam } from '../models/QcTeam.js';
 import { reshareProjects } from '../services/qcAssign.js';
 import { setupOf } from './collectionWork.controller.js';
-import { readAloudOf } from '../services/readAloudSettings.js';
+import { speechOf } from '../services/speechSettings.js';
 import { payUnitOf } from '../services/folderPricing.js';
 
 /**
@@ -319,14 +319,13 @@ async function projectFields(body, { workType, media }) {
   };
 }
 
-/** Work settings per module: Read Aloud → options.readAloud (services/readAloudSettings.js); Collection → sets + sub-folders. */
-const modeOptions = (b) => (b.workType === 'read-aloud' ? readAloudOptions(b) : collectionOptions(b));
-const readAloudOptions = (b) => ({
+/** Work settings per module: Speech → options.speech (services/speechSettings.js); Collection → sets + sub-folders. */
+const modeOptions = (b) => (b.workType === 'speech' ? speechOptions(b) : collectionOptions(b));
+const speechOptions = (b) => ({
   payUnit: b.payUnit,
-  readAloud: {
-    promptMode: b.promptMode,
-    batchSize: b.batchSize,
-    maxBatches: b.promptMode === 'pool' ? b.maxBatches : 0,
+  speech: {
+    perParticipant: b.perParticipant,
+    maxAccepted: b.maxAccepted || 0,
     sampleRate: b.sampleRate,
     minSeconds: b.minSeconds,
     maxSeconds: b.maxSeconds,
@@ -345,7 +344,7 @@ const collectionOptions = (b) => ({
 });
 
 /** The setup of a saved project, for the form and the project page. */
-const folderSettings = (p) => (workTypeOf(p).workType === 'read-aloud' ? readAloudOf(p) : { ...setupOf(p), payUnit: payUnitOf(p) });
+const folderSettings = (p) => (workTypeOf(p).workType === 'speech' ? speechOf(p) : { ...setupOf(p), payUnit: payUnitOf(p) });
 
 /** Parts with stable keys (kept from the saved list so uploaded files stay linked to their part). */
 function withFolderKeys(folders, saved = []) {
@@ -370,20 +369,15 @@ async function syncRows(Model, projectId, rows, field) {
 const syncQuestions = (projectId, rows) => syncRows(ProjectQuestion, projectId, rows, (r) => ({ question: r.question, questionType: r.questionType, updatedAt: new Date() }));
 const syncRemarks = (projectId, rows) => syncRows(ProjectRemark, projectId, rows, (r) => ({ remark: r.remark, updatedAt: new Date() }));
 
-/**
- * Read Aloud: the prompt mode can't change once batches exist (their prompts were handed out under the old mode), and the
- * prompt media (text ↔ image) can't change once there are prompts.
- */
-async function assertReadAloudChange(p, body, current) {
-  const errors = {};
-  const batches = await folders().countDocuments({ projectId: p._id, deletedAt: null });
-  if (readAloudOf(p).promptMode !== body.promptMode && batches) errors.promptMode = ['Workers already have batches in this project, so the way prompts are given out can’t change.'];
-  if (body.media.join() !== current.media.join()) {
-    const db = mongoose.connection.db;
-    const prompts = batches || (await db.collection('textModels').countDocuments({ projectId: p._id })) || (await db.collection('images').countDocuments({ projectId: p._id, prompt: true }));
-    if (prompts) errors.media = ['This project already has prompts, so its media can’t change.'];
-  }
-  if (Object.keys(errors).length) throw fieldError(errors);
+/** Speech: the prompt media (text ↔ image) can't change once the project has prompts. */
+async function assertSpeechChange(p, body, current) {
+  if (body.media.join() === current.media.join()) return;
+  const db = mongoose.connection.db;
+  const prompts =
+    (await folders().countDocuments({ projectId: p._id, deletedAt: null })) ||
+    (await db.collection('textModels').countDocuments({ projectId: p._id })) ||
+    (await db.collection('images').countDocuments({ projectId: p._id, prompt: true }));
+  if (prompts) throw fieldError({ media: ['This project already has prompts, so its media can’t change.'] });
 }
 
 // POST /api/admin/projects — legacy store()
@@ -422,7 +416,7 @@ export const update = asyncHandler(async (req, res) => {
   p.set(rest);
   p.assessmentId = assessmentId; // undefined clears it
   p.data = { ...phpData(p.data), auto_approve_project: body.autoApprove ? '1' : '0' };
-  if (module.built && current.workType === 'read-aloud') await assertReadAloudChange(p, body, current);
+  if (module.built && current.workType === 'speech') await assertSpeechChange(p, body, current);
   if (module.built) {
     p.workType = current.workType;
     p.media = media;

@@ -279,6 +279,11 @@ export async function approve(p, user, applicationId) {
   await ProjectApplication.updateOne({ _id: applicationId }, { $set: { status: 'Approved', readAt: new Date() } });
   // Work folders are not made here (legacy: four hard-coded folders for video_image): the Collection work area creates
   // the project's folders the first time the worker opens it (collectionWork.controller.js ensureFolders).
+  // Speech: the participant gets their first prompts from the pool right away (loaded lazily: speechPool imports this file)
+  if (workTypeOf(p).workType === 'speech') {
+    const { fillWindow } = await import('../services/speechPool.js');
+    await fillWindow(p, user._id).catch((err) => console.error('[speech] first prompts failed:', err.message));
+  }
   const subject = `Your Project Permission ${plainText(p.name)} is Approved Please check`;
   await Notification.create({
     type: GENERAL_NOTIFICATION,

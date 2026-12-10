@@ -27,7 +27,7 @@ import * as referral from '../controllers/referral.controller.js';
 import * as evaluation from '../controllers/evaluation.controller.js';
 import * as projects from '../controllers/projects.controller.js';
 import * as collection from '../controllers/collectionWork.controller.js';
-import * as readAloud from '../controllers/readAloudWork.controller.js';
+import * as speech from '../controllers/speechWork.controller.js';
 import { inviteSchema, gatewaySchema } from '../validators/referral.validators.js';
 
 // new support tickets: 10 per 15 minutes per user (legacy had no limit)
@@ -144,14 +144,14 @@ router.delete(`${cw}/folders/:folderId/subfolders/:key`, requireProfileComplete,
 router.post(`${cw}/folders/:folderId/files`, requireProfileComplete, collection.uploadFile);
 router.delete(`${cw}/files/:fileId`, requireProfileComplete, collection.deleteFile);
 
-// Read Aloud work area (readAloudWork.controller.js); the consent form is shared with Collection
-const ra = '/work/read-aloud/:projectId';
-router.get(ra, requireProfileComplete, readAloud.home);
-router.get(`${ra}/consent`, requireProfileComplete, collection.consentForm);
-router.post(`${ra}/consent`, requireProfileComplete, applyLimiter, collection.signConsent);
-router.post(`${ra}/batches`, requireProfileComplete, readAloud.takeBatch);
-router.get(`${ra}/batches/:folderId`, requireProfileComplete, readAloud.showBatch);
-router.post(`${ra}/batches/:folderId/prompts/:promptId/recording`, requireProfileComplete, readAloud.saveRecording);
-router.delete(`${ra}/batches/:folderId/prompts/:promptId/recording`, requireProfileComplete, readAloud.deleteRecording);
+// Speech work area (speechWork.controller.js; was Read Aloud); the consent form is shared with Collection
+const sp = '/work/speech/:projectId';
+router.get(sp, requireProfileComplete, speech.home);
+router.get(`${sp}/history`, requireProfileComplete, speech.history);
+router.get(`${sp}/consent`, requireProfileComplete, collection.consentForm);
+router.post(`${sp}/consent`, requireProfileComplete, applyLimiter, collection.signConsent);
+router.post(`${sp}/prompts/:promptId/recording`, requireProfileComplete, speech.saveRecording);
+router.delete(`${sp}/prompts/:promptId/recording`, requireProfileComplete, speech.deleteRecording);
+router.post(`${sp}/prompts/:promptId/skip`, requireProfileComplete, speech.skipPrompt);
 
 export default router;

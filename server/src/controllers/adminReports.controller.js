@@ -43,7 +43,7 @@ function rangeOf(req) {
 }
 
 /** Sort / search / page rows built in memory, same contract as utils/tableQuery.js (+ CSV). */
-function sendTable(req, res, rows, { sortable, defaultSort, defaultDir = 'desc', search, csv }, extra = {}) {
+export function sendTable(req, res, rows, { sortable, defaultSort, defaultDir = 'desc', search, csv }, extra = {}) {
   const q = req.query;
   const text = typeof q.q === 'string' ? q.q.trim().toLowerCase().slice(0, 100) : '';
   let out = text ? rows.filter((r) => search(r).toLowerCase().includes(text)) : rows;

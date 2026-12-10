@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { handoutFields, handoutIndexes } from './speechFields.js';
 
 /**
  * Collection work (worker uploads files into folders) — legacy `folders`, `images`, `videos`, `documents`
@@ -24,9 +25,14 @@ const folderSchema = new mongoose.Schema(
     legacyId: Number,
     name: String,
     userId: ObjectId,
-    // Read Aloud batches (legacy: the worker an admin gave the batch to; `userId` was the admin). Declared so filters on it
-    // aren't dropped by strictQuery.
+    // Speech (models/Speech.js): legacy batch → the worker an admin gave it to (`userId` was the admin); new app → the
+    // participant's one folder (slot 'speech'). Declared so filters on them aren't dropped by strictQuery.
     assignUserId: ObjectId,
+    lastActiveAt: Date, // last recording / skip / new prompts (idle participants' prompts return to the pool)
+    paused: Boolean, // an admin took every prompt back: no new ones until resumed or given by hand
+    pausedAt: Date,
+    pausedBy: ObjectId,
+    fillingUntil: Date, // short lock while the participant's prompts are topped up (services/speechPool.js)
     projectId: ObjectId,
     status: { type: String, default: 'in_progress' },
     isFrozen: { type: Number, default: 0 },
@@ -81,18 +87,21 @@ const fileFields = {
   paymentId: ObjectId, // one payment batch (= one invoice) per worker
   invoiceId: ObjectId,
   meta: mongoose.Schema.Types.Mixed, // legacy JSON string, new app object (EXIF: width, height, clicked_at, make, model)
-  // Read Aloud image prompts (models/ReadAloud.js) — declared so filters on them aren't dropped by strictQuery
+  // Speech image prompts (models/Speech.js) — declared so filters on them aren't dropped by strictQuery
   image: String, // legacy public URL
-  prompt: Boolean, // a bank prompt (or a copy of one)
+  prompt: Boolean, // a pool prompt
   order: Number,
-  sourceId: ObjectId, // "same script" copy: the bank prompt it was copied from
 };
 const fileSchema = (collection) => {
   const s = new mongoose.Schema(fileFields, opts(collection));
   s.index({ folderId: 1, status: 1, createdAt: -1 });
   s.index({ userId: 1, createdAt: -1 });
-  // Read Aloud image prompts (models/ReadAloud.js): the project's bank rows
-  if (collection === 'images') s.index({ projectId: 1, prompt: 1, folderId: 1 }, { partialFilterExpression: { prompt: true } });
+  // Speech image prompts (models/Speech.js): the project's pool rows + the hand-out fields
+  if (collection === 'images') {
+    s.add(handoutFields());
+    s.index({ projectId: 1, prompt: 1, folderId: 1 }, { partialFilterExpression: { prompt: true } });
+    handoutIndexes(s, { prompt: true });
+  }
   return s;
 };
 
