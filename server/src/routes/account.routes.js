@@ -27,6 +27,7 @@ import * as referral from '../controllers/referral.controller.js';
 import * as evaluation from '../controllers/evaluation.controller.js';
 import * as projects from '../controllers/projects.controller.js';
 import * as collection from '../controllers/collectionWork.controller.js';
+import * as readAloud from '../controllers/readAloudWork.controller.js';
 import { inviteSchema, gatewaySchema } from '../validators/referral.validators.js';
 
 // new support tickets: 10 per 15 minutes per user (legacy had no limit)
@@ -142,5 +143,15 @@ router.patch(`${cw}/folders/:folderId/subfolders/:key`, requireProfileComplete, 
 router.delete(`${cw}/folders/:folderId/subfolders/:key`, requireProfileComplete, collection.deleteSubfolder);
 router.post(`${cw}/folders/:folderId/files`, requireProfileComplete, collection.uploadFile);
 router.delete(`${cw}/files/:fileId`, requireProfileComplete, collection.deleteFile);
+
+// Read Aloud work area (readAloudWork.controller.js); the consent form is shared with Collection
+const ra = '/work/read-aloud/:projectId';
+router.get(ra, requireProfileComplete, readAloud.home);
+router.get(`${ra}/consent`, requireProfileComplete, collection.consentForm);
+router.post(`${ra}/consent`, requireProfileComplete, applyLimiter, collection.signConsent);
+router.post(`${ra}/batches`, requireProfileComplete, readAloud.takeBatch);
+router.get(`${ra}/batches/:folderId`, requireProfileComplete, readAloud.showBatch);
+router.post(`${ra}/batches/:folderId/prompts/:promptId/recording`, requireProfileComplete, readAloud.saveRecording);
+router.delete(`${ra}/batches/:folderId/prompts/:promptId/recording`, requireProfileComplete, readAloud.deleteRecording);
 
 export default router;

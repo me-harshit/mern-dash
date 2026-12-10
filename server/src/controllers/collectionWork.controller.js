@@ -16,6 +16,7 @@ import { signFileLink, verifyFileLink } from '../utils/signedLinks.js';
 import { collectionKey, store, remove, locate, legacyFileUrl, TMP_ROOT } from '../services/collectionStorage.js';
 import { findProject, myApplication, fillTerms, signedContract, hasConsent } from './projects.controller.js';
 import { autoAssignFolder } from '../services/qcAssign.js';
+import { Recording } from '../models/ReadAloud.js';
 import { priceFolders, priceView, workerRates, priceOf, payUnitOf, fileMoney, filePriceOf } from '../services/folderPricing.js';
 import { OTHER_PART, partsOf, setupOf, partOfFile, partMatch } from '../services/collectionParts.js';
 
@@ -76,10 +77,10 @@ const MB = 1024 * 1024;
 export const mediaLabel = (m) => MEDIA.find((x) => x.value === m)?.label || m;
 
 /** The project, checked: a Collection project the worker is approved for. */
-async function access(req) {
+async function access(req, workTypes = ['collection']) {
   const p = await findProject(req.params.projectId);
   const { workType, media } = workTypeOf(p);
-  if (workType !== 'collection') throw new ApiError(404, 'This project has no upload area.');
+  if (!workTypes.includes(workType)) throw new ApiError(404, 'This project has no upload area.');
   if (!isGranted(req.user.projectPermission, p)) throw new ApiError(403, 'You don’t have access to this project yet. Apply and wait for approval.');
   return { p: { ...p, media: media.filter((m) => m !== 'text') } };
 }
@@ -200,7 +201,7 @@ export function folderView(f, p, counts) {
 // applicants sign it when applying; this is the fallback for those who applied before that (or were granted by an admin)
 const consentRequired = (p) => hasConsent(p);
 
-async function consentState(p, user) {
+export async function consentState(p, user) {
   const application = await myApplication(user._id, p._id);
   return { required: consentRequired(p), signed: Boolean(application?.appliedForm), application };
 }
@@ -251,8 +252,10 @@ export const home = asyncHandler(async (req, res) => {
 });
 
 // GET …/consent — the consent form with the worker's details filled in
+const CONSENT_WORK_TYPES = ['collection', 'read-aloud']; // the consent endpoints are mounted under each module's work area
+
 export const consentForm = asyncHandler(async (req, res) => {
-  const { p } = await access(req);
+  const { p } = await access(req, CONSENT_WORK_TYPES);
   if (!consentRequired(p)) throw new ApiError(404, 'This project has no consent form.');
   res.json({ html: fillTerms(p, req.user, new Date(), p.consentForm) });
 });
@@ -260,7 +263,7 @@ export const consentForm = asyncHandler(async (req, res) => {
 // POST …/consent { accept, signature } — legacy consentForm(): stored on the application (`appliedForm`).
 // Legacy also set the application to Approved from this request (a user could approve themselves); not ported.
 export const signConsent = asyncHandler(async (req, res) => {
-  const { p } = await access(req);
+  const { p } = await access(req, CONSENT_WORK_TYPES);
   if (!consentRequired(p)) throw new ApiError(404, 'This project has no consent form.');
   const { application } = await consentState(p, req.user);
   if (application?.appliedForm) throw new ApiError(409, 'You have already signed the consent form.');
@@ -638,9 +641,11 @@ export const deleteFile = asyncHandler(async (req, res) => {
 export const serveFile = asyncHandler(async (req, res) => {
   const link = verifyFileLink(req.params.token);
   if (!link) throw new ApiError(404, 'This link has expired. Reload the page.');
-  const s = STORE_LIST.find((x) => x.collection === link.c);
-  if (!s || !mongoose.isValidObjectId(link.id)) throw new ApiError(404, 'File not found');
-  const doc = await s.model.findById(link.id, { storage: 1, mime: 1, name: 1 }).lean();
+  // Collection files + Read Aloud recordings (`o`: the worker's original take of a trimmed recording)
+  const model = link.c === 'transcribeResults' ? Recording : STORE_LIST.find((x) => x.collection === link.c)?.model;
+  if (!model || !mongoose.isValidObjectId(link.id)) throw new ApiError(404, 'File not found');
+  const found = await model.findById(link.id, { storage: 1, mime: 1, name: 1, original: 1 }).lean();
+  const doc = link.o ? found?.original && { ...found.original, mime: found.mime, name: found.name } : found;
   if (!doc?.storage?.key) throw new ApiError(404, 'File not found');
   const where = await locate(doc.storage, { download: Boolean(link.d), filename: doc.name, mime: doc.mime });
   if (where.redirect) return res.redirect(302, where.redirect);

@@ -29,6 +29,7 @@ const promptSchema = new mongoose.Schema(
     folderId: { type: ObjectId, default: null },
     projectId: ObjectId, // new app: the project's prompt bank
     order: Number, // new app: position in the bank / batch
+    sourceId: ObjectId, // "same script" copy: the bank prompt it was copied from
     status: { type: String, default: 'active' },
     type: String, // legacy: null = read aloud, 'text_translation' = Translation module
   },
@@ -54,6 +55,8 @@ const recordingSchema = new mongoose.Schema(
     original: { storage: { driver: String, key: String }, length: Number }, // the worker's take, kept when a reviewer trims
     trimmedBy: ObjectId,
     trimmedAt: Date,
+    mime: String,
+    name: String,
     length: Number, // seconds (legacy: whole seconds from the browser; new: measured from the WAV header)
     sampleRate: Number,
     audioType: String,

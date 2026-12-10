@@ -468,3 +468,14 @@
 }
 @media (max-width: 480px) { .ui-map-zoom { top: 6px; right: 6px; } .ui-map-zoom button { width: 26px; height: 26px; font-size: 11px; } }
 @keyframes ui-map-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* WAV recorder waveforms (WavRecorder.jsx) */
+.ui-waveform { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+.ui-wave { display: block; width: 100%; height: 64px; cursor: pointer; border-radius: 8px; }
+.ui-wave:focus-visible { outline: 2px solid var(--dm-accent); outline-offset: 3px; }
+.ui-wave-live { height: 72px; cursor: default; }
+.ui-wave-play { width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--dm-blue); color: #fff; font-size: 15px; transition: transform 0.15s var(--dm-ease, ease); }
+.ui-wave-play:hover:not(:disabled) { transform: scale(1.06); }
+.ui-wave-play:disabled { opacity: 0.45; }
+.ui-wave-play .fa-play { margin-left: 2px; }
+.ui-wave-time { font-size: 12.5px; color: var(--dm-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }

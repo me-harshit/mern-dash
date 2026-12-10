@@ -27,6 +27,8 @@ export {
 export { DataTable } from './DataTable.jsx';
 export { DetailView, StatusPill } from './Detail.jsx';
 export { MediaRecorderField } from './Recorder.jsx';
+export { LiveWave, Waveform } from './WavRecorder.jsx';
+export { useWavRecorder, encodeWav, formatDuration } from './wavAudio.js';
 export { RichTextEditor } from './RichText.jsx';
 export { UploadDropzone } from './Upload.jsx';
 export { embedUrl, VIDEO_HOSTS } from './richTextUtils.js';

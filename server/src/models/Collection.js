@@ -24,6 +24,9 @@ const folderSchema = new mongoose.Schema(
     legacyId: Number,
     name: String,
     userId: ObjectId,
+    // Read Aloud batches (legacy: the worker an admin gave the batch to; `userId` was the admin). Declared so filters on it
+    // aren't dropped by strictQuery.
+    assignUserId: ObjectId,
     projectId: ObjectId,
     status: { type: String, default: 'in_progress' },
     isFrozen: { type: Number, default: 0 },
@@ -78,6 +81,11 @@ const fileFields = {
   paymentId: ObjectId, // one payment batch (= one invoice) per worker
   invoiceId: ObjectId,
   meta: mongoose.Schema.Types.Mixed, // legacy JSON string, new app object (EXIF: width, height, clicked_at, make, model)
+  // Read Aloud image prompts (models/ReadAloud.js) — declared so filters on them aren't dropped by strictQuery
+  image: String, // legacy public URL
+  prompt: Boolean, // a bank prompt (or a copy of one)
+  order: Number,
+  sourceId: ObjectId, // "same script" copy: the bank prompt it was copied from
 };
 const fileSchema = (collection) => {
   const s = new mongoose.Schema(fileFields, opts(collection));

@@ -2,6 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import mongoose from 'mongoose';
 import { ApiError, asyncHandler } from '../utils/ApiError.js';
+import { promptScope, promptModel, linkField, imageSrc, removeUnusedImages } from '../services/readAloudPrompts.js';
 import { Project } from '../models/Project.js';
 import { User } from '../models/User.js';
 import { Folder } from '../models/Collection.js';
@@ -13,8 +14,7 @@ import { plainText } from '../utils/html.js';
 import { parseCsv } from './adminFinance.controller.js';
 import { receiveFile } from './collectionWork.controller.js';
 import { sniffFile } from '../utils/fileSniff.js';
-import { store, remove, collectionKey, legacyFileUrl } from '../services/collectionStorage.js';
-import { signFileLink } from '../utils/signedLinks.js';
+import { store, collectionKey } from '../services/collectionStorage.js';
 
 /**
  * Admin → project → Prompts (Read Aloud). Legacy: admins made a folder per worker (Admin\ImagesFolderController) and imported
@@ -39,20 +39,8 @@ async function loadProject(req) {
 
 const projectFolderIds = async (p) => (await Folder.find({ projectId: p._id, deletedAt: null }, { _id: 1 }).lean()).map((f) => f._id);
 
-/** Every prompt of the project: its bank + the prompts already in its batches (legacy ones only live there). */
-function scope(p, kind, folderIds, state) {
-  const bank = kind === 'image' ? { projectId: p._id, prompt: true, folderId: null } : { projectId: p._id, folderId: null };
-  const inBatches = { folderId: { $in: folderIds } };
-  const base = state === 'bank' ? bank : state === 'batches' ? inBatches : { $or: [bank, inBatches] };
-  return { $and: [base, ...(kind === 'text' ? [{ type: { $in: [null] } }] : [])] }; // text_translation rows are Translation's
-}
-const modelOf = (kind) => (kind === 'image' ? ImagePrompt : TextPrompt);
-const linkField = (kind) => (kind === 'image' ? 'imageId' : 'textModelId');
-
-function imageSrc(doc) {
-  if (doc.storage?.key) return signFileLink({ c: 'images', id: String(doc._id) });
-  return legacyFileUrl(doc.image) || null;
-}
+const scope = promptScope;
+const modelOf = promptModel;
 
 // GET /api/admin/projects/:id/prompts?state=all|bank|batches&q=&page=&perPage=&sort=
 export const list = asyncHandler(async (req, res) => {
@@ -302,6 +290,6 @@ export const removePrompts = asyncHandler(async (req, res) => {
   }
   const docs = await Model.find(filter, { storage: 1 }).lean();
   await Model.deleteMany({ _id: { $in: docs.map((d) => d._id) } });
-  if (kind === 'image') await Promise.all(docs.filter((d) => d.storage?.key).map((d) => remove(d.storage).catch(() => {})));
+  if (kind === 'image') await removeUnusedImages(docs);
   res.json({ message: `${docs.length.toLocaleString('en-US')} prompt${docs.length === 1 ? '' : 's'} deleted.`, deleted: docs.length });
 });

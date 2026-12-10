@@ -3,6 +3,9 @@
  * Add new pages here instead of editing Sidebar markup.
  * Icons: Font Awesome Pro `fa-regular` (outline); the sidebar swaps to `fa-solid` (filled) on the active page.
  */
+/** Work types whose module is built: their projects open /account/work/<workType>/<uniqueId>. */
+const WORK_AREAS = ['collection', 'read-aloud'];
+
 export const hasRole = (user, ...roles) => (user?.roles || []).some((r) => roles.includes(r));
 
 const ucfirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : '');
@@ -160,8 +163,8 @@ export function buildMenu(user, nav) {
     label: 'My Projects',
     // ported work types open their module's work area; the rest still go through the legacy /assign-project link
     children: (nav?.myProjects || []).map((p) =>
-      p.workType === 'collection' && p.uniqueId
-        ? { to: `/account/work/collection/${p.uniqueId}`, label: ucfirst(p.name), match: new RegExp(`^/account/work/collection/${p.uniqueId.replace(/[^A-Za-z0-9]/g, '')}(/|$)`) }
+      WORK_AREAS.includes(p.workType) && p.uniqueId
+        ? { to: `/account/work/${p.workType}/${p.uniqueId}`, label: ucfirst(p.name), match: new RegExp(`^/account/work/${p.workType}/${p.uniqueId.replace(/[^A-Za-z0-9]/g, '')}(/|$)`) }
         : { to: `/account/assign-project/${p.id}`, label: ucfirst(p.name) }
     ),
   });

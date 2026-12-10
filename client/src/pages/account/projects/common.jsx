@@ -68,12 +68,14 @@ const MODES = {
   sign: { title: 'Sign e-docs', submit: 'Sign documents', accept: 'I accept the terms and conditions.', read: 'agreement' },
   consent: { title: 'Consent form', submit: 'Sign consent form', accept: 'I have read and agree to the consent form.', read: 'consent form' },
 };
-const docUrl = (mode, uniqueId) =>
+// the consent form lives in the module's work area (Collection, Read Aloud)
+const consentUrl = (project) => `/account/work/${project.workType === 'read-aloud' ? 'read-aloud' : 'collection'}/${encodeURIComponent(project.uniqueId)}/consent`;
+const docUrl = (mode, uniqueId, project) =>
   mode === 'consent'
-    ? `/account/work/collection/${encodeURIComponent(uniqueId)}/consent`
+    ? consentUrl(project)
     : `/account/projects/${encodeURIComponent(uniqueId)}/terms${mode === 'sign' ? '?for=sign' : ''}`;
-const postUrl = (mode, uniqueId) =>
-  mode === 'consent' ? `/account/work/collection/${encodeURIComponent(uniqueId)}/consent` : `/account/projects/${encodeURIComponent(uniqueId)}/${mode === 'sign' ? 'sign' : 'apply'}`;
+const postUrl = (mode, uniqueId, project) =>
+  mode === 'consent' ? consentUrl(project) : `/account/projects/${encodeURIComponent(uniqueId)}/${mode === 'sign' ? 'sign' : 'apply'}`;
 
 export function SignTermsDialog({ open, project, mode = 'apply', onClose, onDone }) {
   const text = MODES[mode] || MODES.apply;
@@ -85,17 +87,18 @@ export function SignTermsDialog({ open, project, mode = 'apply', onClose, onDone
   const [busy, setBusy] = useState(false);
 
   const uniqueId = project?.uniqueId;
+  const workType = project?.workType;
   useEffect(() => {
     if (!open || !uniqueId) return undefined;
     let alive = true;
     api
-      .get(docUrl(mode, uniqueId))
+      .get(docUrl(mode, uniqueId, { uniqueId, workType }))
       .then((r) => alive && setTerms({ id: uniqueId, html: r.data.html || '', consentHtml: mode === 'consent' ? '' : r.data.consentHtml || '', error: '' }))
       .catch((err) => alive && setTerms({ id: uniqueId, html: '', consentHtml: '', error: apiErrorMessages(err)[0] }));
     return () => {
       alive = false;
     };
-  }, [open, uniqueId, mode]);
+  }, [open, uniqueId, workType, mode]);
 
   const loaded = terms.id === uniqueId;
 
@@ -108,7 +111,7 @@ export function SignTermsDialog({ open, project, mode = 'apply', onClose, onDone
     if (Object.keys(e).length) return;
     setBusy(true);
     try {
-      const { data } = await api.post(postUrl(mode, uniqueId), { accept, acceptConsent, signature });
+      const { data } = await api.post(postUrl(mode, uniqueId, project), { accept, acceptConsent, signature });
       onDone?.(data);
     } catch (err) {
       const fields = err.response?.data?.errors || {};
