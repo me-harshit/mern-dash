@@ -71,8 +71,13 @@ function peaksOf(samples, n) {
  */
 const BARS = 160;
 
-/** Give it `key={src}` so a new recording starts from a clean state. */
-export function Waveform({ samples, src, seconds, label = 'Recording', className = '', onPlayingChange, controlRef }) {
+/**
+ * Give it `key={src}` so a new recording starts from a clean state.
+ * Trim mode: pass `trim` = { start, end } (seconds) + `onTrimChange`: two handles (drag, or focus + ← → for 0.1 s, Shift for 1 s)
+ * mark what is kept, the rest is dimmed, and play runs inside the kept part only.
+ */
+const MIN_KEEP = 0.3;
+export function Waveform({ samples, src, seconds, label = 'Recording', className = '', onPlayingChange, controlRef, trim = null, onTrimChange }) {
   const canvas = useRef(null);
   const audio = useRef(null);
   const [decoded, setDecoded] = useState({ src: null, peaks: null }); // peaks decoded from `src` (false = couldn't be read)
@@ -83,6 +88,11 @@ export function Waveform({ samples, src, seconds, label = 'Recording', className
   const dur = metaDur || seconds || 0;
   const takePeaks = useMemo(() => (samples ? peaksOf(samples, BARS) : null), [samples]);
   const peaks = takePeaks || (decoded.src === src ? decoded.peaks : null);
+  const trimRef = useRef(trim);
+  useEffect(() => {
+    trimRef.current = trim;
+  }, [trim]);
+  const track = useRef(null);
 
   useEffect(() => {
     let alive = true;
@@ -112,24 +122,81 @@ export function Waveform({ samples, src, seconds, label = 'Recording', className
       const list = peaks || new Array(BARS).fill(0.08);
       const bw = w / list.length;
       const cut = dur ? (pos / dur) * w : 0;
+      const keepFrom = trim && dur ? (trim.start / dur) * w : 0;
+      const keepTo = trim && dur ? (trim.end / dur) * w : w;
       list.forEach((p, i) => {
         const bh = Math.max(2, p * (h - 6));
-        g.fillStyle = i * bw < cut ? done : rest;
-        g.fillRect(i * bw + 0.5, (h - bh) / 2, Math.max(1, bw - 1.5), bh);
+        const x = i * bw;
+        g.globalAlpha = x + bw < keepFrom || x > keepTo ? 0.35 : 1;
+        g.fillStyle = x < cut ? done : rest;
+        g.fillRect(x + 0.5, (h - bh) / 2, Math.max(1, bw - 1.5), bh);
       });
+      g.globalAlpha = 1;
     };
     paint();
     const ro = new ResizeObserver(paint);
     ro.observe(c);
     return () => ro.disconnect();
-  }, [peaks, pos, dur]);
+  }, [peaks, pos, dur, trim]);
 
   const toggle = useCallback(() => {
     const a = audio.current;
     if (!a) return;
-    if (a.paused) a.play().catch(() => {});
-    else a.pause();
+    const t = trimRef.current;
+    if (a.paused) {
+      if (t && (a.currentTime < t.start || a.currentTime >= t.end - 0.05)) a.currentTime = t.start;
+      a.play().catch(() => {});
+    } else a.pause();
   }, []);
+  // trim mode: stop at the end handle (checked every frame; timeupdate alone overshoots by up to ¼ s)
+  useEffect(() => {
+    if (!playing || !trim) return undefined;
+    let raf;
+    const tick = () => {
+      const a = audio.current;
+      const t = trimRef.current;
+      if (a && t && a.currentTime >= t.end) {
+        a.pause();
+        a.currentTime = t.start;
+        setPos(t.start);
+        return;
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, trim]);
+
+  const moveHandle = (which, value) => {
+    const t = trimRef.current;
+    if (!t || !dur) return;
+    const v = Math.round(value * 100) / 100;
+    const next = which === 'start' ? { start: Math.max(0, Math.min(v, t.end - MIN_KEEP)), end: t.end } : { start: t.start, end: Math.min(dur, Math.max(v, t.start + MIN_KEEP)) };
+    onTrimChange?.(next);
+  };
+  const dragHandle = (which) => (e) => {
+    const el = track.current;
+    if (!el || !dur) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const box = el.getBoundingClientRect();
+    const at = (ev) => ((Math.max(box.left, Math.min(box.right, ev.clientX)) - box.left) / box.width) * dur;
+    const move = (ev) => moveHandle(which, at(ev));
+    const up = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  };
+  const handleKey = (which) => (e) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (!step || !trim) return;
+    e.preventDefault();
+    e.stopPropagation();
+    moveHandle(which, trim[which] + step * (e.shiftKey ? 1 : 0.1));
+  };
+  const pct = (v) => `${dur ? Math.max(0, Math.min(100, (v / dur) * 100)) : 0}%`;
   useEffect(() => {
     if (controlRef) controlRef.current = { toggle, pause: () => audio.current?.pause() };
   }, [controlRef, toggle]);
@@ -156,6 +223,7 @@ export function Waveform({ samples, src, seconds, label = 'Recording', className
       <button type="button" className="ui-wave-play" onClick={toggle} aria-label={playing ? `Pause ${label}` : `Play ${label}`} disabled={!url}>
         <i className={`fa-solid ${playing ? 'fa-pause' : 'fa-play'}`} aria-hidden="true" />
       </button>
+      <div className={`ui-wave-track${trim ? ' is-trim' : ''}`} ref={track}>
       <canvas
         ref={canvas}
         className="ui-wave"
@@ -169,6 +237,29 @@ export function Waveform({ samples, src, seconds, label = 'Recording', className
         onClick={seek}
         onKeyDown={onKey}
       />
+      {trim && dur > 0 && (
+        <>
+          <span className="ui-wave-dim" style={{ left: 0, width: pct(trim.start) }} aria-hidden="true" />
+          <span className="ui-wave-dim" style={{ left: pct(trim.end), right: 0 }} aria-hidden="true" />
+          {['start', 'end'].map((which) => (
+            <span
+              key={which}
+              className={`ui-wave-handle is-${which}`}
+              style={{ left: pct(trim[which]) }}
+              role="slider"
+              tabIndex={0}
+              aria-label={which === 'start' ? 'Trim start' : 'Trim end'}
+              aria-valuemin={0}
+              aria-valuemax={Math.round(dur * 10) / 10}
+              aria-valuenow={trim[which]}
+              aria-valuetext={`${trim[which].toFixed(1)} seconds`}
+              onPointerDown={dragHandle(which)}
+              onKeyDown={handleKey(which)}
+            />
+          ))}
+        </>
+      )}
+      </div>
       <span className="ui-wave-time">
         {formatDuration(pos)} / {formatDuration(dur)}
       </span>

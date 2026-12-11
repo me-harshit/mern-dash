@@ -60,6 +60,8 @@ import ReviewHome from './pages/review/collection/ReviewHome.jsx';
 import ReviewContributor from './pages/review/collection/ReviewContributor.jsx';
 import ReviewFolder from './pages/review/collection/ReviewFolder.jsx';
 import QcHome from './pages/review/collection/QcHome.jsx';
+import SpeechReview from './pages/review/speech/SpeechReview.jsx';
+import { SPEECH_AREAS } from './pages/review/speech/speechReviewUtils.js';
 import { AREAS } from './pages/review/collection/reviewUtils.js';
 import AdminSupportShow from './pages/admin/support/SupportShow.jsx';
 import AdminPayouts from './pages/admin/finance/Payouts.jsx';
@@ -158,6 +160,7 @@ export default function App() {
         <Route path="work/collection/:projectId" element={<ReviewHome key="admin" area={AREAS.admin} />} />
         <Route path="work/collection/:projectId/contributors/:userId" element={<ReviewContributor area={AREAS.admin} />} />
         <Route path="work/collection/:projectId/folders/:folderId" element={<ReviewFolder area={AREAS.admin} />} />
+        <Route path="work/speech/:projectId" element={<SpeechReview key="admin" area={SPEECH_AREAS.admin} />} />
         {/* User Management — legacy /admin/accounts/* */}
         <Route path="accounts" element={<Navigate to="list" replace />} />
         <Route path="accounts/dashboard" element={<UserOverview />} />
@@ -206,6 +209,7 @@ export default function App() {
       >
         <Route index element={<Navigate to="collection" replace />} />
         <Route path="collection" element={<QcHome />} />
+        <Route path="speech/:projectId" element={<SpeechReview key="qc" area={SPEECH_AREAS.qc} />} />
         <Route path="collection/:projectId" element={<ReviewHome key="qc" area={AREAS.qc} />} />
         <Route path="collection/:projectId/contributors/:userId" element={<ReviewContributor area={AREAS.qc} />} />
         <Route path="collection/:projectId/folders/:folderId" element={<ReviewFolder area={AREAS.qc} />} />

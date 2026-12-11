@@ -41,6 +41,7 @@ const folderSchema = new mongoose.Schema(
     subfolders: [{ _id: false, key: String, name: String, createdAt: Date }],
     qualityAssuranceId: ObjectId, // legacy: the QC user the admin assigned the folder to (status becomes 'In QC')
     qcAuto: Boolean, // new app: given by the project's QC teams (services/qcAssign.js), not picked by an admin
+    qcSynced: Boolean, // Speech participant folder: the reviewer of the worker's latest legacy batch was copied once
     completedAt: Date,
     completedBy: ObjectId,
     deletedAt: Date,

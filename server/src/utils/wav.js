@@ -35,7 +35,7 @@ export function parseWavHeader(b, fileSize = b.length) {
       // streaming writers leave the size at 0 / 0xFFFFFFFF: the data then runs to the end of the file
       const rest = Math.max(0, fileSize - body);
       const dataBytes = len === 0 || len === 0xffffffff || len > rest ? rest : len;
-      return { ...fmt, dataBytes, seconds: dataBytes / fmt.byteRate };
+      return { ...fmt, dataOffset: body, dataBytes, seconds: dataBytes / fmt.byteRate };
     }
     off = body + len + (len % 2); // chunks are word-aligned
   }

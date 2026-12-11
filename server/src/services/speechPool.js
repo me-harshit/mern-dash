@@ -93,6 +93,36 @@ async function adoptBatch(p, kind, f) {
   return adopted;
 }
 
+/**
+ * The reviewer follows the participant (their speech folder's qualityAssuranceId). Legacy batches each had a QC user: the
+ * reviewer of the worker's LATEST batch is copied once (qcSynced), so legacy workers stay with their reviewer. An admin's later
+ * choice (even "no reviewer") is never overwritten. The folder is made without lastActiveAt: this isn't the worker's activity.
+ */
+export async function adoptLegacyReviewers(p, userId = null) {
+  const rows = await Folder.aggregate([
+    { $match: { projectId: p._id, slot: { $ne: 'speech' }, assignUserId: userId || { $ne: null }, qualityAssuranceId: { $ne: null }, deletedAt: null } },
+    { $sort: { createdAt: -1, _id: -1 } },
+    { $group: { _id: '$assignUserId', qc: { $first: '$qualityAssuranceId' } } },
+  ]);
+  if (!rows.length) return 0;
+  const done = new Set((await Folder.find({ projectId: p._id, slot: 'speech', userId: { $in: rows.map((r) => r._id) }, $or: [{ qcSynced: true }, { qualityAssuranceId: { $ne: null } }] }, { userId: 1 }).lean()).map((f) => String(f.userId)));
+  const todo = rows.filter((r) => !done.has(String(r._id)));
+  if (!todo.length) return 0;
+  await Folder.bulkWrite(
+    todo.map((r) => ({
+      updateOne: {
+        filter: { projectId: p._id, userId: r._id, slot: 'speech' },
+        update: { $set: { qualityAssuranceId: r.qc, qcSynced: true }, $setOnInsert: { name: 'Recordings', assignUserId: r._id, status: 'active' } },
+        upsert: true,
+      },
+    })),
+    { ordered: false }
+  ).catch((err) => {
+    if (err?.code !== 11000) throw err; // made at the same moment by another request
+  });
+  return todo.length;
+}
+
 /* ───────────── hand out ───────────── */
 
 /** A recording the participant already has for a prompt sets its state when the prompt comes back to them. */

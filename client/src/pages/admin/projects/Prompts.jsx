@@ -308,11 +308,16 @@ export default function Prompts() {
         icon="fa-regular fa-list-ol"
         crumbs={[{ label: 'Projects', to: '/admin/projects' }, { label: name, to: `/admin/projects/${id}` }, { label: 'Prompt pool' }]}
         actions={
-          kind === 'text' ? (
-            <Button icon="fa-solid fa-file-import" onClick={() => setImporting(true)}>
-              Import prompts
+          <>
+            <Button variant="light" to={`/admin/work/speech/${id}`} icon="fa-regular fa-waveform-lines">
+              Review recordings
             </Button>
-          ) : null
+            {kind === 'text' && (
+              <Button icon="fa-solid fa-file-import" onClick={() => setImporting(true)}>
+                Import prompts
+              </Button>
+            )}
+          </>
         }
       />
 

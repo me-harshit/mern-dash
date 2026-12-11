@@ -12,6 +12,7 @@ import * as permissions from '../controllers/adminPermissions.controller.js';
 import * as support from '../controllers/adminSupport.controller.js';
 import * as projects from '../controllers/adminProjects.controller.js';
 import * as prompts from '../controllers/adminPrompts.controller.js';
+import * as speechReview from '../controllers/speechReview.controller.js';
 import * as finance from '../controllers/adminFinance.controller.js';
 import * as qcTeams from '../controllers/adminQcTeams.controller.js';
 import * as reports from '../controllers/adminReports.controller.js';
@@ -135,5 +136,17 @@ router.get(`${cr}/folders/:folderId/files`, review.scope('admin'), review.folder
 router.post(`${cr}/folders/:folderId/review-all`, review.scope('admin'), review.reviewAll);
 router.post(`${cr}/folders/:folderId/action`, review.scope('admin'), review.folderAction);
 router.post(`${cr}/files/:fileId/review`, review.scope('admin'), review.reviewFile);
+
+// Speech review (admin: every participant; decisions can change until paid)
+const sr = '/work/speech/:projectId';
+const asAdmin = review.scope('admin');
+router.get(sr, asAdmin, speechReview.overview);
+router.post(`${sr}/share-out`, asAdmin, speechReview.shareOut);
+router.get(`${sr}/recordings`, asAdmin, speechReview.recordings);
+router.post(`${sr}/recordings/:recordingId/review`, asAdmin, speechReview.review);
+router.post(`${sr}/recordings/:recordingId/trim`, asAdmin, speechReview.trim);
+router.post(`${sr}/recordings/:recordingId/restore`, asAdmin, speechReview.restore);
+router.get(`${sr}/participants`, asAdmin, speechReview.participants);
+router.post(`${sr}/participants/reviewer`, asAdmin, speechReview.setReviewer);
 
 export default router;

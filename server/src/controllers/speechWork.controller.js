@@ -14,7 +14,8 @@ import { collectionKey, store, remove, legacyFileUrl } from '../services/collect
 import { speechOf } from '../services/speechSettings.js';
 import { workerRates } from '../services/folderPricing.js';
 import { promptKind, promptModel, linkField, imageSrc, ofProject, poolFilter } from '../services/speechPrompts.js';
-import { HELD, adoptLegacy, fillWindow, participantFolder, touch, skip, markRecorded, markDeleted } from '../services/speechPool.js';
+import { HELD, adoptLegacy, adoptLegacyReviewers, fillWindow, participantFolder, touch, skip, markRecorded, markDeleted } from '../services/speechPool.js';
+import { autoAssignFolder } from '../services/qcAssign.js';
 import { findProject } from './projects.controller.js';
 import { consentState, receiveFile } from './collectionWork.controller.js';
 
@@ -109,6 +110,7 @@ export const home = asyncHandler(async (req, res) => {
   const { p, kind, s } = await access(req);
   const uid = req.user._id;
   await adoptLegacy(p, kind, uid);
+  await adoptLegacyReviewers(p, uid);
   await fillWindow(p, uid, { kind, s });
   const Model = promptModel(kind);
   const [held, folder, consent, rate, totals, poolLeft] = await Promise.all([
@@ -249,6 +251,7 @@ export const saveRecording = asyncHandler(async (req, res) => {
     if (existing?.original?.storage?.key) await remove(existing.original.storage).catch(() => {});
     await markRecorded(p, kind, req.user._id, prompt._id);
     await touch(p, req.user._id);
+    if (!folder.qualityAssuranceId) await autoAssignFolder(p, folder._id); // the project's QC teams pick a reviewer (never throws)
     res.status(existing ? 200 : 201).json({ message: existing ? 'Recording replaced.' : 'Recording saved.', recording: recordingView(saved, new Map()) });
   } finally {
     await fs.promises.rm(tmp, { force: true }).catch(() => {});

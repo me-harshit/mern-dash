@@ -85,9 +85,14 @@ export default function ProjectShow() {
                 <i className="fa-regular fa-chart-column mr-1" /> Report
               </Link>
               {p.workType === 'speech' && (
-                <Link to={`/admin/projects/${m.id}/prompts`}>
-                  <i className="fa-regular fa-list-ol mr-1" /> Prompt pool
-                </Link>
+                <>
+                  <Link to={`/admin/projects/${m.id}/prompts`}>
+                    <i className="fa-regular fa-list-ol mr-1" /> Prompt pool
+                  </Link>
+                  <Link to={`/admin/work/speech/${m.uniqueId || m.id}`}>
+                    <i className="fa-regular fa-waveform-lines mr-1" /> Review recordings
+                  </Link>
+                </>
               )}
               {p.workType === 'collection' && m.folders > 0 && (
                 <Link to={`/admin/work/collection/${m.uniqueId || m.id}`}>
@@ -180,9 +185,14 @@ export default function ProjectShow() {
                       <small className="dm-muted d-block">Paid for accepted audio time</small>
                     </li>
                   </ul>
-                  <Link className="btn btn-light btn-sm mt-3" to={`/admin/projects/${m.id}/prompts`}>
-                    <i className="fa-regular fa-list-ol mr-1" /> Prompt pool
-                  </Link>
+                  <span className="d-flex flex-wrap mt-3" style={{ gap: 8 }}>
+                    <Link className="btn btn-light btn-sm" to={`/admin/projects/${m.id}/prompts`}>
+                      <i className="fa-regular fa-list-ol mr-1" /> Prompt pool
+                    </Link>
+                    <Link className="btn btn-light btn-sm" to={`/admin/work/speech/${m.uniqueId || m.id}`}>
+                      <i className="fa-regular fa-waveform-lines mr-1" /> Review recordings
+                    </Link>
+                  </span>
                 </Card>
               )}
               {p.workType === 'collection' && (
