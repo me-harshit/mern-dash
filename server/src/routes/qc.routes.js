@@ -3,6 +3,7 @@ import * as zipDownload from '../controllers/collectionDownload.controller.js';
 import { requireAuth, requireRole } from '../middleware/auth.js';
 import * as review from '../controllers/collectionReview.controller.js';
 import * as speechReview from '../controllers/speechReview.controller.js';
+import * as speechZip from '../controllers/speechDownload.controller.js';
 
 /** Quality check (legacy /quality-assurance group, role quality_assurance|admin): only folders assigned to the signed-in user. */
 const router = Router();
@@ -30,5 +31,6 @@ router.post(`${sr}/recordings/:recordingId/review`, speechReview.review);
 router.post(`${sr}/recordings/:recordingId/trim`, speechReview.trim);
 router.post(`${sr}/recordings/:recordingId/restore`, speechReview.restore);
 router.get(`${sr}/participants`, speechReview.participants);
+router.post(`${sr}/download`, speechZip.prepare);
 
 export default router;

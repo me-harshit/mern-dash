@@ -10,6 +10,10 @@ import { PER_PAGE, MAX_ALL } from '../utils/tableQuery.js';
 import { tzOf, dayStart } from '../utils/zonedTime.js';
 import { workTypeFilter, workTypeOf, workTypeLabel } from '../data/workTypes.js';
 import { FOLDER_STATUS_LABEL } from './collectionWork.controller.js';
+import { Recording, recordingState } from '../models/Speech.js';
+import { moneyByUser, projectMoney } from '../services/speechPay.js';
+import { adoptLegacy } from '../services/speechPool.js';
+import { promptKind } from '../services/speechPrompts.js';
 
 /**
  * Admin → Projects → Report (/admin/projects/report) — replaces legacy "Projects Report Data" (Admin\ProjectReportData: active +
@@ -22,7 +26,8 @@ import { FOLDER_STATUS_LABEL } from './collectionWork.controller.js';
  *   GET /api/admin/reports/projects/:id/:tab   workers | qc | folders tables
  * Every list takes ?from&to (YYYY-MM-DD, admin's timezone; applications by apply date, files by upload date), the DataTable
  * params (page, perPage, q, sort, dir) and ?format=csv for a download of every row.
- * Upload / review figures exist for Collection projects (the only work module built); other work types show applicants only.
+ * Upload / review figures exist for Collection (files, folders) and Speech (recordings, accepted audio time); other work types
+ * show applicants only.
  */
 const { ObjectId } = mongoose.Types;
 const FILE_KEY = { Pending: 'review', active: 'accepted', inactive: 'rejected', discard: 'discarded' };
@@ -130,9 +135,37 @@ async function workBy(projectIds, range) {
   return out;
 }
 
+/**
+ * Recording figures for Speech projects: { "<projectId>": { workers, files (recordings), review, accepted, rejected, acceptedSeconds } }.
+ * Legacy recordings carry projectId once the project's batches are adopted (services/speechPool.js). `adopt` = adopt first: only
+ * the single-project report does (opening one project's pages adopts it anyway); the all-projects list only reads.
+ */
+async function speechWorkBy(projects, range, adopt = false) {
+  if (adopt) for (const p of projects) await adoptLegacy(p, promptKind(p));
+  const rows = await Recording.aggregate([
+    { $match: { projectId: { $in: projects.map((p) => p._id) }, ...range } },
+    { $group: { _id: { p: '$projectId', s: '$status' }, n: { $sum: 1 }, sec: { $sum: { $ifNull: ['$length', 0] } }, users: { $addToSet: '$userId' } } },
+  ]);
+  const out = {};
+  const workers = {};
+  for (const r of rows) {
+    const k = String(r._id.p);
+    const c = (out[k] ??= { workers: 0, ...emptyFiles(), acceptedSeconds: 0 });
+    const st = recordingState(r._id.s);
+    c.files += r.n;
+    c[st] += r.n;
+    if (st === 'accepted') c.acceptedSeconds += r.sec;
+    for (const u of r.users) (workers[k] ??= new Set()).add(String(u));
+  }
+  for (const [k, set] of Object.entries(workers)) out[k].workers = set.size;
+  for (const c of Object.values(out)) c.acceptedSeconds = Math.round(c.acceptedSeconds);
+  return out;
+}
+
 function projectRow(p, apps = {}, work) {
   const wt = workTypeOf(p);
-  const hasWork = wt.workType === 'collection';
+  const isSpeech = wt.workType === 'speech';
+  const hasWork = wt.workType === 'collection' || isSpeech;
   const w = work || { folders: 0, foldersDone: 0, foldersPaid: 0, workers: 0, ...emptyFiles() };
   return {
     id: String(p._id),
@@ -158,9 +191,10 @@ function projectRow(p, apps = {}, work) {
           discarded: w.discarded,
           acceptance: rate(w.accepted, w.rejected),
           reviewed: pct(w.files - w.review, w.files),
-          folders: w.folders,
-          foldersDone: w.foldersDone,
-          foldersPaid: w.foldersPaid,
+          folders: isSpeech ? null : w.folders,
+          foldersDone: isSpeech ? null : w.foldersDone,
+          foldersPaid: isSpeech ? null : w.foldersPaid,
+          acceptedSeconds: isSpeech ? w.acceptedSeconds || 0 : null,
         }
       : { workers: null, files: null, review: null, accepted: null, rejectedFiles: null, discarded: null, acceptance: null, reviewed: null, folders: null, foldersDone: null, foldersPaid: null }),
   };
@@ -181,7 +215,9 @@ export const projects = asyncHandler(async (req, res) => {
   const list = await Project.find(filter).lean();
   const ids = list.map((p) => p._id);
   const collectionIds = list.filter((p) => workTypeOf(p).workType === 'collection').map((p) => p._id);
-  const [apps, work] = await Promise.all([applicantsBy(ids, range), workBy(collectionIds, range)]);
+  const speech = list.filter((p) => workTypeOf(p).workType === 'speech');
+  const [apps, collectionWork, speechWork] = await Promise.all([applicantsBy(ids, range), workBy(collectionIds, range), speechWorkBy(speech, range)]);
+  const work = { ...collectionWork, ...speechWork };
   const rows = list.map((p) => projectRow(p, apps[String(p._id)], work[String(p._id)]));
   const decided = sum(rows, 'accepted') + sum(rows, 'rejectedFiles');
   const totals = {
@@ -244,9 +280,10 @@ async function loadProject(id) {
 export const project = asyncHandler(async (req, res) => {
   const range = rangeOf(req);
   const p = await loadProject(req.params.id);
-  const isCollection = workTypeOf(p).workType === 'collection';
-  const [apps, work] = await Promise.all([applicantsBy([p._id], range), isCollection ? workBy([p._id], range) : {}]);
-  res.json({ project: { ...projectRow(p, apps[String(p._id)], work[String(p._id)]), money: isCollection ? await moneyOf(p) : null } });
+  const wt = workTypeOf(p).workType;
+  const [apps, work] = await Promise.all([applicantsBy([p._id], range), wt === 'collection' ? workBy([p._id], range) : wt === 'speech' ? speechWorkBy([p], range, true) : {}]);
+  const cash = wt === 'collection' ? await moneyOf(p) : wt === 'speech' ? await projectMoney(p) : null;
+  res.json({ project: { ...projectRow(p, apps[String(p._id)], work[String(p._id)]), money: cash } });
 });
 
 const PRICE_FIELDS = { userId: 1, status: 1, price: 1, paidAmount: 1, templateKey: 1, subfolders: 1 };
@@ -296,6 +333,7 @@ export const projectTab = asyncHandler(async (req, res) => {
   const p = await loadProject(req.params.id);
   const tab = req.params.tab;
   if (!['workers', 'qc', 'folders'].includes(tab)) throw new ApiError(404, 'Not found');
+  if (workTypeOf(p).workType === 'speech') return speechTab(req, res, p, tab, range);
   if (workTypeOf(p).workType !== 'collection') return sendTable(req, res, [], { sortable: [], search: () => '', csv: [] });
   const folders = await Folder.find({ projectId: p._id, deletedAt: null }, { name: 1, userId: 1, qualityAssuranceId: 1, status: 1, isFrozen: 1, updatedAt: 1, completedAt: 1, price: 1, paidAmount: 1, templateKey: 1, subfolders: 1 }).lean();
   const files = await filesByFolder(folders.map((f) => f._id), range);
@@ -480,3 +518,140 @@ export const projectTab = asyncHandler(async (req, res) => {
     ),
   });
 });
+
+/** Speech report tabs: workers (participants: recordings, accepted audio, paid / owed) and qc (reviewers). No folders tab. */
+async function speechTab(req, res, p, tab, range) {
+  const slug = String(p.uniqueId || p._id);
+  if (tab === 'folders') return sendTable(req, res, [], { sortable: [], search: () => '', csv: [] });
+  const match = { projectId: p._id, ...range };
+  if (tab === 'workers') {
+    const rows = await Recording.aggregate([
+      { $match: match },
+      { $group: { _id: { u: '$userId', s: '$status' }, n: { $sum: 1 }, sec: { $sum: { $ifNull: ['$length', 0] } }, last: { $max: '$createdAt' } } },
+    ]);
+    const blank = () => ({ ...emptyFiles(), acceptedSeconds: 0, last: null });
+    const by = {};
+    for (const r of rows) {
+      const c = (by[String(r._id.u)] ??= blank());
+      const st = recordingState(r._id.s);
+      c.files += r.n;
+      c[st] += r.n;
+      if (st === 'accepted') c.acceptedSeconds += r.sec;
+      if (!c.last || r.last > c.last) c.last = r.last;
+    }
+    if (!range.createdAt) {
+      const approved = await ProjectApplication.find({ projectId: p._id, status: { $regex: /^approved$/i } }, { userId: 1 }).lean();
+      for (const a of approved) if (a.userId) by[String(a.userId)] ??= blank();
+    }
+    const ids = Object.keys(by).map((x) => new ObjectId(x));
+    const [people, cash] = await Promise.all([
+      User.find({ _id: { $in: ids } }, { name: 1, email: 1, profilePhotoPath: 1, country: 1, oauthId: 1, lastSeen: 1 }).lean(),
+      moneyByUser(p, ids),
+    ]);
+    const users = new Map(people.map((u) => [String(u._id), u]));
+    const out = Object.entries(by).map(([uid, c]) => {
+      const u = users.get(uid);
+      const m = cash.get(uid);
+      return {
+        id: uid,
+        user: userBits(u),
+        name: plainText(u?.name || ''),
+        email: u?.email || '',
+        country: u && !isPlaceholderCountry(u) ? u.country || '' : '',
+        lastSeen: u?.lastSeen || null,
+        ...c,
+        acceptedSeconds: Math.round(c.acceptedSeconds),
+        acceptance: rate(c.accepted, c.rejected),
+        paid: m?.paid || 0,
+        unpaid: m?.owed || 0,
+        legacyAccepted: m?.legacyAccepted || 0,
+      };
+    });
+    return sendTable(req, res, out, {
+      sortable: ['name', 'country', 'lastSeen', 'files', 'review', 'accepted', 'rejected', 'acceptance', 'acceptedSeconds', 'paid', 'unpaid', 'last'],
+      defaultSort: 'files',
+      search: (r) => `${r.name} ${r.email} ${r.country}`,
+      csv: Object.assign(
+        [
+          ['Participant', (r) => r.name],
+          ['Email', (r) => r.email],
+          ['Country', (r) => r.country],
+          ['Last seen', (r) => r.lastSeen],
+          ['Recordings', (r) => r.files],
+          ['In review', (r) => r.review],
+          ['Accepted', (r) => r.accepted],
+          ['Rejected', (r) => r.rejected],
+          ['Acceptance %', (r) => r.acceptance],
+          ['Accepted seconds', (r) => r.acceptedSeconds],
+          ['Paid USD', (r) => r.paid],
+          ['Owed USD', (r) => r.unpaid],
+          ['Legacy accepted (paid outside Dash)', (r) => r.legacyAccepted],
+          ['Last recording', (r) => r.last],
+        ],
+        { filename: `${slug}-participants` }
+      ),
+    });
+  }
+  // qc: participants per reviewer (speech folder) + decisions they made (reviewedBy) and how long they took
+  const folders = await Folder.find({ projectId: p._id, slot: 'speech', qualityAssuranceId: { $ne: null } }, { userId: 1, qualityAssuranceId: 1 }).lean();
+  const holders = {};
+  for (const f of folders) (holders[String(f.qualityAssuranceId)] ??= []).push(f.userId);
+  const [waiting, decided] = await Promise.all([
+    Recording.aggregate([{ $match: { ...match, status: { $nin: ['active', 'inactive'] } } }, { $group: { _id: '$userId', n: { $sum: 1 } } }]),
+    Recording.aggregate([
+      { $match: { ...match, reviewedBy: { $ne: null }, reviewedAt: { $ne: null } } },
+      {
+        $group: {
+          _id: '$reviewedBy',
+          accepted: { $sum: { $cond: [{ $eq: ['$status', 'active'] }, 1, 0] } },
+          rejected: { $sum: { $cond: [{ $eq: ['$status', 'inactive'] }, 1, 0] } },
+          ms: { $sum: { $subtract: ['$reviewedAt', '$createdAt'] } },
+          n: { $sum: 1 },
+          last: { $max: '$reviewedAt' },
+        },
+      },
+    ]),
+  ]);
+  const waitingBy = new Map(waiting.map((w) => [String(w._id), w.n]));
+  const decidedBy = new Map(decided.map((d) => [String(d._id), d]));
+  const ids = [...new Set([...Object.keys(holders), ...decidedBy.keys()])];
+  const users = new Map((await User.find({ _id: { $in: ids } }, { name: 1, email: 1, profilePhotoPath: 1 }).lean()).map((u) => [String(u._id), u]));
+  const out = ids.map((id) => {
+    const d = decidedBy.get(id);
+    const u = users.get(id);
+    return {
+      id,
+      user: userBits(u),
+      name: plainText(u?.name || ''),
+      email: u?.email || '',
+      participants: (holders[id] || []).length,
+      review: (holders[id] || []).reduce((n, uid) => n + (waitingBy.get(String(uid)) || 0), 0),
+      decided: d?.n || 0,
+      accepted: d?.accepted || 0,
+      rejected: d?.rejected || 0,
+      acceptance: rate(d?.accepted || 0, d?.rejected || 0),
+      avgHours: d?.n ? Math.round((d.ms / d.n / 36e5) * 10) / 10 : null,
+      lastReview: d?.last || null,
+    };
+  });
+  return sendTable(req, res, out, {
+    sortable: ['name', 'participants', 'review', 'decided', 'acceptance', 'avgHours', 'lastReview'],
+    defaultSort: 'review',
+    search: (r) => `${r.name} ${r.email}`,
+    csv: Object.assign(
+      [
+        ['QC user', (r) => r.name],
+        ['Email', (r) => r.email],
+        ['Participants', (r) => r.participants],
+        ['In review', (r) => r.review],
+        ['Decided', (r) => r.decided],
+        ['Accepted', (r) => r.accepted],
+        ['Rejected', (r) => r.rejected],
+        ['Acceptance %', (r) => r.acceptance],
+        ['Avg hours to review', (r) => r.avgHours],
+        ['Last review', (r) => r.lastReview],
+      ],
+      { filename: `${slug}-qc` }
+    ),
+  });
+}

@@ -13,6 +13,7 @@ import * as support from '../controllers/adminSupport.controller.js';
 import * as projects from '../controllers/adminProjects.controller.js';
 import * as prompts from '../controllers/adminPrompts.controller.js';
 import * as speechReview from '../controllers/speechReview.controller.js';
+import * as speechZip from '../controllers/speechDownload.controller.js';
 import * as finance from '../controllers/adminFinance.controller.js';
 import * as qcTeams from '../controllers/adminQcTeams.controller.js';
 import * as reports from '../controllers/adminReports.controller.js';
@@ -148,5 +149,8 @@ router.post(`${sr}/recordings/:recordingId/trim`, asAdmin, speechReview.trim);
 router.post(`${sr}/recordings/:recordingId/restore`, asAdmin, speechReview.restore);
 router.get(`${sr}/participants`, asAdmin, speechReview.participants);
 router.post(`${sr}/participants/reviewer`, asAdmin, speechReview.setReviewer);
+router.post(`${sr}/pay/preview`, asAdmin, speechReview.payPreview);
+router.post(`${sr}/pay`, asAdmin, speechReview.pay);
+router.post(`${sr}/download`, asAdmin, speechZip.prepare);
 
 export default router;

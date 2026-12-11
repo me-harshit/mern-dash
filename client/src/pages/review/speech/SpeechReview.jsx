@@ -25,6 +25,9 @@ import {
 import { useAuth } from '../../../context/AuthContext.jsx';
 import { audioTime } from '../../account/work/speech/speechUtils.js';
 import { speechApi } from './speechReviewUtils.js';
+import { usd } from '../../account/work/collection/collectionUtils.js';
+import SpeechPayDialog from './SpeechPayDialog.jsx';
+import SpeechDownloadDialog from './SpeechDownloadDialog.jsx';
 
 /**
  * Speech review — admin /admin/work/speech/:projectId, QC /quality-assurance/speech/:projectId (plan: artifact "Speech module
@@ -52,6 +55,7 @@ export default function SpeechReview({ area }) {
   const userId = params.get('userId') || '';
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
+  const [zip, setZip] = useState(null); // { selection, what } while the download dialog is open
   const toast = useToast();
 
   const loadOverview = useCallback(
@@ -97,10 +101,17 @@ export default function SpeechReview({ area }) {
         icon="fa-regular fa-waveform-lines"
         crumbs={[area.home, { label: p?.name || '…', ...(area.admin && p ? { to: `/admin/projects/${p.id}` } : {}) }, { label: 'Review recordings' }]}
         actions={
-          area.admin && p ? (
-            <Button variant="light" to={`/admin/projects/${p.id}/prompts`} icon="fa-regular fa-list-ol">
-              Prompt pool
-            </Button>
+          p ? (
+            <>
+              <Button variant="light" icon="fa-regular fa-file-zipper" onClick={() => setZip({ selection: { all: true }, what: area.admin ? 'all recordings' : 'your participants’ recordings' })}>
+                Download
+              </Button>
+              {area.admin && (
+                <Button variant="light" to={`/admin/projects/${p.id}/prompts`} icon="fa-regular fa-list-ol">
+                  Prompt pool
+                </Button>
+              )}
+            </>
           ) : null
         }
       />
@@ -118,6 +129,7 @@ export default function SpeechReview({ area }) {
             <StatCard col="col-xl-3 col-6" tone="pink" icon="fa-regular fa-rotate-right" title="Rejected" value={t.rejected} index={2} />
             <StatCard col="col-xl-3 col-6" icon="fa-regular fa-users" title={area.admin ? 'Participants with recordings' : 'Participants you review'} value={data.participants} index={3} />
           </div>
+          {area.admin && data.money && <MoneyStrip money={data.money} />}
           {area.admin && <QcBar data={data} projectId={projectId} area={area} onDone={loadOverview} toast={toast} />}
           <div className="mb-3">
             <SegmentedControl
@@ -133,11 +145,36 @@ export default function SpeechReview({ area }) {
           {view === 'recordings' ? (
             <Recordings key={userId} area={area} projectId={projectId} data={data} userId={userId} onPerson={showPerson} onMoved={moved} onClosed={loadOverview} />
           ) : (
-            <Participants area={area} projectId={projectId} data={data} onOpen={showPerson} onChanged={loadOverview} />
+            <Participants area={area} projectId={projectId} data={data} onOpen={showPerson} onChanged={loadOverview} onDownload={setZip} />
           )}
         </>
       )}
+      <SpeechDownloadDialog area={area} projectId={projectId} selection={zip?.selection} what={zip?.what || ''} onClose={() => setZip(null)} />
     </>
+  );
+}
+
+/** Admin: what was paid in Dash, what accepted audio is still owed, and legacy recordings (paid outside Dash). */
+function MoneyStrip({ money }) {
+  return (
+    <div className="dm-money-strip" role="group" aria-label="Payments">
+      <span>
+        <i className="fa-regular fa-sack-dollar" aria-hidden="true" /> Paid <strong>{usd(money.paid)}</strong> <small>{audioTime(money.paidSeconds)}</small>
+      </span>
+      <span>
+        Owed <strong>{usd(money.owed)}</strong> <small>{audioTime(money.owedSeconds)} accepted, not paid yet · per {money.unit}</small>
+      </span>
+      {money.unpriced > 0 && (
+        <span className="dm-tone-text-amber">
+          {money.unpriced} accepted recording{money.unpriced === 1 ? '' : 's'} without a price
+        </span>
+      )}
+      {money.legacyAccepted > 0 && (
+        <span>
+          <small>{money.legacyAccepted.toLocaleString()} accepted in legacy Dash (paid outside Dash, not counted)</small>
+        </span>
+      )}
+    </div>
   );
 }
 
@@ -643,13 +680,14 @@ const NEEDS = [
   ['', 'Everyone'],
 ];
 
-function Participants({ area, projectId, data, onOpen, onChanged }) {
+function Participants({ area, projectId, data, onOpen, onChanged, onDownload }) {
   const { user: me } = useAuth();
   const toast = useToast();
   const fetcher = useCallback((params) => api.get(speechApi(area, projectId, '/participants'), { params }).then((r) => r.data), [area, projectId]);
   const table = useServerTable(fetcher, { sort: 'review', dir: 'desc', needs: 'review' });
   const [selected, setSelected] = useState([]);
   const [assign, setAssign] = useState(null); // ids while the reviewer dialog is open
+  const [paying, setPaying] = useState(null); // ids while the pay dialog is open
   const filter = table.query.reviewer === 'none' ? 'none' : table.query.needs || '';
   const setFilter = (v) => {
     setSelected([]);
@@ -677,6 +715,39 @@ function Participants({ area, projectId, data, onOpen, onChanged }) {
     { key: 'acceptedSeconds', label: 'Audio', sortable: true, render: (r) => <span className="text-nowrap">{audioTime(r.acceptedSeconds)}</span> },
     ...(area.admin
       ? [
+          {
+            key: 'owed',
+            label: 'Owed',
+            sortable: true,
+            className: 'dm-num',
+            render: (r) =>
+              r.owedCount ? (
+                r.rate == null ? (
+                  <span className="dm-tone-text-amber" title="No worker rate and no project price">
+                    No price
+                  </span>
+                ) : (
+                  <span className="dm-pool-holder">
+                    <strong className="dm-money">{usd(r.owed)}</strong>
+                    <small>{audioTime(r.owedSeconds)}</small>
+                  </span>
+                )
+              ) : (
+                <span className="dm-muted">—</span>
+              ),
+          },
+          {
+            key: 'paid',
+            label: 'Paid',
+            sortable: true,
+            className: 'dm-num',
+            render: (r) => (
+              <span className="dm-pool-holder" title={r.legacyAccepted ? `${r.legacyAccepted} accepted in legacy Dash, paid outside Dash` : undefined}>
+                {r.paid ? <span className="dm-money">{usd(r.paid)}</span> : <span className="dm-muted">—</span>}
+                {r.legacyAccepted > 0 && <small>+{r.legacyAccepted} legacy</small>}
+              </span>
+            ),
+          },
           {
             key: 'reviewerName',
             label: 'Reviewer',
@@ -715,24 +786,47 @@ function Participants({ area, projectId, data, onOpen, onChanged }) {
           scroll
           value={filter}
           onChange={setFilter}
-          options={[...NEEDS.map(([v, label]) => ({ value: v, label })), ...(area.admin ? [{ value: 'none', label: 'No reviewer' }] : [])]}
+          options={[...NEEDS.map(([v, label]) => ({ value: v, label })), ...(area.admin ? [{ value: 'owed', label: 'To pay' }, { value: 'none', label: 'No reviewer' }] : [])]}
         />
       </div>
       <DataTable
         {...table.tableProps}
         columns={columns}
-        selectable={area.admin}
+        selectable
         selected={selected}
         onSelectedChange={setSelected}
         bulkActions={
-          area.admin ? (
-            <Button size="sm" icon="fa-regular fa-user-shield" onClick={() => setAssign(selected)}>
-              Set reviewer
+          <>
+            <Button size="sm" variant="light" icon="fa-regular fa-file-zipper" onClick={() => onDownload({ selection: { userIds: selected }, what: `${selected.length} participant${selected.length === 1 ? '' : 's'}` })}>
+              Download
             </Button>
-          ) : null
+            {area.admin && (
+              <>
+                <Button size="sm" variant="light" icon="fa-regular fa-user-shield" onClick={() => setAssign(selected)}>
+                  Set reviewer
+                </Button>
+                <Button size="sm" icon="fa-regular fa-sack-dollar" onClick={() => setPaying(selected)}>
+                  Pay
+                </Button>
+              </>
+            )}
+          </>
         }
-        empty={{ icon: 'fa-regular fa-users', text: filter === 'review' ? 'Nobody is waiting for a review' : 'Nobody here yet' }}
+        empty={{ icon: 'fa-regular fa-users', text: filter === 'review' ? 'Nobody is waiting for a review' : filter === 'owed' ? 'Nobody is owed anything' : 'Nobody here yet' }}
       />
+      {area.admin && (
+        <SpeechPayDialog
+          area={area}
+          projectId={projectId}
+          userIds={paying}
+          onClose={() => setPaying(null)}
+          onPaid={() => {
+            setSelected([]);
+            table.reload();
+            onChanged();
+          }}
+        />
+      )}
       {assign && (
         <ReviewerDialog
           ids={assign}

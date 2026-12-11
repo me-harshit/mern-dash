@@ -66,13 +66,13 @@ export const prepare = asyncHandler(async (req, res) => {
   res.json({ url: `/api/downloads/${signToken({ k: 'zip', id: String(d._id) }, LINK_TTL)}`, files, folders: folders.length, workers: who, filename: d.filename });
 });
 
-const clean = (s, fallback) =>
+export const clean = (s, fallback) =>
   String(s || '')
     .replace(/[\u0000-\u001f<>:"/\\|?*]+/g, '_')
     .replace(/^[\s.]+|[\s.]+$/g, '')
     .slice(0, 120) || fallback;
 
-const csvCell = (v) => {
+export const csvCell = (v) => {
   let s = v == null ? '' : v instanceof Date ? v.toISOString() : String(v);
   if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
@@ -91,7 +91,7 @@ function fileName(doc, store) {
 }
 
 /** "a.jpg" → "a (2).jpg" when the folder already has one. */
-function unique(name, taken) {
+export function unique(name, taken) {
   if (!taken.has(name.toLowerCase())) {
     taken.add(name.toLowerCase());
     return name;
@@ -113,6 +113,7 @@ export const stream = asyncHandler(async (req, res) => {
   if (!link || link.k !== 'zip' || !mongoose.isValidObjectId(link.id)) throw new ApiError(404, 'This download link has expired. Start the download again.');
   const d = await CollectionDownload.findById(link.id).lean();
   if (!d) throw new ApiError(404, 'This download link has expired. Start the download again.');
+  if (d.kind === 'speech') return (await import('./speechDownload.controller.js')).streamSpeech(d, res);
   const raw = await Project.findById(d.projectId).lean();
   if (!raw) throw new ApiError(404, 'Project not found');
   const p = { ...raw, media: workTypeOf(raw).media.filter((m) => m !== 'text') }; // as loadProject (legacy projects have no media field)
@@ -161,9 +162,37 @@ export const stream = asyncHandler(async (req, res) => {
     const dir = folderDir.get(String(doc.folderId)) + partDir(doc, folderById.get(String(doc.folderId)));
     const taken = takenFiles.get(dir) || new Set();
     takenFiles.set(dir, taken);
-    return { doc, store, path: `${dir}/${unique(fileName(doc, store), taken)}` };
+    return { doc, store, date: doc.createdAt, path: `${dir}/${unique(fileName(doc, store), taken)}` };
   });
 
+  const open = (e, signal) =>
+    e.doc.storage?.key ? openStored(e.doc.storage) : e.doc[e.store.urlField] ? openLegacyUrl(e.doc[e.store.urlField], { signal }) : Promise.reject(new Error('No file'));
+  await writeZip(res, d, entries, open, root, (archive) => {
+    const rows = [['Worker', 'Email', 'Folder', 'File', 'Status', 'Uploaded at', 'Path in zip', 'Included']];
+    for (const e of entries) {
+      const u = users.get(String(e.doc.userId));
+      const folderPath = folderDir.get(String(e.doc.folderId));
+      rows.push([
+        plainText(u?.name || ''),
+        u?.email || '',
+        folderPath.split('/').pop(),
+        e.path.split('/').pop(),
+        FILE_STATUS[e.doc.status]?.label || e.doc.status,
+        e.doc.createdAt,
+        e.missing ? '' : e.path,
+        e.missing ? 'no — file not found in storage' : 'yes',
+      ]);
+    }
+    archive.append(`﻿${rows.map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n`, { name: `${root}/manifest.csv` });
+  });
+});
+
+/**
+ * Streams a zip of `entries` ([{ path, date?, … }]) to `res` (Collection and Speech downloads). `open(entry, signal)` → a readable
+ * stream; AHEAD entries are fetched in parallel. Entries that can't be read get `missing = true` and are listed in
+ * <root>/_missing-files.txt; `finish(archive)` appends the manifest. The browser cancelling stops everything.
+ */
+export async function writeZip(res, d, entries, open, root, finish) {
   await CollectionDownload.updateOne({ _id: d._id }, { $set: { startedAt: new Date() } });
   const abort = new AbortController();
   const archive = archiver('zip', { store: true });
@@ -185,26 +214,27 @@ export const stream = asyncHandler(async (req, res) => {
   });
   archive.pipe(res);
 
-  const open = (e) =>
-    (e.doc.storage?.key ? openStored(e.doc.storage) : e.doc[e.store.urlField] ? openLegacyUrl(e.doc[e.store.urlField], { signal: abort.signal }) : Promise.reject(new Error('No file')))
+  const fetchOne = (e) =>
+    Promise.resolve()
+      .then(() => open(e, abort.signal))
       .then((s) => {
         s.on('error', () => {}); // fetched ahead and maybe never appended (cancel): an unhandled stream error would crash the process
         return { s };
       })
       .catch((err) => ({ err }));
   const missing = [];
-  const pending = entries.slice(0, AHEAD).map(open);
+  const pending = entries.slice(0, AHEAD).map(fetchOne);
   for (let i = 0; i < entries.length && !closed; i++) {
     const e = entries[i];
     const r = await pending[i];
     pending[i] = null;
-    if (i + AHEAD < entries.length) pending.push(open(entries[i + AHEAD]));
+    if (i + AHEAD < entries.length) pending.push(fetchOne(entries[i + AHEAD]));
     if (r.err) {
       missing.push(e);
       e.missing = true;
       continue;
     }
-    archive.append(r.s, { name: e.path, date: e.doc.createdAt || undefined });
+    archive.append(r.s, { name: e.path, date: e.date || undefined });
     try {
       await once(archive, 'entry');
     } catch {
@@ -215,27 +245,11 @@ export const stream = asyncHandler(async (req, res) => {
     for (const x of pending) x?.then((r) => r.s?.destroy?.());
     return;
   }
-
-  const rows = [['Worker', 'Email', 'Folder', 'File', 'Status', 'Uploaded at', 'Path in zip', 'Included']];
-  for (const e of entries) {
-    const u = users.get(String(e.doc.userId));
-    const folderPath = folderDir.get(String(e.doc.folderId));
-    rows.push([
-      plainText(u?.name || ''),
-      u?.email || '',
-      folderPath.split('/').pop(),
-      e.path.split('/').pop(),
-      FILE_STATUS[e.doc.status]?.label || e.doc.status,
-      e.doc.createdAt,
-      e.missing ? '' : e.path,
-      e.missing ? 'no — file not found in storage' : 'yes',
-    ]);
-  }
-  archive.append(`﻿${rows.map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n`, { name: `${root}/manifest.csv` });
+  finish(archive);
   if (missing.length) {
     archive.append(`These ${missing.length} file(s) could not be read from storage and are not in this zip:\r\n\r\n${missing.map((e) => e.path).join('\r\n')}\r\n`, {
       name: `${root}/_missing-files.txt`,
     });
   }
   await archive.finalize();
-});
+}

@@ -5,6 +5,7 @@ import { api } from '../../../lib/api.js';
 import { Button, Card, DataTable, SegmentedControl, Select, StatCard, StatusPill, useServerTable } from '../../../components/ui/index.js';
 import { DateRange, ExportButton, Funnel, ReviewBar, ReviewLegend } from './ReportParts.jsx';
 import { fmtNum, fmtPct } from './reportUtils.js';
+import { audioTime } from '../../account/work/speech/speechUtils.js';
 
 /**
  * /admin/projects/report — legacy "Projects Report Data" (applied / approved per active + test project), organised:
@@ -52,8 +53,14 @@ export default function ProjectReport() {
     },
     { key: 'applied', label: 'Applicants', sortable: true, render: (p) => <Funnel {...p} /> },
     { key: 'approvalRate', label: 'Approval', sortable: true, className: 'dm-num', render: (p) => fmtPct(p.approvalRate) },
-    { key: 'workers', label: 'Uploading', sortable: true, className: 'dm-num', render: (p) => (p.hasWork ? fmtNum(p.workers) : <span className="text-muted">—</span>) },
-    { key: 'files', label: 'Files', sortable: true, className: 'dm-num', render: (p) => (p.hasWork ? fmtNum(p.files) : <span className="text-muted">—</span>) },
+    { key: 'workers', label: 'Working', sortable: true, className: 'dm-num', render: (p) => (p.hasWork ? fmtNum(p.workers) : <span className="text-muted">—</span>) },
+    {
+      key: 'files',
+      label: 'Files',
+      sortable: true,
+      className: 'dm-num',
+      render: (p) => (p.hasWork ? <span title={p.workType === 'speech' ? 'Recordings' : 'Uploaded files'}>{fmtNum(p.files)}</span> : <span className="text-muted">—</span>),
+    },
     {
       key: 'reviewed',
       label: 'Review progress',
@@ -63,10 +70,14 @@ export default function ProjectReport() {
     { key: 'acceptance', label: 'Accepted', sortable: true, className: 'dm-num', render: (p) => (p.hasWork ? fmtPct(p.acceptance) : <span className="text-muted">—</span>) },
     {
       key: 'folders',
-      label: 'Folders',
+      label: 'Folders / audio',
       className: 'dm-num',
       render: (p) =>
-        p.hasWork ? (
+        p.workType === 'speech' ? (
+          <span className="text-nowrap" title="Accepted audio">
+            {audioTime(p.acceptedSeconds)}
+          </span>
+        ) : p.hasWork ? (
           <span title={`${p.foldersDone} complete (${p.foldersPaid} paid) of ${p.folders}`}>
             {p.foldersDone}/{p.folders}
           </span>

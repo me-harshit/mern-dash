@@ -17,6 +17,7 @@ import { adoptLegacy, adoptLegacyReviewers, onAccepted, onRejected } from '../se
 import { trimWav, MIN_TRIM_SECONDS } from '../services/speechTrim.js';
 import { countWaitingSpeech, eligibleMembers, shareOutSpeech } from '../services/qcAssign.js';
 import { sendTable } from './adminReports.controller.js';
+import { moneyByUser, projectMoney, previewPay, payParticipants } from '../services/speechPay.js';
 
 /**
  * Speech review — admin (/api/admin/work/speech/:projectId/…) and QC (/api/qc/speech/:projectId/…). Plan: artifact "Speech
@@ -36,7 +37,7 @@ const DECISION_STATUS = { accept: 'active', reject: 'inactive', reset: 'IN_PROGR
 const userCard = (u) => (u ? { id: String(u._id), name: plainText(u.name || ''), email: u.email, profilePhotoPath: u.profilePhotoPath || null } : null);
 const idOk = (x) => mongoose.isValidObjectId(x) && /^[a-f\d]{24}$/i.test(String(x));
 
-async function loadProject(req) {
+export async function loadProject(req) {
   const raw = String(req.params.projectId || '');
   const p = await Project.findOne(idOk(raw) ? { $or: [{ _id: raw }, { uniqueId: raw }] } : { uniqueId: raw }).lean();
   if (!p || workTypeOf(p).workType !== 'speech') throw new ApiError(404, 'This project has no recordings to review.');
@@ -44,7 +45,7 @@ async function loadProject(req) {
 }
 
 /** null = every participant (admin); else the participants this QC user reviews. */
-async function scopeUsers(req, p) {
+export async function scopeUsers(req, p) {
   if (req.scope !== 'qc') return null;
   return Folder.distinct('userId', { projectId: p._id, slot: 'speech', qualityAssuranceId: req.user._id, deletedAt: null });
 }
@@ -91,6 +92,7 @@ export const overview = asyncHandler(async (req, res) => {
       User.find({ roles: 'quality_assurance', status: { $nin: ['suspended', 'deactivated'] } }, { name: 1, email: 1 }).sort({ name: 1 }).lean(),
     ]);
     admin = {
+      money: await projectMoney(p),
       qcTeams: teams.map((t) => ({ id: String(t._id), name: t.name, members: t.members.length })),
       qcMembers: members.length,
       waiting,
@@ -356,16 +358,27 @@ export const participants = asyncHandler(async (req, res) => {
     User.find({ _id: { $in: qcIds } }, { name: 1, email: 1 }).lean(),
   ]);
   const qcMap = new Map(qcs.map((u) => [String(u._id), userCard(u)]));
+  const cash = req.scope === 'admin' ? await moneyByUser(p, people.map((u) => u._id)) : null; // QC never sees money
   let rows = people.map((u) => {
     const f = folderOf.get(String(u._id));
     const reviewer = f?.qualityAssuranceId ? qcMap.get(String(f.qualityAssuranceId)) || null : null;
     const c = by.get(String(u._id));
-    return { ...userCard(u), ...c, acceptedSeconds: Math.round(c.acceptedSeconds * 10) / 10, reviewer, reviewerAuto: Boolean(f?.qcAuto), reviewerName: reviewer?.name || '' };
+    const m = cash?.get(String(u._id));
+    return {
+      ...userCard(u),
+      ...c,
+      acceptedSeconds: Math.round(c.acceptedSeconds * 10) / 10,
+      reviewer,
+      reviewerAuto: Boolean(f?.qcAuto),
+      reviewerName: reviewer?.name || '',
+      ...(m ? { owed: m.owed, owedSeconds: m.owedSeconds, owedCount: m.owedCount, paid: m.paid, rate: m.rate, legacyAccepted: m.legacyAccepted } : {}),
+    };
   });
   if (req.query.needs === 'review') rows = rows.filter((r) => r.review > 0);
   if (req.scope === 'admin' && req.query.reviewer === 'none') rows = rows.filter((r) => !r.reviewer);
+  if (req.scope === 'admin' && req.query.needs === 'owed') rows = rows.filter((r) => r.owedCount > 0);
   sendTable(req, res, rows, {
-    sortable: ['last', 'name', 'review', 'accepted', 'rejected', 'acceptedSeconds', 'reviewerName'],
+    sortable: ['last', 'name', 'review', 'accepted', 'rejected', 'acceptedSeconds', 'reviewerName', 'owed', 'paid'],
     defaultSort: 'review',
     search: (r) => `${r.name} ${r.email} ${r.reviewerName}`,
   });
@@ -429,4 +442,27 @@ export const qcProjects = asyncHandler(async (req, res) => {
   }
   out.sort((a, b) => b.review - a.review || a.name.localeCompare(b.name));
   res.json({ projects: out });
+});
+
+/** Participants of the project picked for a payment (they must have recordings here). */
+async function payees(req, p) {
+  const ids = [...new Set((Array.isArray(req.body?.userIds) ? req.body.userIds : []).filter(idOk).map(String))].slice(0, 500);
+  if (!ids.length) throw new ApiError(422, 'Select at least one participant.');
+  const known = await Recording.distinct('userId', { projectId: p._id, userId: { $in: ids.map((x) => new ObjectId(x)) } });
+  if (known.length !== ids.length) throw new ApiError(404, 'Some participants have no recordings in this project.');
+  return known;
+}
+
+// POST …/pay/preview { userIds } — admin: what each participant would get
+export const payPreview = asyncHandler(async (req, res) => {
+  const { p } = await loadProject(req);
+  res.json(await previewPay(p, await payees(req, p)));
+});
+
+// POST …/pay { userIds } — admin: pays every accepted, unpaid recording of these participants (one invoice each)
+export const pay = asyncHandler(async (req, res) => {
+  const { p } = await loadProject(req);
+  const out = await payParticipants(p, await payees(req, p), req.user);
+  if (!out.paid.length) throw new ApiError(422, out.skipped[0]?.reason ? `Nothing was paid: ${out.skipped[0].reason.toLowerCase()}.` : 'Nothing was paid.');
+  res.json({ message: `Paid ${out.paid.length} participant${out.paid.length === 1 ? '' : 's'}.`, ...out });
 });

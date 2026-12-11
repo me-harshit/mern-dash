@@ -112,7 +112,9 @@ export const Folder = mongoose.model('Folder', folderSchema);
 const downloadSchema = new mongoose.Schema(
   {
     projectId: { type: mongoose.Schema.Types.ObjectId, required: true },
+    kind: String, // unset = Collection files of folderIds; 'speech' = recordings of userIds (speechDownload.controller.js)
     folderIds: [{ type: mongoose.Schema.Types.ObjectId }],
+    userIds: [{ type: mongoose.Schema.Types.ObjectId }],
     statuses: [String],
     files: Number,
     filename: String,

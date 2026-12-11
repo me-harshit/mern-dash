@@ -77,7 +77,10 @@ const recordingSchema = new mongoose.Schema(
     // per-minute / per-hour payments: written once when an admin pays the accepted recording
     paidAt: Date,
     paidBy: ObjectId,
-    paidAmount: Number,
+    paidAmount: Number, // length × rate per second, 4 decimals (services/speechPay.js); the invoice has the rounded total
+    rate: Number, // the rate per minute / hour used
+    payUnit: String, // 'minute' | 'hour'
+    priceSource: String, // 'worker' | 'project'
     paymentId: ObjectId,
     invoiceId: ObjectId,
   },

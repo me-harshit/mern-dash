@@ -85,9 +85,10 @@ async function adoptBatch(p, kind, f) {
       groups.get(st).push(id);
     }
     const base = { projectId: p._id, assignedTo: f.assignUserId, assignedAt: f.createdAt || new Date(), ...(kind === 'image' ? { prompt: true } : {}) };
-    await Promise.all([...groups].map(([st, list]) => Model.updateMany({ _id: { $in: list }, poolState: null }, { $set: { ...base, poolState: st } })));
+    // timestamps: false — adopting isn't an edit: legacy updatedAt (review dates, the latest take, idle activity) must stay
+    await Promise.all([...groups].map(([st, list]) => Model.updateMany({ _id: { $in: list }, poolState: null }, { $set: { ...base, poolState: st } }, { timestamps: false })));
     const untagged = recs.filter((r) => !r.projectId).map((r) => r._id);
-    if (untagged.length) await Recording.updateMany({ _id: { $in: untagged } }, { $set: { projectId: p._id } }); // history + reviews look up by project
+    if (untagged.length) await Recording.updateMany({ _id: { $in: untagged } }, { $set: { projectId: p._id } }, { timestamps: false }); // history + reviews look up by project
     adopted += rows.length;
   }
   return adopted;
